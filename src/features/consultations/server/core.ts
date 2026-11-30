@@ -5,7 +5,7 @@ import { createNotificationAction } from '@/lib/notifications';
 import { sendConsultationEmail } from '@/lib/email';
 import { SITE_URL } from '@/lib/seo';
 import { formatInZone } from '../lib/when';
-import { PAYMENT_CONFIG_KEY, PAYMENT_HOLD_MINUTES, parsePaymentAccount, type PaymentAccount } from '../lib/payment';
+import { FEE_CONFIG_KEY, PAYMENT_CONFIG_KEY, PAYMENT_HOLD_MINUTES, parseFeePercent, parsePaymentAccount, type PaymentAccount } from '../lib/payment';
 
 /* Server-only helpers shared by the consultation and admin payment actions (not callable from the client). */
 
@@ -26,9 +26,15 @@ export async function getPaymentAccount(): Promise<PaymentAccount | null> {
   return parsed.ok ? parsed.account : null;
 }
 
+/** Platform fee in percent for new paid bookings (0 until an admin sets it). */
+export async function getFeePercent(): Promise<number> {
+  const row = await db.siteConfig.findUnique({ where: { key: FEE_CONFIG_KEY } }).catch(() => null);
+  return parseFeePercent(row?.value) ?? 0;
+}
+
 /** "New request" notification + email to the host (on booking when free, after payment when paid). */
-export async function notifyHostOfRequest({ host, guestName, startAt, topic, timezone, guestTimezone }: {
-  host: { id: string; email: string | null }; guestName: string; startAt: Date; topic: string; timezone: string; guestTimezone: string | null;
+export async function notifyHostOfRequest({ host, guestName, startAt, topic, timezone, guestTimezone, packageName }: {
+  host: { id: string; email: string | null }; guestName: string; startAt: Date; topic: string; timezone: string; guestTimezone: string | null; packageName: string | null;
 }) {
   const when = formatInZone(startAt, timezone, guestTimezone);
   await createNotificationAction(host.id, 'CONSULTATION_REQUESTED', `${guestName} muốn đặt lịch tư vấn`, { message: when, link: '/consultations' });
@@ -37,7 +43,7 @@ export async function notifyHostOfRequest({ host, guestName, startAt, topic, tim
       to: host.email,
       subject: `Yêu cầu tư vấn mới từ ${guestName}`,
       heading: 'Bạn có một yêu cầu tư vấn mới',
-      lines: [`${guestName} muốn trò chuyện với bạn vào ${when}.`, `Câu hỏi: ${topic}`],
+      lines: [`${guestName} muốn trò chuyện với bạn vào ${when}.`, ...(packageName ? [`Gói: ${packageName}`] : []), `Câu hỏi: ${topic}`],
       ctaUrl: `${SITE_URL}/consultations`,
       ctaLabel: 'Xem và phản hồi',
     });

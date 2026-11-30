@@ -54,6 +54,7 @@ model User {
   consultationSettings ConsultationSettings?
   hostedConsultations  Consultation[]       @relation("ConsultationHost")
   bookedConsultations  Consultation[]       @relation("ConsultationGuest")
+  consultationPayouts  ConsultationPayout[]
 }
 
 model Note {
@@ -605,8 +606,12 @@ model ConsultationSettings {
   weeklySlots Json     @default("[]")
   /// { "YYYY-MM-DD": [{ start, end }] } in `timezone`; replaces the weekly pattern on that date ([] = day off).
   dateOverrides Json    @default("{}")
-  /// Price per session in VND; 0 = free (no transfer step).
+  /// Legacy single price (VND) from before packages; used to derive a default package when `packages` is empty.
   price       Int      @default(0)
+  /// [{ id, name, durationMin, price, description?, active }]: what readers can book; windows may limit them via `packageIds`.
+  packages    Json     @default("[]")
+  /// Host's bank account for payouts, same shape as the system account ({ bankBin, accountNumber, accountName }).
+  payoutAccount Json?
   updatedAt   DateTime @updatedAt
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -628,8 +633,12 @@ model Consultation {
   meetingUrl    String?
   declineReason String?
   cancelledById String?
-  /// VND snapshot of the host's price at booking time; 0 = free.
+  /// VND snapshot of the package price at booking time; 0 = free.
   price         Int                @default(0)
+  /// Package name at booking time, e.g. "Mentoring 1:1" (null on bookings from before packages).
+  packageName   String?
+  /// Platform's share of `price` (VND) at booking time; the host earns price - platformFee.
+  platformFee   Int                @default(0)
   /// Code the guest puts in the transfer message, e.g. "LN7K4Q9X".
   paymentCode   String?            @unique
   /// Guest pressed "I've transferred" (keeps the hold from expiring).
@@ -652,4 +661,19 @@ enum ConsultationStatus {
   CONFIRMED
   DECLINED
   CANCELLED
+}
+
+/// Money sent to a host for completed paid sessions (outside the system, recorded by an admin).
+/// A host's balance is their completed earnings minus the sum of payouts.
+model ConsultationPayout {
+  id          String   @id @default(cuid())
+  hostId      String
+  amount      Int
+  note        String?
+  paidAt      DateTime @default(now())
+  createdById String?
+  createdAt   DateTime @default(now())
+  host        User     @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  @@index([hostId, paidAt])
 }

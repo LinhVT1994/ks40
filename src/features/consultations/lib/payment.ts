@@ -39,6 +39,15 @@ export const PAYMENT_CONFIG_KEY = 'consultation_payment';
 export const PAYMENT_HOLD_MINUTES = 30;
 export const PRICE_MAX = 50_000_000;
 
+/** Platform fee in percent of each paid session, set by admins ({ percent }). */
+export const FEE_CONFIG_KEY = 'consultation_fee';
+export const FEE_PERCENT_MAX = 50;
+
+export function parseFeePercent(input: unknown): number | null {
+  const percent = Number((input as { percent?: unknown } | null)?.percent ?? input);
+  return Number.isInteger(percent) && percent >= 0 && percent <= FEE_PERCENT_MAX ? percent : null;
+}
+
 export const bankOf = (bin: string) => BANKS.find(b => b.bin === bin);
 
 /** Bank-style holder name: uppercase ASCII letters and spaces. */

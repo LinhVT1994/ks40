@@ -13,6 +13,7 @@ import { GlanceTrigger } from '@/features/member/components/GlancePreview';
 import ProfileArticleCard from '@/features/member/components/ProfileArticleCard';
 import { cn } from '@/lib/utils';
 import BookConsultationButton from '@/features/consultations/components/BookConsultationButton';
+import type { PublicPackage } from '@/features/consultations/actions/consultation';
 
 /* ── Helpers ───────────────────────────────────────────── */
 function fmtViews(n: number) {
@@ -75,7 +76,7 @@ type Props = {
   isFollowing: boolean;
   followerCount: number;
   /** Present when the author accepts 1:1 consultations. */
-  consultation?: { intro: string | null; durationMin: number; price: number } | null;
+  consultation?: { intro: string | null; packages: PublicPackage[] } | null;
 };
 
 /* ── Main Component ────────────────────────────────────── */
@@ -183,7 +184,7 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
                 </Link>
               )}
               {consultation && session?.user?.id !== user.id && (
-                <BookConsultationButton hostId={user.id} hostName={user.name ?? 'tác giả'} intro={consultation.intro} durationMin={consultation.durationMin} price={consultation.price} />
+                <BookConsultationButton hostId={user.id} hostName={user.name ?? 'tác giả'} intro={consultation.intro} packages={consultation.packages} />
               )}
             </div>
           </div>
