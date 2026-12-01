@@ -21,6 +21,22 @@ const PAYOUT_NOTE_MAX = 200;
 const paidWhere: Prisma.ConsultationWhereInput = { price: { gt: 0 }, paidAt: { not: null } };
 const earningFields = { price: true, platformFee: true, status: true, endAt: true, paidAt: true, refundedAt: true } as const;
 
+/**
+ * Paid shop sales as earning rows: earned as soon as the order is paid (nothing has to "take place"),
+ * a refunded order counts as a refund.
+ */
+async function shopRows(where: Prisma.OrderItemWhereInput, client: Pick<typeof db, 'orderItem'> = db) {
+  const items = await client.orderItem.findMany({
+    where: { ...where, price: { gt: 0 }, order: { status: { in: ['PAID', 'REFUNDED'] }, paidAt: { not: null } } },
+    select: { id: true, sellerId: true, title: true, price: true, platformFee: true, order: { select: { status: true, paidAt: true, refundedAt: true, buyer: { select: { name: true } } } } },
+  });
+  return items.map(i => ({
+    id: i.id, hostId: i.sellerId, kind: 'shop' as const, title: i.title, counterpart: i.order.buyer.name,
+    price: i.price, platformFee: i.platformFee, status: i.order.status === 'PAID' ? 'CONFIRMED' : 'CANCELLED',
+    startAt: i.order.paidAt!, endAt: i.order.paidAt!, paidAt: i.order.paidAt, refundedAt: i.order.refundedAt,
+  }));
+}
+
 const readAccount = (raw: Prisma.JsonValue | null | undefined): PaymentAccount | null => {
   if (!raw) return null;
   const parsed = parsePaymentAccount(raw);
@@ -31,6 +47,8 @@ const readAccount = (raw: Prisma.JsonValue | null | undefined): PaymentAccount |
 
 export type EarningSession = {
   id: string;
+  /** A consultation, or a product sold in the shop. */
+  kind: 'consultation' | 'shop';
   startAt: string;
   guestName: string;
   packageName: string | null;
@@ -54,22 +72,26 @@ export async function getMyEarningsAction(): Promise<MyEarnings | null> {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return null;
-  const [rows, payouts, settings, feePercent] = await Promise.all([
+  const [sessions, sales, payouts, settings, feePercent] = await Promise.all([
     db.consultation.findMany({
       where: { hostId: userId, ...paidWhere },
-      orderBy: { startAt: 'desc' },
       select: { id: true, startAt: true, packageName: true, guest: { select: { name: true } }, ...earningFields },
     }),
+    shopRows({ sellerId: userId }),
     db.consultationPayout.findMany({ where: { hostId: userId }, orderBy: { paidAt: 'desc' }, select: { id: true, amount: true, note: true, paidAt: true } }),
     db.consultationSettings.findUnique({ where: { userId }, select: { timezone: true, payoutAccount: true } }),
     getFeePercent(),
   ]);
   const now = new Date();
+  const rows = [
+    ...sessions.map(r => ({ ...r, kind: 'consultation' as const, title: r.packageName, counterpart: r.guest.name })),
+    ...sales,
+  ].sort((a, b) => b.startAt.getTime() - a.startAt.getTime());
   return {
     summary: summarizeEarnings(rows, payouts, now),
     months: monthlyEarnings(rows, now, settings?.timezone ?? DEFAULT_TIMEZONE),
     sessions: rows.slice(0, 100).map(r => ({
-      id: r.id, startAt: r.startAt.toISOString(), guestName: r.guest.name, packageName: r.packageName,
+      id: r.id, kind: r.kind, startAt: r.startAt.toISOString(), guestName: r.counterpart, packageName: r.title,
       price: r.price, fee: r.platformFee, net: hostShare(r), state: earningState(r, now), refunded: !!r.refundedAt,
     })),
     payouts: payouts.map(p => ({ id: p.id, amount: p.amount, note: p.note, paidAt: p.paidAt.toISOString() })),
@@ -83,8 +105,8 @@ export async function savePayoutAccountAction(input: PaymentAccount | null): Pro
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return { success: false, error: 'Bạn cần đăng nhập' };
-  const user = await db.user.findUnique({ where: { id: userId }, select: { canConsult: true } });
-  if (!user?.canConsult) return { success: false, error: 'Tài khoản của bạn chưa được admin cấp quyền nhận tư vấn' };
+  const user = await db.user.findUnique({ where: { id: userId }, select: { canConsult: true, canSell: true } });
+  if (!user?.canConsult && !user?.canSell) return { success: false, error: 'Tài khoản của bạn chưa được admin cấp quyền nhận tư vấn hay bán sản phẩm' };
   let account: PaymentAccount | null = null;
   if (input) {
     const parsed = parsePaymentAccount(input);
@@ -125,12 +147,14 @@ export type AdminEarnings = {
 
 export async function getAdminEarningsAction(): Promise<AdminEarnings> {
   await requireAdmin();
-  const [rows, payouts, feePercent] = await Promise.all([
+  const [consultationRows, sales, payouts, feePercent] = await Promise.all([
     db.consultation.findMany({ where: paidWhere, select: { hostId: true, ...earningFields } }),
+    shopRows({}),
     db.consultationPayout.findMany({ orderBy: { paidAt: 'desc' }, select: { id: true, hostId: true, amount: true, note: true, paidAt: true, host: { select: { name: true } } } }),
     getFeePercent(),
   ]);
   const now = new Date();
+  const rows = [...consultationRows, ...sales];
   const hostIds = [...new Set([...rows.map(r => r.hostId), ...payouts.map(p => p.hostId)])];
   const hosts = await db.user.findMany({
     where: { id: { in: hostIds } },
@@ -174,22 +198,23 @@ export async function recordPayoutAction(input: { hostId: string; amount: number
   const ok = await db.$transaction(async tx => {
     // One payout per host at a time, so two admins can't both pay out the same balance.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payout:${host.id}`}))`;
-    const [rows, paid] = await Promise.all([
+    const [sessions, sales, paid] = await Promise.all([
       tx.consultation.findMany({ where: { hostId: host.id, ...paidWhere }, select: earningFields }),
+      shopRows({ sellerId: host.id }, tx),
       tx.consultationPayout.findMany({ where: { hostId: host.id }, select: { amount: true } }),
     ]);
-    const { balance } = summarizeEarnings(rows, paid, new Date());
+    const { balance } = summarizeEarnings([...sessions, ...sales], paid, new Date());
     if (amount > balance) return false;
     await tx.consultationPayout.create({ data: { hostId: host.id, amount, note, createdById: admin.id } });
     return true;
   });
   if (!ok) return { success: false, error: 'Số tiền lớn hơn số còn phải trả cho tác giả' };
 
-  void createNotificationAction(host.id, 'SYSTEM', `Bạn đã nhận ${formatVnd(amount)} thu nhập tư vấn`, { message: note ?? 'Đã chuyển vào tài khoản nhận tiền của bạn', link: '/consultations?tab=earnings' });
+  void createNotificationAction(host.id, 'SYSTEM', `Bạn đã nhận ${formatVnd(amount)} thu nhập tư vấn`, { message: note ?? 'Đã chuyển vào tài khoản nhận tiền của bạn', link: '/earnings' });
   if (host.email) void sendConsultationEmail({
     to: host.email, subject: `Đã chuyển ${formatVnd(amount)} thu nhập tư vấn`, heading: 'Đã chuyển thu nhập tư vấn',
     lines: [`Chúng tôi đã chuyển ${formatVnd(amount)} vào tài khoản nhận tiền của bạn.`, ...(note ? [`Ghi chú: ${note}`] : [])],
-    ctaUrl: `${SITE_URL}/consultations?tab=earnings`, ctaLabel: 'Xem thu nhập',
+    ctaUrl: `${SITE_URL}/earnings`, ctaLabel: 'Xem thu nhập',
   });
   revalidatePath('/admin/payments');
   revalidatePath('/consultations');

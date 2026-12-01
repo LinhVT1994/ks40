@@ -82,7 +82,7 @@ function PayoutDialog({ host, onClose }: { host: HostEarningsRow; onClose: () =>
           </dl>
         </div>
       ) : (
-        <p className="text-[11px] rounded-lg px-3 py-2 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">Tác giả chưa thêm tài khoản nhận tiền (Lịch tư vấn → Thu nhập). Hãy liên hệ để lấy số tài khoản.</p>
+        <p className="text-[11px] rounded-lg px-3 py-2 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">Tác giả chưa thêm tài khoản nhận tiền (menu tài khoản → Thu nhập). Hãy liên hệ để lấy số tài khoản.</p>
       )}
       <div>
         <FieldLabel htmlFor="payout-amount">Số tiền đã chuyển</FieldLabel>
@@ -110,7 +110,7 @@ export default function EarningsAdmin({ data }: { data: AdminEarnings }) {
       <FeeCard percent={feePercent} />
 
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
-        <StatTile label="Doanh thu buổi đã diễn ra" value={formatVnd(totals.gross)} hint={`${totals.sessions} buổi`} />
+        <StatTile label="Doanh thu đã ghi nhận" value={formatVnd(totals.gross)} hint={`${totals.sessions} buổi tư vấn và sản phẩm`} />
         <StatTile accent label="Phí nền tảng" value={formatVnd(totals.fees)} />
         <StatTile label="Còn phải trả tác giả" value={formatVnd(totals.balance)} hint={`Đã trả ${formatVnd(totals.paidOut)}`} />
         <StatTile label="Buổi sắp tới (đã thu)" value={formatVnd(totals.upcoming)} hint="Phần của tác giả" />
@@ -122,14 +122,14 @@ export default function EarningsAdmin({ data }: { data: AdminEarnings }) {
       <section className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-white/[0.02] overflow-hidden">
         <h2 className="px-4 pt-4 pb-3 text-sm font-bold text-zinc-800 dark:text-white flex items-center gap-2"><Wallet className="w-4 h-4 text-primary" /> Thu nhập tác giả</h2>
         {hosts.length === 0 ? (
-          <p className="py-12 text-center text-sm text-zinc-500">Chưa có buổi có phí nào.</p>
+          <p className="py-12 text-center text-sm text-zinc-500">Chưa có buổi tư vấn hay sản phẩm có phí nào.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wider text-zinc-500 border-y border-zinc-100 dark:border-white/5">
                   <th className="px-4 py-2.5 font-semibold">Tác giả</th>
-                  <th className="px-4 py-2.5 font-semibold text-right">Buổi</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Giao dịch</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Thu nhập</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Đã trả</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Còn phải trả</th>

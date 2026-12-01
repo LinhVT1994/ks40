@@ -2,6 +2,8 @@
 
 Tài liệu này dành cho **cập nhật ứng dụng**, không phải khởi tạo hệ thống.
 
+> **Bản cửa hàng (11/2026) có migration mới** `20261130000000_shop`: cột `User.canSell`, enum `ProductStatus`/`OrderStatus`, bảng `Product`, `ProductFile`, `CartItem`, `Order`, `OrderItem`; kèm `20261201000000_product_versions` (lịch sử phiên bản, gói Thường/Full). Chỉ **thêm** bảng/cột, không đụng dữ liệu đang có; chạy sau các migration tư vấn. File sản phẩm lưu trong storage riêng tư (nhóm `products/`, cùng container với tài liệu riêng tư), không cần biến môi trường mới. Sau deploy: bật **Quyền bán sản phẩm** cho người bán trong Admin → Người dùng → Chỉnh sửa. Upload file sản phẩm tối đa 100 MB: kiểm tra `client_max_body_size` của Nginx ít nhất 100m (như upload tài liệu).
+>
 > **Bản đặt lịch tư vấn (10/2026) có 8 migration mới** (`20261001000000` → `20261019000000`): thêm bảng `ConsultationSettings`, `Consultation`, enum `ConsultationStatus` và 6 giá trị mới cho `NotificationType`, cột `User.canConsult`, `Consultation.guestTimezone`, gói tư vấn và bảng `ConsultationPayout`. Tất cả chỉ **thêm** bảng/cột/giá trị enum, không đụng dữ liệu đang có (migration `…020000` chỉ chuyển dữ liệu trong cột `blockedDates` mới thêm ở `…010000` rồi bỏ cột đó; `…20261009000000` bật sẵn `canConsult` cho người đã bật nhận tư vấn). **Bắt buộc chạy trước khi restart app.** Chỉ người được admin bật **Quyền nhận tư vấn** (Admin → Người dùng → Chỉnh sửa) mới nhận đặt lịch được. Sau khi deploy, admin cần nhập tài khoản ngân hàng nhận tiền thì tác giả mới đặt giá được. Xem [mục 3](#3-migration-database) và [mục 3b](#3b-cấu-hình-sau-deploy-đặt-lịch-tư-vấn). Bản này không sửa `docker-compose.yml`, không cần biến môi trường hay cron mới.
 >
 > **Bản cập nhật ảnh bìa trang cá nhân (09/2026) có migration mới:** `20260928000000_add_user_cover_image` thêm cột `User.coverImage` (TEXT, cho phép NULL). Migration chỉ **thêm** cột, không xóa/sửa dữ liệu, nhưng **bắt buộc chạy trước khi restart app** — code mới truy vấn cột này, thiếu cột thì trang hồ sơ, `/me`, cài đặt và ảnh OG profile sẽ lỗi. Xem [mục 3](#3-migration-database). Bản này không sửa `docker-compose.yml`.
@@ -69,6 +71,8 @@ Các migration có thể đang pending (tùy lần deploy trước đã tới đ
 | `20261009000000_user_can_consult` | Cột `User.canConsult` (mặc định tắt): chỉ admin cấp quyền nhận tư vấn. Người đã bật nhận tư vấn được giữ quyền. |
 | `20261009010000_consultation_guest_timezone` | Cột `Consultation.guestTimezone`: múi giờ của người đặt, để email/thông báo ghi theo giờ của họ. Lịch cũ để trống, dùng múi giờ của tác giả. |
 | `20261019000000_consultation_packages_payouts` | Cột `ConsultationSettings.packages` (gói tư vấn) và `payoutAccount` (tài khoản nhận thu nhập của tác giả), `Consultation.packageName` và `platformFee`, bảng `ConsultationPayout` (các lần trả tiền cho tác giả). Tác giả đang nhận tư vấn chưa có gói được tự tạo gói từ giá/thời lượng cũ khi đọc, không cần chuyển dữ liệu. |
+| `20261130000000_shop` | Cửa hàng: `User.canSell`, sản phẩm (`Product`, `ProductFile`), giỏ hàng (`CartItem`), đơn hàng (`Order`, `OrderItem` lưu tên, giá và phí nền tảng lúc mua). Thu nhập bán hàng dùng chung bảng `ConsultationPayout` để trả tiền. |
+| `20261201000000_product_versions` | Phiên bản và gói sản phẩm: bảng `ProductRelease` (phiên bản, ghi chú) và bảng nối file ↔ bản phát hành; `ProductFile.removedAt` (file bỏ khỏi bản mới nhất vẫn giữ cho người đã mua); `Product.fullPrice` (gói Full tùy chọn); enum `ProductTier` và cột `tier` trên `CartItem`/`OrderItem`, `OrderItem.upgrade`. Chỉ thêm bảng/cột; đơn cũ mặc định là `FULL` nên người đã mua vẫn nhận mọi bản cập nhật. |
 
 Xử lý **đúng một** trong các trường hợp:
 
@@ -109,6 +113,8 @@ Không có biến môi trường mới. Email thông báo đặt lịch dùng c�
 
 Vận hành hằng ngày (admin):
 
+- Tab **Đơn hàng cửa hàng**: đối chiếu đơn theo mã `LSxxxxxx` (tiền tố LS = cửa hàng, LN = tư vấn). **Đã nhận tiền** mở khóa sản phẩm cho người mua; **×** hủy đơn. Đơn quá 24 giờ chưa báo chuyển tự hủy, nhưng nếu tiền đến muộn vẫn xác nhận được. **Hoàn tiền** (sau khi đã chuyển trả thủ công) thu hồi quyền tải và trừ thu nhập người bán.
+- **Admin → Sản phẩm**: ẩn sản phẩm vi phạm khỏi cửa hàng (người đã mua vẫn tải được).
 - Tab **Chờ đối chiếu**: đối chiếu sao kê theo **mã thanh toán** (`LNxxxxxx`, là nội dung chuyển khoản) và số tiền. Đúng → **Đã nhận tiền** (yêu cầu mới tới tác giả). Không thấy giao dịch → **×** kèm lý do (giải phóng chỗ, báo cho người đặt).
 - Tab **Cần hoàn tiền**: các buổi đã trả tiền nhưng bị tác giả từ chối/bị hủy, tác giả không phản hồi trước giờ hẹn, hoặc người đặt chuyển tiền sau khi hết 30 phút giữ chỗ. Chuyển trả thủ công cho người đặt rồi bấm **Đã hoàn tiền**.
 - Tab **Thu nhập & trả tác giả**: đặt **phí nền tảng** (%, mặc định 0; chỉ áp dụng cho lịch đặt sau khi đổi). Bảng tác giả hiện thu nhập (giá − phí, chỉ tính buổi đã diễn ra), đã trả và còn phải trả. Chuyển khoản cho tác giả ngoài hệ thống (hộp thoại có QR theo tài khoản tác giả khai trong **Lịch tư vấn → Thu nhập**), rồi bấm **Đã chuyển** để ghi nhận; tác giả nhận thông báo và email.

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { X, Lock, UserCheck, FileText, Eye, Calendar, Clock, PenLine, CalendarClock, Save, Loader2 } from 'lucide-react';
+import { X, Lock, UserCheck, FileText, Eye, Calendar, Clock, PenLine, CalendarClock, Store, Save, Loader2 } from 'lucide-react';
 import { User, UserRole, ROLE_CONFIG, STATUS_CONFIG, USER_ROLES } from '@/features/admin/data/users';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
   mode: 'view' | 'edit';
   isPending?: boolean;
   onClose: () => void;
-  onSave: (id: string, changes: { role?: UserRole; canWrite?: boolean; canConsult?: boolean; status?: 'active' | 'locked' }) => void;
+  onSave: (id: string, changes: { role?: UserRole; canWrite?: boolean; canConsult?: boolean; canSell?: boolean; status?: 'active' | 'locked' }) => void;
 }
 
 function formatDate(iso: string) {
@@ -21,6 +21,7 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
   const [draftRole, setDraftRole] = useState<UserRole | null>(null);
   const [draftCanWrite, setDraftCanWrite] = useState<boolean | null>(null);
   const [draftCanConsult, setDraftCanConsult] = useState<boolean | null>(null);
+  const [draftCanSell, setDraftCanSell] = useState<boolean | null>(null);
   const [draftStatus, setDraftStatus] = useState<'active' | 'locked' | null>(null);
 
   // Reset draft khi user thay đổi
@@ -28,6 +29,7 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
     setDraftRole(null);
     setDraftCanWrite(null);
     setDraftCanConsult(null);
+    setDraftCanSell(null);
     setDraftStatus(null);
     setRoleDropdownOpen(false);
   }, [user?.id]);
@@ -45,18 +47,20 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
   const currentRole = draftRole ?? user.role;
   const currentCanWrite = draftCanWrite ?? user.canWrite;
   const currentCanConsult = draftCanConsult ?? user.canConsult;
+  const currentCanSell = draftCanSell ?? user.canSell;
   const currentStatus = draftStatus ?? user.status;
 
   const role = ROLE_CONFIG[currentRole];
   const status = STATUS_CONFIG[currentStatus];
 
-  const hasChanges = draftRole !== null || draftCanWrite !== null || draftCanConsult !== null || draftStatus !== null;
+  const hasChanges = draftRole !== null || draftCanWrite !== null || draftCanConsult !== null || draftCanSell !== null || draftStatus !== null;
 
   const handleSave = () => {
-    const changes: { role?: UserRole; canWrite?: boolean; canConsult?: boolean; status?: 'active' | 'locked' } = {};
+    const changes: { role?: UserRole; canWrite?: boolean; canConsult?: boolean; canSell?: boolean; status?: 'active' | 'locked' } = {};
     if (draftRole !== null && draftRole !== user.role) changes.role = draftRole;
     if (draftCanWrite !== null && draftCanWrite !== user.canWrite) changes.canWrite = draftCanWrite;
     if (draftCanConsult !== null && draftCanConsult !== user.canConsult) changes.canConsult = draftCanConsult;
+    if (draftCanSell !== null && draftCanSell !== user.canSell) changes.canSell = draftCanSell;
     if (draftStatus !== null && draftStatus !== user.status) changes.status = draftStatus;
     if (Object.keys(changes).length > 0) {
       onSave(user.id, changes);
@@ -98,6 +102,7 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${status.className}`}>{status.label}</span>
               {currentCanWrite && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">Writer</span>}
               {currentCanConsult && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">Tư vấn</span>}
+              {currentCanSell && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">Bán hàng</span>}
             </div>
           </div>
         </div>
@@ -216,6 +221,32 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
                 </button>
                 {user.canConsult && draftCanConsult === false && (
                   <p className="mt-2 text-[11px] text-zinc-500">Trang cá nhân sẽ ẩn nút đặt lịch. Các lịch hẹn đã có vẫn giữ nguyên.</p>
+                )}
+              </div>
+
+              {/* canSell */}
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-3">Quyền bán sản phẩm</p>
+                <button
+                  onClick={() => setDraftCanSell(prev => !(prev ?? user.canSell))}
+                  className={`w-full flex items-center justify-between px-4 py-2.5 text-sm font-semibold rounded-xl border transition-colors ${
+                    currentCanSell
+                      ? 'border-primary/30 bg-primary/5 text-primary'
+                      : 'border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-500 dark:text-slate-400'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Store className="w-4 h-4" />
+                    {currentCanSell ? 'Được bán sản phẩm trong cửa hàng' : 'Chưa được bán sản phẩm'}
+                  </span>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    currentCanSell ? 'bg-primary/10 text-primary' : 'bg-zinc-100 dark:bg-white/10 text-zinc-500'
+                  }`}>
+                    {currentCanSell ? 'Bật' : 'Tắt'}
+                  </span>
+                </button>
+                {user.canSell && draftCanSell === false && (
+                  <p className="mt-2 text-[11px] text-zinc-500">Sản phẩm của người này sẽ ẩn khỏi cửa hàng. Người đã mua vẫn tải được.</p>
                 )}
               </div>
 

@@ -1,0 +1,143 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { ArrowLeft, Download, ExternalLink, FileArchive, History, Lock } from 'lucide-react';
+import Avatar from '@/components/shared/Avatar';
+import MarkdownViewer from '@/components/shared/MarkdownViewer';
+import { SITE_URL } from '@/lib/seo';
+import { getProductBySlugAction } from '@/features/shop/actions/products';
+import BuyBox from '@/features/shop/components/BuyBox';
+import { ProductCover } from '@/features/shop/components/ProductCard';
+import { categoryLabel, formatBytes } from '@/features/shop/lib/product';
+import { formatVnd } from '@/features/consultations/lib/payment';
+
+type Params = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const p = await getProductBySlugAction((await params).slug);
+  if (!p) return { title: 'Không tìm thấy sản phẩm' };
+  return {
+    title: p.title,
+    description: p.summary,
+    alternates: { canonical: `/shop/${p.slug}` },
+    robots: p.onSale ? undefined : { index: false, follow: false },
+    openGraph: { title: p.title, description: p.summary, url: `${SITE_URL}/shop/${p.slug}`, ...(p.coverImage && { images: [p.coverImage] }) },
+  };
+}
+
+export default async function ProductPage({ params }: Params) {
+  const p = await getProductBySlugAction((await params).slug);
+  if (!p) notFound();
+  const unlocked = p.access !== 'none';
+
+  return (
+    <div className="mx-auto px-4 md:px-8 py-8 w-full max-w-[1100px] animate-in fade-in duration-500">
+      <Link href="/shop" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-white"><ArrowLeft className="w-3.5 h-3.5" /> Cửa hàng</Link>
+
+      <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_320px] items-start">
+        <div className="min-w-0 space-y-6">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-primary">{categoryLabel(p.category)}{p.version && <span className="text-zinc-400"> · v{p.version.replace(/^v/i, '')}</span>}</span>
+            <h1 className="mt-1.5 text-3xl font-display font-bold text-zinc-800 dark:text-white tracking-tight">{p.title}</h1>
+            <p className="mt-2 text-zinc-600 dark:text-slate-300 leading-relaxed">{p.summary}</p>
+            <Link href={p.seller.username ? `/@${p.seller.username}` : '#'} className="mt-4 inline-flex items-center gap-2 text-sm text-zinc-600 dark:text-slate-300 hover:text-primary">
+              <Avatar src={p.seller.image} name={p.seller.name} size={28} /> <span>bởi <strong className="font-semibold">{p.seller.name}</strong></span>
+            </Link>
+          </div>
+
+          {p.coverImage && (
+            <div className="aspect-[16/9] overflow-hidden rounded-2xl border border-card-line">
+              <ProductCover src={p.coverImage} category={p.category} />
+            </div>
+          )}
+
+          {unlocked && (
+            <section id="library" className="ui-panel p-5 space-y-4 border-emerald-200 dark:border-emerald-500/20">
+              <h2 className="text-base font-semibold text-zinc-800 dark:text-white">Sản phẩm của bạn{p.tier === 'STANDARD' && <span className="ml-2 text-xs font-medium text-zinc-500">gói Thường</span>}</h2>
+              {p.hasNewerForFull && (
+                <p className="rounded-lg bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                  Đây là các file có lúc bạn mua. Bản cập nhật sau đó dành cho gói Full{p.upgradePrice !== null && <> — nâng cấp chỉ {p.upgradePrice > 0 ? formatVnd(p.upgradePrice) : 'miễn phí'} ở khung bên phải</>}.
+                </p>
+              )}
+              {p.files.length > 0 && (
+                <ul className="divide-y divide-zinc-100 dark:divide-white/5 rounded-xl border border-zinc-200 dark:border-white/10">
+                  {p.files.map(f => (
+                    <li key={f.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                      <span className="flex min-w-0 items-center gap-2 text-sm"><FileArchive className="w-4 h-4 text-zinc-400 shrink-0" /> <span className="truncate font-medium">{f.name}</span> <span className="text-xs text-zinc-500 shrink-0">{formatBytes(f.size)}</span></span>
+                      <a href={`/api/download/product/${f.id}`} className="shrink-0 inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-brand text-white text-xs font-semibold"><Download className="w-3.5 h-3.5" /> Tải về</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {p.privateLink && (
+                <a href={p.privateLink} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-white/10 px-3.5 py-2.5 text-sm hover:border-primary/40">
+                  <span className="min-w-0"><span className="block text-[11px] text-zinc-500">Link riêng</span><span className="block truncate font-medium text-primary">{p.privateLink}</span></span>
+                  <ExternalLink className="w-4 h-4 text-zinc-400 shrink-0" />
+                </a>
+              )}
+              {!p.privateLink && p.hasPrivateLink && <p className="flex items-center gap-2 text-xs text-zinc-500"><Lock className="w-3.5 h-3.5" /> Link riêng dành cho gói Full.</p>}
+              {p.installGuide && (
+                <div>
+                  <h3 className="mb-2 text-sm font-semibold text-zinc-800 dark:text-white">Hướng dẫn cài đặt</h3>
+                  <MarkdownViewer content={p.installGuide} compact leftAlign variant="note" />
+                </div>
+              )}
+            </section>
+          )}
+
+          {p.description && (
+            <section>
+              <MarkdownViewer content={p.description} compact leftAlign variant="note" />
+            </section>
+          )}
+
+          {!unlocked && (p.files.length > 0 || p.hasGuide || p.hasPrivateLink) && (
+            <section className="ui-panel p-5">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-white"><Lock className="w-4 h-4 text-zinc-400" /> Bạn sẽ nhận được</h2>
+              <ul className="mt-3 space-y-1.5 text-sm text-zinc-600 dark:text-slate-300">
+                {p.files.map(f => <li key={f.id} className="flex items-center gap-2"><FileArchive className="w-4 h-4 text-zinc-400" /> {f.name} <span className="text-xs text-zinc-500">{formatBytes(f.size)}</span></li>)}
+                {p.hasGuide && <li>• Hướng dẫn cài đặt chi tiết</li>}
+                {p.hasPrivateLink && <li>• Link riêng cho người mua{p.fullPrice ? ' gói Full' : ''}</li>}
+              </ul>
+            </section>
+          )}
+
+          {p.releases.length > 0 && (
+            <section id="releases" className="ui-panel p-5">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-white"><History className="w-4 h-4 text-zinc-400" /> Lịch sử phiên bản</h2>
+              <ol className="mt-4 space-y-5 border-l border-zinc-200 dark:border-white/10 pl-4">
+                {p.releases.map((r, i) => (
+                  <li key={r.id} className="relative">
+                    <span className={`absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-zinc-900 ${i === 0 ? 'bg-brand' : 'bg-zinc-300 dark:bg-white/20'}`} />
+                    <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                      <span className="font-semibold text-zinc-800 dark:text-white">v{r.version}</span>
+                      {i === 0 && <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Mới nhất</span>}
+                      <time dateTime={r.createdAt} className="text-xs text-zinc-500 tabular-nums">{new Date(r.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}</time>
+                    </p>
+                    <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-zinc-600 dark:text-slate-300">{r.notes}</p>
+                    {r.locked && <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-zinc-100 dark:bg-white/5 px-2 py-1 text-[11px] font-medium text-zinc-500"><Lock className="w-3 h-3" /> Dành cho gói Full</p>}
+                    {r.files.length > 0 && (
+                      <ul className="mt-2 flex flex-wrap gap-1.5">
+                        {r.files.map(f => (
+                          <li key={f.id}>
+                            <a href={`/api/download/product/${f.id}`} className="inline-flex max-w-full items-center gap-1.5 h-7 px-2.5 rounded-md border border-zinc-200 dark:border-white/10 text-xs text-zinc-600 dark:text-slate-300 hover:border-primary/40 hover:text-primary">
+                              <Download className="w-3 h-3 shrink-0" /> <span className="truncate">{f.name}</span> <span className="shrink-0 text-zinc-400">{formatBytes(f.size)}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </div>
+
+        <aside className="lg:sticky lg:top-24">
+          <BuyBox p={p} />
+        </aside>
+      </div>
+    </div>
+  );
+}

@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { canAccessAudience, canDownloadArticle } from '@/lib/access';
 import { downloadStoredFile } from '@/lib/private-files';
+import { authorizeProductFile } from '@/features/shop/server/core';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
       return new Response(null, { status: 404 });
     }
     file = shared;
+  } else if (kind === 'product') {
+    // Buyers (paid, not refunded), the seller and admins.
+    file = await authorizeProductFile(id);
+    if (!file) return new Response(null, { status: 404 });
   } else {
     return new Response(null, { status: 404 });
   }

@@ -13,6 +13,8 @@ import { BANKS, bankOf, formatVnd, normalizeAccountName, vietQrUrl, type Payment
 import { Select, fieldClass } from '../dialog-ui';
 import type { AdminEarnings } from '../../actions/earnings';
 import EarningsAdmin from './EarningsAdmin';
+import OrdersAdmin from '@/features/shop/components/admin/OrdersAdmin';
+import type { AdminOrderRow, OrderQueue } from '@/features/shop/actions/admin';
 import { cn } from '@/lib/utils';
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -133,19 +135,22 @@ function Actions({ r }: { r: AdminPaymentRow }) {
   );
 }
 
-export type PaymentsTab = PaymentQueue | 'earnings';
+export type PaymentsTab = PaymentQueue | 'orders' | 'earnings';
 
 const QUEUE_TABS: { key: PaymentsTab; label: string }[] = [
   { key: 'awaiting', label: 'Chờ đối chiếu' },
   { key: 'refund', label: 'Cần hoàn tiền' },
   { key: 'all', label: 'Tất cả' },
+  { key: 'orders', label: 'Đơn hàng cửa hàng' },
   { key: 'earnings', label: 'Thu nhập & trả tác giả' },
 ];
 
-export default function PaymentsClient({ account, queue, q, rows, counts, earnings }: {
+export default function PaymentsClient({ account, queue, q, rows, counts, earnings, orders }: {
   account: PaymentAccount | null;
   queue: PaymentsTab;
   earnings: AdminEarnings | null;
+  /** Shop orders (rows only on the orders tab; the count feeds its badge everywhere). */
+  orders: { queue: OrderQueue; rows: AdminOrderRow[]; awaitingCount: number };
   q: string;
   rows: AdminPaymentRow[];
   counts: { awaiting: number; reported: number; refund: number };
@@ -153,7 +158,7 @@ export default function PaymentsClient({ account, queue, q, rows, counts, earnin
   const router = useRouter();
   const [search, setSearch] = useState(q);
   const href = (next: PaymentsTab, query = q) => `/admin/payments?queue=${next}${query ? `&q=${encodeURIComponent(query)}` : ''}`;
-  const badge: Partial<Record<PaymentsTab, number>> = { awaiting: counts.awaiting, refund: counts.refund };
+  const badge: Partial<Record<PaymentsTab, number>> = { awaiting: counts.awaiting, refund: counts.refund, orders: orders.awaitingCount };
 
   return (
     <div className="flex-1 p-6 md:p-8 space-y-6 max-w-6xl">
@@ -182,7 +187,7 @@ export default function PaymentsClient({ account, queue, q, rows, counts, earnin
           </form>}
         </div>
 
-        {queue === 'earnings' ? null : rows.length === 0 ? (
+        {queue === 'earnings' || queue === 'orders' ? null : rows.length === 0 ? (
           <p className="py-14 text-center text-sm text-zinc-500">{queue === 'awaiting' ? 'Không có khoản nào chờ đối chiếu.' : queue === 'refund' ? 'Không có khoản nào cần hoàn tiền.' : 'Chưa có giao dịch.'}</p>
         ) : (
           <div className="overflow-x-auto">
@@ -227,6 +232,7 @@ export default function PaymentsClient({ account, queue, q, rows, counts, earnin
       </section>
 
       {queue === 'earnings' && earnings && <EarningsAdmin data={earnings} />}
+      {queue === 'orders' && <OrdersAdmin queue={orders.queue} rows={orders.rows} q={q} />}
     </div>
   );
 }

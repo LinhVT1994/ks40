@@ -69,9 +69,12 @@ export function parsePaymentAccount(input: unknown): { ok: true; account: Paymen
 /** Avoids look-alikes (0/O, 1/I) so codes survive being typed into a banking app. */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-/** e.g. "LN7K4Q9X" — letters/digits only, since banks strip punctuation from transfer messages. */
-export function generatePaymentCode(random: (max: number) => number) {
-  let code = 'LN';
+/**
+ * e.g. "LN7K4Q9X" — letters/digits only, since banks strip punctuation from transfer messages.
+ * The prefix tells admins what it pays for: LN = consultation, LS = shop order.
+ */
+export function generatePaymentCode(random: (max: number) => number, prefix: 'LN' | 'LS' = 'LN') {
+  let code: string = prefix;
   for (let i = 0; i < 6; i++) code += CODE_ALPHABET[random(CODE_ALPHABET.length)];
   return code;
 }

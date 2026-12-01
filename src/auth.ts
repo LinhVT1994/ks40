@@ -68,7 +68,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const dbUser = await db.user.findUnique({
           where: { email },
           select: { id: true, name: true, role: true, status: true, password: true,
-            canWrite: true, username: true, image: true,
+            canWrite: true, canConsult: true, canSell: true, username: true, image: true,
             onboarding: { select: { completedAt: true, skippedAt: true } } },
         });
         if (!dbUser || dbUser.status !== 'ACTIVE') return null;
@@ -81,6 +81,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = dbUser.role;
         token.status = dbUser.status;
         token.canWrite = dbUser.canWrite;
+        token.canConsult = dbUser.canConsult;
+        token.canSell = dbUser.canSell;
         token.username = dbUser.username;
         token.picture = dbUser.image;
         token.onboardingDone = !!(dbUser.onboarding?.completedAt ?? dbUser.onboarding?.skippedAt);
@@ -98,6 +100,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       session.user.image = token.picture;
       session.user.onboardingDone = token.onboardingDone as boolean;
       session.user.canWrite = token.canWrite === true;
+      session.user.canConsult = token.canConsult === true;
+      session.user.canSell = token.canSell === true;
       return session;
     },
   },

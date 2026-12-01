@@ -5,8 +5,6 @@ import { auth } from '@/auth';
 import { getMyConsultationSettingsAction, getMyConsultationsAction } from '@/features/consultations/actions/consultation';
 import ConsultationList from '@/features/consultations/components/ConsultationList';
 import ConsultationSettingsForm from '@/features/consultations/components/ConsultationSettingsForm';
-import EarningsPanel from '@/features/consultations/components/EarningsPanel';
-import { getMyEarningsAction } from '@/features/consultations/actions/earnings';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -28,17 +26,18 @@ export default async function ConsultationsPage({ searchParams }: { searchParams
 
   const [{ tab }, mine, items] = await Promise.all([searchParams, getMyConsultationSettingsAction(), getMyConsultationsAction()]);
   const canHost = !!mine?.canHost;
-  const activeTab = (tab === 'settings' || tab === 'earnings') && canHost ? tab : 'bookings';
-  const earnings = activeTab === 'earnings' ? await getMyEarningsAction() : null;
+  // Earnings moved to their own page (they include shop sales too).
+  if (tab === 'earnings') redirect('/earnings');
+  const activeTab = tab === 'settings' && canHost ? 'settings' : 'bookings';
   const pendingForMe = countAwaitingResponse(items);
 
   const tabs = [
     { id: 'bookings', label: 'Lịch hẹn', badge: pendingForMe },
-    ...(canHost ? [{ id: 'settings', label: 'Thiết lập nhận tư vấn', badge: 0 }, { id: 'earnings', label: 'Thu nhập', badge: 0 }] : []),
+    ...(canHost ? [{ id: 'settings', label: 'Thiết lập nhận tư vấn', badge: 0 }] : []),
   ];
 
   return (
-    <div className={cn('mx-auto px-4 md:px-8 py-10 w-full animate-in fade-in duration-500', activeTab === 'settings' ? 'max-w-[1280px]' : activeTab === 'earnings' ? 'max-w-[1080px]' : 'max-w-[960px]')}>
+    <div className={cn('mx-auto px-4 md:px-8 py-10 w-full animate-in fade-in duration-500', activeTab === 'settings' ? 'max-w-[1280px]' : 'max-w-[960px]')}>
       <p className="ui-eyebrow mb-4">Trò chuyện 1:1</p>
       <h1 className="text-3xl font-display font-bold text-zinc-800 dark:text-white tracking-tight">Lịch tư vấn</h1>
       <p className="text-zinc-500 mt-2 text-sm leading-relaxed">
@@ -58,8 +57,6 @@ export default async function ConsultationsPage({ searchParams }: { searchParams
 
       {activeTab === 'settings' ? (
         <ConsultationSettingsForm initial={mine?.settings ?? null} bookedCells={mine?.bookedCells ?? {}} paymentReady={!!mine?.paymentReady} feePercent={mine?.feePercent ?? 0} profileHref={`/@${session.user.username || session.user.id}`} />
-      ) : activeTab === 'earnings' && earnings ? (
-        <EarningsPanel data={earnings} />
       ) : (
         <ConsultationList items={items} defaultMeetingUrl={mine?.defaultMeetingUrl ?? ''} />
       )}

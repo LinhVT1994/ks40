@@ -6,7 +6,7 @@ import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, FileText, Users, MessageSquare,
   Settings, ChevronLeft, ChevronRight,
-  GraduationCap, Activity, Bell, Share2, LayoutGrid, BarChart3, BookMarked, Wallet,
+  GraduationCap, Activity, Bell, Share2, LayoutGrid, BarChart3, BookMarked, Wallet, Store,
 } from 'lucide-react';
 
 const navItems: { href: string; icon: React.ElementType; label: string; badge?: number }[] = [
@@ -17,6 +17,7 @@ const navItems: { href: string; icon: React.ElementType; label: string; badge?: 
   { href: '/admin/users',          icon: Users,           label: 'Người dùng'  },
   { href: '/admin/comments',       icon: MessageSquare,   label: 'Bình luận'   },
   { href: '/admin/payments',       icon: Wallet,          label: 'Thanh toán'  },
+  { href: '/admin/products',       icon: Store,           label: 'Sản phẩm'    },
   { href: '/admin/shares',         icon: Share2,          label: 'Chia sẻ file' },
   { href: '/admin/notifications',  icon: Bell,            label: 'Thông báo'   },
   { href: '/admin/activity',       icon: Activity,        label: 'Hoạt động'   },
