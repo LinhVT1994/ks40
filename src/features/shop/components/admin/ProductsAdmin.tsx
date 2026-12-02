@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, Loader2, Search } from 'lucide-react';
+import { Eye, EyeOff, FolderTree, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { setProductHiddenAction, type AdminProductRow } from '../../actions/admin';
 import { formatVnd } from '@/features/consultations/lib/payment';
@@ -48,10 +48,13 @@ export default function ProductsAdmin({ rows, q }: { rows: AdminProductRow[]; q:
           <h1 className="text-2xl font-bold font-display">Sản phẩm cửa hàng</h1>
           <p className="text-sm text-zinc-500 mt-1">Sản phẩm do người bán đăng. Ẩn sản phẩm vi phạm; cấp quyền bán trong Người dùng → Chỉnh sửa.</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <Link href="/admin/products/categories" className="ui-button ui-button-secondary h-9"><FolderTree className="w-4 h-4" /> Danh mục</Link>
         <form onSubmit={e => { e.preventDefault(); router.replace(`/admin/products${search.trim() ? `?q=${encodeURIComponent(search.trim())}` : ''}`); }} className="relative">
           <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Tên sản phẩm hoặc người bán" aria-label="Tìm sản phẩm" className={cn(fieldClass, 'h-9 w-64 pl-9')} />
         </form>
+        </div>
       </div>
       <section className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-white/[0.02] overflow-hidden">
         {rows.length === 0 ? (

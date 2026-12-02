@@ -67,7 +67,7 @@ export default function CartClient({ initial }: { initial: CartLine[] }) {
         {lines.map(l => (
           <li key={l.productId} className={cn('flex items-center gap-4 p-4', l.blocked && 'opacity-60')}>
             <Link href={`/shop/${l.slug}`} className="w-24 aspect-[16/9] shrink-0 overflow-hidden rounded-lg border border-card-line">
-              <ProductCover src={l.coverImage} category={l.category} />
+              <ProductCover src={l.coverImage} label={l.categoryLabel} />
             </Link>
             <div className="min-w-0 flex-1">
               <Link href={`/shop/${l.slug}`} className="block truncate text-sm font-semibold text-zinc-800 dark:text-white hover:text-primary">{l.title}</Link>

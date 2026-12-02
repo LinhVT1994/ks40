@@ -11,13 +11,13 @@ import { Dialog, FieldLabel, Select, fieldClass } from '@/features/consultations
 import { formatVnd } from '@/features/consultations/lib/payment';
 import { platformFee } from '@/features/consultations/lib/packages';
 import { deleteProductAction, deleteProductFileAction, publishReleaseAction, saveProductAction, setProductPublishedAction, type EditableProduct } from '../actions/products';
-import { CATEGORIES, FILE_MAX_BYTES, MAX_FILES, RELEASE_NOTES_MAX, SUMMARY_MAX, TITLE_MAX, formatBytes, publishBlocker, suggestNextVersion, type ProductInput } from '../lib/product';
+import { FALLBACK_CATEGORY_LABEL, FILE_MAX_BYTES, MAX_FILES, RELEASE_NOTES_MAX, SUMMARY_MAX, TITLE_MAX, formatBytes, publishBlocker, suggestNextVersion, type CategoryOption, type ProductInput } from '../lib/product';
 import { ProductCover } from './ProductCard';
 import { cn } from '@/lib/utils';
 
 const PRICE_PRESETS = [0, 99_000, 199_000, 499_000, 999_000];
 const short = (v: number) => (v === 0 ? 'Miễn phí' : v >= 1_000_000 ? `${v / 1_000_000}tr` : `${v / 1000}k`);
-const EMPTY: ProductInput = { title: '', summary: '', description: '', category: 'mcp', price: 0, fullPrice: null, coverImage: null, version: '', installGuide: '', privateLink: '' };
+const EMPTY: ProductInput = { title: '', summary: '', description: '', category: '', price: 0, fullPrice: null, coverImage: null, version: '', installGuide: '', privateLink: '' };
 
 /** Markdown textarea with a preview toggle. */
 function MarkdownField({ id, label, hint, value, onChange, rows, placeholder }: { id: string; label: string; hint?: string; value: string; onChange: (v: string) => void; rows: number; placeholder: string }) {
@@ -82,9 +82,10 @@ function ReleaseDialog({ current, files, buyers, tiered, onClose, onRelease }: {
 }
 
 /** Create or edit a product: details, cover, private delivery (files, guide, link) and publishing. */
-export default function ProductEditor({ initial, paymentReady, feePercent }: { initial: EditableProduct | null; paymentReady: boolean; feePercent: number }) {
+export default function ProductEditor({ initial, paymentReady, feePercent, categories }: { initial: EditableProduct | null; paymentReady: boolean; feePercent: number; categories: CategoryOption[] }) {
   const router = useRouter();
-  const [draft, setDraft] = useState<ProductInput>(initial ?? EMPTY);
+  const [draft, setDraft] = useState<ProductInput>(initial ?? { ...EMPTY, category: categories[0]?.slug ?? '' });
+  const categoryLabel = categories.find(c => c.slug === draft.category)?.label ?? FALLBACK_CATEGORY_LABEL;
   const [files, setFiles] = useState(initial?.files ?? []);
   const [status, setStatus] = useState(initial?.status ?? 'DRAFT');
   const [upload, setUpload] = useState<{ name: string; progress: number } | null>(null);
@@ -205,7 +206,7 @@ export default function ProductEditor({ initial, paymentReady, feePercent }: { i
             <div>
               <FieldLabel htmlFor="p-category">Danh mục</FieldLabel>
               <Select id="p-category" value={draft.category} onChange={e => set('category', e.target.value)}>
-                {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                {categories.map(c => <option key={c.slug} value={c.slug}>{c.label}</option>)}
               </Select>
             </div>
             <div>
@@ -322,7 +323,7 @@ export default function ProductEditor({ initial, paymentReady, feePercent }: { i
           <div>
             <FieldLabel>Ảnh bìa</FieldLabel>
             <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-card-line">
-              <ProductCover src={draft.coverImage} category={draft.category} />
+              <ProductCover src={draft.coverImage} label={categoryLabel} />
               {coverBusy && <div className="absolute inset-0 flex items-center justify-center bg-white/60 dark:bg-black/40"><Loader2 className="w-5 h-5 animate-spin" /></div>}
             </div>
             <div className="mt-2 flex gap-2">

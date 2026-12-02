@@ -11,6 +11,7 @@ import { platformFee } from '@/features/consultations/lib/packages';
 import { getFeePercent, getPaymentAccount } from '@/features/consultations/server/core';
 import { MAX_CART_ITEMS, ORDER_HOLD_HOURS, tierTitle, upgradePrice, type Tier } from '../lib/product';
 import { entitlements, notifySellers, ownedProductIds, releaseStaleOrders } from '../server/core';
+import { getCategoryLookup } from '../server/categories';
 
 type Result<T = object> = ({ success: true } & T) | { success: false; error: string };
 
@@ -29,7 +30,7 @@ const refresh = () => { revalidatePath('/cart'); revalidatePath('/orders'); };
 /* ── Cart ──────────────────────────────────────────────────── */
 
 export type CartLine = {
-  productId: string; slug: string; title: string; price: number; coverImage: string | null; category: string; sellerName: string;
+  productId: string; slug: string; title: string; price: number; coverImage: string | null; category: string; categoryLabel: string; sellerName: string;
   /** Tiered products say which tier; `upgrade` = Standard owner paying the difference for Full. */
   tiered: boolean; tier: Tier; upgrade: boolean;
   /** Why it can't be bought right now (already owned, unpublished, your own product), or null. */
@@ -45,6 +46,7 @@ export async function getCartAction(): Promise<CartLine[]> {
     include: { product: { select: { id: true, slug: true, title: true, price: true, fullPrice: true, coverImage: true, category: true, status: true, sellerId: true, seller: { select: { name: true, status: true, canSell: true } } } } },
   });
   const owned = await entitlements(userId, items.map(i => i.productId));
+  const categoryOf = await getCategoryLookup();
   return items.map(({ product: p, tier: wanted }) => {
     const tiered = p.fullPrice !== null;
     const tier: Tier = tiered ? wanted : 'FULL';
@@ -56,7 +58,7 @@ export async function getCartAction(): Promise<CartLine[]> {
       : e && !upgrade ? (tiered && e.tier === 'STANDARD' ? 'Bạn đã có gói Thường' : 'Bạn đã sở hữu')
       : p.status !== 'PUBLISHED' || p.seller.status !== 'ACTIVE' || !p.seller.canSell ? 'Đã ngừng bán'
       : null;
-    return { productId: p.id, slug: p.slug, title: p.title, price, coverImage: p.coverImage, category: p.category, sellerName: p.seller.name, tiered, tier, upgrade, blocked };
+    return { productId: p.id, slug: p.slug, title: p.title, price, coverImage: p.coverImage, category: p.category, categoryLabel: categoryOf(p.category).label, sellerName: p.seller.name, tiered, tier, upgrade, blocked };
   });
 }
 

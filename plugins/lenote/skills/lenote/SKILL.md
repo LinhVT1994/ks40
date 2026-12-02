@@ -1,6 +1,6 @@
 ---
 name: lenote
-description: Tra cứu kiến thức trên Lenote (lenote.dev) — bài viết, thuật ngữ chuyên ngành và công cụ (MCP server, plugin) bằng tiếng Việt. Dùng khi người dùng nhắc tới Lenote hoặc một link lenote.dev, hỏi nghĩa một thuật ngữ chuyên ngành (CNTT, xây dựng & BIM, tài chính, y tế...), muốn tìm bài hướng dẫn tiếng Việt, hoặc tìm MCP server / plugin để mua.
+description: Tra cứu kiến thức trên Lenote (lenote.dev) — bài viết, thuật ngữ chuyên ngành và cửa hàng sản phẩm của các tác giả, bằng tiếng Việt. Dùng khi người dùng nhắc tới Lenote hoặc một link lenote.dev, hỏi nghĩa một thuật ngữ chuyên ngành (CNTT, xây dựng & BIM, tài chính, y tế...), muốn tìm bài hướng dẫn tiếng Việt, hoặc tìm sản phẩm để mua.
 ---
 
 # Lenote
@@ -15,7 +15,7 @@ Lenote là nền tảng bài viết, từ điển thuật ngữ và cửa hàng 
 | Đọc một bài (slug hoặc link `lenote.dev/article/...`) | `get_article` |
 | Xem các chủ đề và slug | `list_topics` |
 | Tra thuật ngữ | `search_glossary`, rồi `get_glossary_term` |
-| Tìm MCP server, plugin, template, script | `search_products` (`category`: mcp, plugin, template, script, other) |
+| Tìm sản phẩm trong cửa hàng | `search_products` (`category`: slug danh mục; slug sai sẽ trả về danh sách danh mục hiện có) |
 | Xem giá, mô tả, lịch sử phiên bản của sản phẩm | `get_product` |
 | Tài khoản đang kết nối và quyền | `get_my_account` (chỉ khi có khóa) |
 | Bài của tôi (nháp, chờ duyệt, bị từ chối) | `list_my_articles`, `get_my_article` |

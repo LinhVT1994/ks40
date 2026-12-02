@@ -3,7 +3,7 @@ import 'server-only';
 import type { Prisma } from '@prisma/client';
 import { db } from '@/lib/db';
 import { formatVnd } from '@/features/consultations/lib/payment';
-import { CATEGORIES, categoryLabel } from '@/features/shop/lib/product';
+import { getCategoryLookup, getVisibleCategories } from '@/features/shop/server/categories';
 import { ToolInputError, optInt, optString, reqString, slugFrom, text, type ServerInfo, type Tool } from './protocol';
 import type { Viewer } from './auth';
 import { accountTools } from './account-tools';
@@ -21,7 +21,7 @@ export const SERVER_INFO: ServerInfo = {
   title: 'Lenote',
   version: '1.0.0',
   instructions: [
-    'Lenote (lenote.dev) là nền tảng bài viết, thuật ngữ và công cụ (MCP server, plugin) bằng tiếng Việt cho người làm nghề: CNTT, xây dựng & BIM, tài chính, y tế...',
+    'Lenote (lenote.dev) là nền tảng bài viết, thuật ngữ và cửa hàng sản phẩm của các tác giả, bằng tiếng Việt cho người làm nghề: CNTT, xây dựng & BIM, tài chính, y tế...',
     'Dùng search_articles / get_article để tìm và đọc bài, search_glossary / get_glossary_term để tra thuật ngữ, list_topics để xem chủ đề, search_products / get_product cho cửa hàng.',
     'Bài dành cho hội viên chỉ trả về tóm tắt; khi đó hãy đưa link để người dùng đọc trên web. Luôn dẫn link gốc khi trích nội dung.',
   ].join('\n'),
@@ -259,20 +259,23 @@ const priceLine = (p: { price: number; fullPrice: number | null }) =>
 const searchProducts: Tool = {
   name: 'search_products',
   title: 'Tìm sản phẩm',
-  description: `Tìm sản phẩm đang bán trong cửa hàng Lenote (MCP server, plugin, template, script). Danh mục: ${CATEGORIES.map(c => `${c.id} = ${c.label}`).join(', ')}.`,
+  description: 'Tìm sản phẩm đang bán trong cửa hàng Lenote. Lọc theo danh mục bằng slug; slug sai sẽ trả về danh sách danh mục hiện có.',
   inputSchema: {
     type: 'object',
     properties: {
       query: { type: 'string', description: 'Từ khóa trong tên hoặc mô tả ngắn.' },
-      category: { type: 'string', enum: CATEGORIES.map(c => c.id) },
+      category: { type: 'string', description: 'Slug danh mục, ví dụ "template". Bỏ trống để tìm mọi danh mục.' },
       limit: { type: 'integer', minimum: 1, maximum: 30, default: 10 },
     },
     additionalProperties: false,
   },
   async run(args) {
     const query = optString(args, 'query', 100);
-    const category = optString(args, 'category', 20);
-    if (category && !CATEGORIES.some(c => c.id === category)) throw new ToolInputError(`Danh mục không hợp lệ: ${category}.`);
+    const category = optString(args, 'category', 40);
+    if (category) {
+      const cats = await getVisibleCategories();
+      if (!cats.some(c => c.slug === category)) throw new ToolInputError(`Danh mục không hợp lệ: ${category}. Danh mục hiện có: ${cats.map(c => `${c.slug} (${c.label})`).join(', ')}.`);
+    }
     const limit = optInt(args, 'limit', 1, 30, 10);
     const rows = await db.product.findMany({
       where: {
@@ -285,9 +288,10 @@ const searchProducts: Tool = {
       select: { slug: true, title: true, summary: true, category: true, price: true, fullPrice: true, version: true, seller: { select: { name: true } } },
     });
     if (rows.length === 0) return text(query || category ? 'Không có sản phẩm nào khớp.' : 'Cửa hàng chưa có sản phẩm nào.');
+    const categoryOf = await getCategoryLookup();
     return text(rows.map((p, i) => [
       `${i + 1}. ${p.title}${p.version ? ` (v${p.version.replace(/^v/i, '')})` : ''}`,
-      `   slug: ${p.slug} · ${categoryLabel(p.category)} · ${p.seller.name ?? ''} · ${priceLine(p)}`,
+      `   slug: ${p.slug} · ${categoryOf(p.category).label} · ${p.seller.name ?? ''} · ${priceLine(p)}`,
       `   ${clip(p.summary, 240)}`,
       `   ${productUrl(p.slug)}`,
     ].join('\n')).join('\n\n'));
@@ -316,12 +320,13 @@ const getProduct: Tool = {
       },
     });
     if (!p) throw new ToolInputError(`Không tìm thấy sản phẩm "${slug}". Dùng search_products để tìm.`);
+    const categoryOf = await getCategoryLookup();
     const releases = p.releases.map(r => `### ${r.version} · ${day(r.createdAt)}\n\n${clip(r.notes, 2000)}`).join('\n\n');
     return text([
       `# ${p.title}`, '',
       `- URL (mua tại đây): ${productUrl(p.slug)}`,
       `- Người bán: ${p.seller.name ?? ''} (${profileUrl(p.seller)})`,
-      `- Danh mục: ${categoryLabel(p.category)}${p.version ? ` · Phiên bản: ${p.version}` : ''} · ${p._count.orderItems} lượt mua`,
+      `- Danh mục: ${categoryOf(p.category).label}${p.version ? ` · Phiên bản: ${p.version}` : ''} · ${p._count.orderItems} lượt mua`,
       `- Giá: ${priceLine(p)}`, '',
       p.summary, '',
       '## Mô tả', '',

@@ -15,7 +15,7 @@ describe('parseProductInput', () => {
   it('rejects bad fields', () => {
     expect(parseProductInput(input({ title: 'ab' })).ok).toBe(false);
     expect(parseProductInput(input({ summary: 'ngắn' })).ok).toBe(false);
-    expect(parseProductInput(input({ category: 'nope' })).ok).toBe(false);
+    expect(parseProductInput(input({ category: 'Không hợp lệ' })).ok).toBe(false);
     expect(parseProductInput(input({ price: 5_000 })).ok).toBe(false);
     expect(parseProductInput(input({ price: -1 })).ok).toBe(false);
     expect(parseProductInput(input({ privateLink: 'http://insecure.example' })).ok).toBe(false);
@@ -90,5 +90,23 @@ describe('tiers', () => {
     expect(tierTitle('Revit MCP', true, 'FULL', true)).toBe('Revit MCP (nâng cấp lên Full)');
     expect(upgradePrice(199000, 99000)).toBe(100000);
     expect(upgradePrice(150000, 199000)).toBe(0);
+  });
+});
+
+import { categorySlugFrom, categoryTint, isCategoryColor, isCategorySlug } from '@/features/shop/lib/product';
+
+describe('shop categories', () => {
+  it('makes ASCII slugs from Vietnamese labels', () => {
+    expect(categorySlugFrom('Sách điện tử')).toBe('sach-dien-tu');
+    expect(categorySlugFrom('  Đồ họa & Thiết kế!! ')).toBe('do-hoa-thiet-ke');
+    expect(categorySlugFrom('Plugin / Add-in')).toBe('plugin-add-in');
+    expect(categorySlugFrom('x'.repeat(60))).toHaveLength(40);
+  });
+  it('validates slugs and colors', () => {
+    expect(isCategorySlug('sach-dien-tu')).toBe(true);
+    for (const bad of ['', 'Sach', 'sách', 'a--b', '-a', 'a-', 'a b', 'x'.repeat(41)]) expect(isCategorySlug(bad), bad).toBe(false);
+    expect(isCategoryColor('sky')).toBe(true);
+    expect(isCategoryColor('toString')).toBe(false);
+    expect(categoryTint('nope')).toBe(categoryTint('zinc'));
   });
 });

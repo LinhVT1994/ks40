@@ -10,7 +10,7 @@ import JsonLd from '@/components/shared/JsonLd';
 import { getProductBySlugAction } from '@/features/shop/actions/products';
 import BuyBox from '@/features/shop/components/BuyBox';
 import { ProductCover } from '@/features/shop/components/ProductCard';
-import { categoryLabel, formatBytes } from '@/features/shop/lib/product';
+import { formatBytes } from '@/features/shop/lib/product';
 import { formatVnd } from '@/features/consultations/lib/payment';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -22,7 +22,7 @@ const absolute = (src: string) => (src.startsWith('http') ? src : `${SITE_URL}${
 /** The cover, or a generated card like articles get, so shares always have an image. */
 const shareImage = (p: NonNullable<Awaited<ReturnType<typeof loadProduct>>>) =>
   p.coverImage ? absolute(p.coverImage)
-    : `${SITE_URL}/og?title=${encodeURIComponent(p.title)}&author=${encodeURIComponent(p.seller.name ?? '')}&topic=${encodeURIComponent(categoryLabel(p.category))}`;
+    : `${SITE_URL}/og?title=${encodeURIComponent(p.title)}&author=${encodeURIComponent(p.seller.name ?? '')}&topic=${encodeURIComponent(p.categoryLabel)}`;
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const p = await loadProduct((await params).slug);
@@ -53,7 +53,7 @@ export default async function ProductPage({ params }: Params) {
       description: p.summary,
       image: shareImage(p),
       url,
-      category: categoryLabel(p.category),
+      category: p.categoryLabel,
       brand: { '@type': 'Brand', name: p.seller.name },
       ...(p.version && { model: p.version }),
       offers: prices.length > 1
@@ -79,7 +79,7 @@ export default async function ProductPage({ params }: Params) {
       <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_320px] items-start">
         <div className="min-w-0 space-y-6">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-primary">{categoryLabel(p.category)}{p.version && <span className="text-zinc-400"> · v{p.version.replace(/^v/i, '')}</span>}</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-primary">{p.categoryLabel}{p.version && <span className="text-zinc-400"> · v{p.version.replace(/^v/i, '')}</span>}</span>
             <h1 className="mt-1.5 text-3xl font-display font-bold text-zinc-800 dark:text-white tracking-tight">{p.title}</h1>
             <p className="mt-2 text-zinc-600 dark:text-slate-300 leading-relaxed">{p.summary}</p>
             <Link href={p.seller.username ? `/@${p.seller.username}` : '#'} className="mt-4 inline-flex items-center gap-2 text-sm text-zinc-600 dark:text-slate-300 hover:text-primary">
@@ -89,7 +89,7 @@ export default async function ProductPage({ params }: Params) {
 
           {p.coverImage && (
             <div className="aspect-[16/9] overflow-hidden rounded-2xl border border-card-line">
-              <ProductCover src={p.coverImage} category={p.category} />
+              <ProductCover src={p.coverImage} label={p.categoryLabel} />
             </div>
           )}
 

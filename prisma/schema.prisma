@@ -744,6 +744,20 @@ model Product {
   @@index([sellerId])
 }
 
+/// Shop category, managed by admins. Products refer to it by `slug` (Product.category).
+model ProductCategory {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  label     String
+  /// Backdrop color key for covers (see CATEGORY_COLORS).
+  color     String   @default("zinc")
+  sortOrder Int      @default(0)
+  /// Hidden categories leave the shop filters and the seller's picker; their products stay listed.
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 /// Downloadable file of a product, in private storage; served only to buyers, the seller and admins.
 model ProductFile {
   id        String   @id @default(cuid())

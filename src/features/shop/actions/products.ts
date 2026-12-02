@@ -7,7 +7,8 @@ import { after } from 'next/server';
 import { Prisma, type ProductStatus } from '@prisma/client';
 import { slugify } from '@/lib/slugify';
 import { getPaymentAccount } from '@/features/consultations/server/core';
-import { CATEGORIES, parseProductInput, parseReleaseInput, publishBlocker, type ProductInput } from '../lib/product';
+import { isCategorySlug, parseProductInput, parseReleaseInput, publishBlocker, type ProductInput } from '../lib/product';
+import { getCategoryLookup, getVisibleCategories } from '../server/categories';
 import { countUpdateBuyers, entitlements, inStandardSnapshot, notifyBuyersOfRelease } from '../server/core';
 import { upgradePrice } from '../lib/product';
 
@@ -43,6 +44,7 @@ async function uniqueSlug(title: string) {
 
 export type MyProduct = {
   id: string; slug: string; title: string; price: number; status: ProductStatus; category: string;
+  categoryLabel: string; categoryColor: string;
   coverImage: string | null; sales: number; updatedAt: string;
 };
 
@@ -54,9 +56,10 @@ export async function getMyProductsAction(): Promise<{ canSell: boolean; product
     orderBy: { updatedAt: 'desc' },
     select: { id: true, slug: true, title: true, price: true, status: true, category: true, coverImage: true, updatedAt: true, _count: { select: { orderItems: { where: { order: { status: 'PAID' } } } } } },
   });
+  const lookup = await getCategoryLookup();
   return {
     canSell: canSell(user),
-    products: products.map(p => ({ ...p, sales: p._count.orderItems, updatedAt: p.updatedAt.toISOString() })),
+    products: products.map(({ _count, ...p }) => ({ ...p, sales: _count.orderItems, updatedAt: p.updatedAt.toISOString(), categoryLabel: lookup(p.category).label, categoryColor: lookup(p.category).color })),
   };
 }
 
@@ -93,14 +96,18 @@ export async function saveProductAction(id: string | null, input: ProductInput):
   const parsed = parseProductInput(input);
   if (!parsed.ok) return { success: false, error: parsed.error };
   const data = parsed.product;
+  const pickable = (await getVisibleCategories()).some(c => c.slug === data.category);
 
   if (!id) {
+    if (!pickable) return { success: false, error: 'Danh mục không tồn tại. Hãy chọn danh mục khác.' };
     const created = await db.product.create({ data: { ...data, sellerId: user!.id, slug: await uniqueSlug(data.title) }, select: { id: true, slug: true } });
     revalidateShop();
     return { success: true, ...created };
   }
   const existing = await db.product.findUnique({ where: { id }, include: { _count: { select: { files: { where: { removedAt: null } }, releases: true } } } });
   if (!existing || existing.sellerId !== user!.id) return { success: false, error: 'Không tìm thấy sản phẩm' };
+  // A product may keep a category that has since been hidden, but not move into one.
+  if (!pickable && data.category !== existing.category) return { success: false, error: 'Danh mục không tồn tại. Hãy chọn danh mục khác.' };
   if (existing.status === 'PUBLISHED' && (data.price > 0 || !!data.fullPrice) && !(await getPaymentAccount())) return { success: false, error: 'Hệ thống chưa có tài khoản nhận tiền nên chưa bán được sản phẩm có phí.' };
   if (existing.status === 'PUBLISHED') {
     const blocker = publishBlocker({ ...data, files: existing._count.files }, true);
@@ -193,15 +200,25 @@ export async function publishReleaseAction(productId: string, input: { version: 
 export type ProductCard = {
   id: string; slug: string; title: string; summary: string; category: string; price: number; fullPrice: number | null;
   coverImage: string | null; seller: { name: string; username: string | null; image: string | null }; sales: number;
+  /** Listed within the last two weeks. */
+  isNew: boolean;
+  categoryLabel: string;
+  /** CATEGORY_COLORS key. */
+  categoryColor: string;
 };
 
 const cardSelect = {
-  id: true, slug: true, title: true, summary: true, category: true, price: true, fullPrice: true, coverImage: true,
+  id: true, slug: true, title: true, summary: true, category: true, price: true, fullPrice: true, coverImage: true, publishedAt: true,
   seller: { select: { name: true, username: true, image: true } },
   _count: { select: { orderItems: { where: { order: { status: 'PAID' as const } } } } },
 } satisfies Prisma.ProductSelect;
 
-const toCard = ({ _count, ...p }: Prisma.ProductGetPayload<{ select: typeof cardSelect }>): ProductCard => ({ ...p, sales: _count.orderItems });
+const NEW_FOR_MS = 14 * 24 * 60 * 60 * 1000;
+type Lookup = Awaited<ReturnType<typeof getCategoryLookup>>;
+const toCard = ({ _count, publishedAt, ...p }: Prisma.ProductGetPayload<{ select: typeof cardSelect }>, lookup: Lookup): ProductCard => {
+  const cat = lookup(p.category);
+  return { ...p, sales: _count.orderItems, isNew: !!publishedAt && Date.now() - publishedAt.getTime() < NEW_FOR_MS, categoryLabel: cat.label, categoryColor: cat.color };
+};
 
 export async function getShopProductsAction({ q, category, sellerId }: { q?: string; category?: string; sellerId?: string } = {}) {
   const search = q?.trim().slice(0, 100);
@@ -210,14 +227,15 @@ export async function getShopProductsAction({ q, category, sellerId }: { q?: str
       status: 'PUBLISHED',
       seller: { status: 'ACTIVE', canSell: true },
       ...(sellerId && { sellerId }),
-      ...(category && CATEGORIES.some(c => c.id === category) && { category }),
+      ...(category && isCategorySlug(category) && { category }),
       ...(search && { OR: [{ title: { contains: search, mode: 'insensitive' } }, { summary: { contains: search, mode: 'insensitive' } }] }),
     },
     orderBy: { publishedAt: 'desc' },
     take: 60,
     select: cardSelect,
   });
-  return products.map(toCard);
+  const lookup = await getCategoryLookup();
+  return products.map(p => toCard(p, lookup));
 }
 
 export type ProductDetail = ProductCard & {
@@ -275,7 +293,7 @@ export async function getProductBySlugAction(slug: string): Promise<ProductDetai
   const { installGuide, privateLink, files: _files, releases, description, version, updatedAt, sellerId, status, ...card } = p;
   void _files;
   return {
-    ...toCard({ ...card, seller: { name: p.seller.name, username: p.seller.username, image: p.seller.image } }),
+    ...toCard({ ...card, seller: { name: p.seller.name, username: p.seller.username, image: p.seller.image } }, await getCategoryLookup()),
     description, version, updatedAt: updatedAt.toISOString(), sellerId, status, onSale, access,
     tier: isOwner ? null : ent?.tier ?? null,
     upgradePrice: since && p.fullPrice ? upgradePrice(p.fullPrice, (ent as { paid: number }).paid) : null,

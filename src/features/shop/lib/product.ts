@@ -4,15 +4,33 @@
 import { PRICE_MAX } from '@/features/consultations/lib/payment';
 import { PRICE_MIN } from '@/features/consultations/lib/packages';
 
-export const CATEGORIES = [
-  { id: 'mcp', label: 'MCP server' },
-  { id: 'plugin', label: 'Plugin / Add-in' },
-  { id: 'template', label: 'Template' },
-  { id: 'script', label: 'Script / Tool' },
-  { id: 'other', label: 'Khác' },
-] as const;
-export type CategoryId = (typeof CATEGORIES)[number]['id'];
-export const categoryLabel = (id: string) => CATEGORIES.find(c => c.id === id)?.label ?? 'Khác';
+/** Backdrop colors an admin can give a category; the key is stored on ProductCategory.color. */
+export const CATEGORY_COLORS = {
+  orange: { label: 'Cam', tint: 'from-orange-100 via-amber-50 to-rose-50 dark:from-orange-500/15 dark:via-amber-500/5 dark:to-rose-500/10', dot: 'bg-orange-400' },
+  sky: { label: 'Xanh dương', tint: 'from-sky-100 via-indigo-50 to-violet-50 dark:from-sky-500/15 dark:via-indigo-500/5 dark:to-violet-500/10', dot: 'bg-sky-400' },
+  emerald: { label: 'Xanh lá', tint: 'from-emerald-100 via-teal-50 to-lime-50 dark:from-emerald-500/15 dark:via-teal-500/5 dark:to-lime-500/10', dot: 'bg-emerald-400' },
+  violet: { label: 'Tím', tint: 'from-violet-100 via-fuchsia-50 to-pink-50 dark:from-violet-500/15 dark:via-fuchsia-500/5 dark:to-pink-500/10', dot: 'bg-violet-400' },
+  rose: { label: 'Hồng', tint: 'from-rose-100 via-pink-50 to-orange-50 dark:from-rose-500/15 dark:via-pink-500/5 dark:to-orange-500/10', dot: 'bg-rose-400' },
+  amber: { label: 'Vàng', tint: 'from-amber-100 via-yellow-50 to-orange-50 dark:from-amber-500/15 dark:via-yellow-500/5 dark:to-orange-500/10', dot: 'bg-amber-400' },
+  teal: { label: 'Xanh ngọc', tint: 'from-teal-100 via-cyan-50 to-sky-50 dark:from-teal-500/15 dark:via-cyan-500/5 dark:to-sky-500/10', dot: 'bg-teal-400' },
+  zinc: { label: 'Xám', tint: 'from-zinc-100 via-stone-50 to-amber-50 dark:from-white/10 dark:via-white/[0.03] dark:to-amber-500/5', dot: 'bg-zinc-400' },
+} as const;
+export type CategoryColor = keyof typeof CATEGORY_COLORS;
+export const isCategoryColor = (c: string): c is CategoryColor => Object.hasOwn(CATEGORY_COLORS, c);
+export const categoryTint = (color: string) => (isCategoryColor(color) ? CATEGORY_COLORS[color] : CATEGORY_COLORS.zinc).tint;
+
+/** A category as shown to buyers and sellers. */
+export type CategoryOption = { slug: string; label: string; color: string };
+export const FALLBACK_CATEGORY_LABEL = 'Khác';
+
+export const CATEGORY_LABEL_MAX = 40;
+export const CATEGORY_SLUG_MAX = 40;
+export const isCategorySlug = (s: string) => s.length <= CATEGORY_SLUG_MAX && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);
+
+/** Lowercase ASCII slug from a Vietnamese label: "Sách điện tử" → "sach-dien-tu". */
+export const categorySlugFrom = (label: string) => label
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, CATEGORY_SLUG_MAX).replace(/-+$/, '');
 
 export const TITLE_MAX = 80;
 export const SUMMARY_MAX = 200;
@@ -76,7 +94,7 @@ export function parseProductInput(input: unknown): { ok: true; product: ParsedPr
   if (summary.length < 10) return { ok: false, error: 'Mô tả ngắn cần ít nhất 10 ký tự' };
   if (summary.length > SUMMARY_MAX) return { ok: false, error: `Mô tả ngắn tối đa ${SUMMARY_MAX} ký tự` };
   if (description.length > DESCRIPTION_MAX) return { ok: false, error: 'Mô tả chi tiết quá dài' };
-  if (!CATEGORIES.some(c => c.id === category)) return { ok: false, error: 'Hãy chọn danh mục' };
+  if (!isCategorySlug(category)) return { ok: false, error: 'Hãy chọn danh mục' };
   if (!Number.isInteger(price) || (price as number) < 0 || (price as number) > PRICE_MAX) return { ok: false, error: 'Giá không hợp lệ' };
   if ((price as number) > 0 && (price as number) < PRICE_MIN) return { ok: false, error: `Giá tối thiểu ${PRICE_MIN.toLocaleString('vi-VN')}đ (hoặc 0 để miễn phí)` };
   if (fullPrice !== null) {
