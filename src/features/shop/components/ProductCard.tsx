@@ -20,7 +20,7 @@ export function ProductCover({ src, category, className = '' }: { src: string | 
   );
 }
 
-export default function ProductCard({ p }: { p: Card }) {
+export default function ProductCard({ p, showSeller = true }: { p: Card; showSeller?: boolean }) {
   return (
     <Link href={`/shop/${p.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-card-line bg-surface dark:bg-white/[0.02] hover:border-primary/40 hover:-translate-y-0.5 transition-all">
       <div className="aspect-[16/9] overflow-hidden border-b border-card-line">
@@ -31,10 +31,12 @@ export default function ProductCard({ p }: { p: Card }) {
         <h3 className="mt-1 text-[15px] font-semibold leading-snug text-zinc-800 dark:text-white line-clamp-2">{p.title}</h3>
         <p className="mt-1.5 text-xs text-zinc-500 leading-relaxed line-clamp-2">{p.summary}</p>
         <div className="mt-auto pt-4 flex items-center justify-between gap-3">
-          <span className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-500">
-            <Avatar src={p.seller.image} name={p.seller.name} size={20} className="shrink-0" />
-            <span className="truncate">{p.seller.name}</span>
-          </span>
+          {showSeller ? (
+            <span className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-500">
+              <Avatar src={p.seller.image} name={p.seller.name} size={20} className="shrink-0" />
+              <span className="truncate">{p.seller.name}</span>
+            </span>
+          ) : <span className="text-xs text-zinc-500">{p.sales > 0 ? `${p.sales} lượt mua` : ''}</span>}
           <span className={`shrink-0 text-sm font-bold tabular-nums ${p.price > 0 ? 'text-zinc-800 dark:text-white' : 'text-emerald-700 dark:text-emerald-400'}`}>{p.fullPrice ? (p.price > 0 ? `Từ ${formatVnd(p.price)}` : 'Miễn phí · có Full') : priceText(p.price)}</span>
         </div>
       </div>

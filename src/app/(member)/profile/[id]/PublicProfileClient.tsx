@@ -4,8 +4,9 @@ import Image from 'next/image';
 import React, { useState, useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
+import { useSearchParams } from 'next/navigation';
 import {
-  Heart, Eye, Clock, FileText, UserPlus, UserCheck, Calendar, ChevronDown,
+  Heart, Eye, Clock, FileText, Store, UserPlus, UserCheck, Calendar, ChevronDown,
   Globe, Facebook, Instagram, Twitter, Linkedin, Github, Youtube, Music,
 } from 'lucide-react';
 import { toggleFollowAction } from '@/features/member/actions/follow';
@@ -14,6 +15,8 @@ import ProfileArticleCard from '@/features/member/components/ProfileArticleCard'
 import { cn } from '@/lib/utils';
 import BookConsultationButton from '@/features/consultations/components/BookConsultationButton';
 import type { PublicPackage } from '@/features/consultations/actions/consultation';
+import ProductCard from '@/features/shop/components/ProductCard';
+import type { ProductCard as ShopProduct } from '@/features/shop/actions/products';
 
 /* ── Helpers ───────────────────────────────────────────── */
 function fmtViews(n: number) {
@@ -77,16 +80,26 @@ type Props = {
   followerCount: number;
   /** Present when the author accepts 1:1 consultations. */
   consultation?: { intro: string | null; packages: PublicPackage[] } | null;
+  /** The author's products on sale. */
+  products?: ShopProduct[];
 };
 
 /* ── Main Component ────────────────────────────────────── */
-export default function PublicProfileClient({ user, articles, followers, isFollowing: initialFollowing, followerCount: initialCount, consultation }: Props) {
+export default function PublicProfileClient({ user, articles, followers, isFollowing: initialFollowing, followerCount: initialCount, consultation, products = [] }: Props) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const { data: session } = useSession();
   const [isFollowing, setIsFollowing] = useState(initialFollowing);
   const [followerCount, setFollowerCount] = useState(initialCount);
   const [isPending, startTransition] = useTransition();
+  const searchParams = useSearchParams();
+  const view = searchParams.get('tab') === 'shop' && products.length > 0 ? 'shop' : 'articles';
+  const showView = (v: 'articles' | 'shop') => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (v === 'shop') params.set('tab', 'shop'); else params.delete('tab');
+    const qs = params.toString();
+    window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname);
+  };
 
   const handleFollow = () => {
     startTransition(async () => {
@@ -194,6 +207,26 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
       {/* Center Column & Social Wrapper */}
       <div className="flex-1 flex flex-col lg:flex-row items-start relative order-3 lg:order-2 h-full min-h-[600px]">
         <main className="w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-150">
+          {products.length > 0 && (
+            <div role="tablist" aria-label="Nội dung" className="mb-8 inline-flex rounded-xl border border-zinc-200 dark:border-white/10 p-1 bg-surface/60">
+              {([['articles', FileText, 'Bài viết', user._count.articles], ['shop', Store, 'Cửa hàng', products.length]] as const).map(([v, Icon, label, n]) => (
+                <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => showView(v)}
+                  className={cn('inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors',
+                    view === v ? 'bg-primary/10 text-primary' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-white')}>
+                  <Icon className="w-3.5 h-3.5" /> {label} <span className="tabular-nums opacity-70">{n}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {view === 'shop' ? (
+            <section>
+              <h2 className="sr-only">Cửa hàng ({products.length})</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                {products.map(p => <ProductCard key={p.id} p={p} showSeller={false} />)}
+              </div>
+            </section>
+          ) : (
           <section>
             {/* Visually hidden: the cards speak for themselves; the count lives in the stats row. */}
             <h2 className="sr-only">Bài viết ({articles.length})</h2>
@@ -215,6 +248,7 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
               </div>
             )}
           </section>
+          )}
         </main>
 
         {/* Right Column: Social Dock (Sticky centered on Desktop) */}

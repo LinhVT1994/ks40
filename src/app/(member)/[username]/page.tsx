@@ -5,6 +5,7 @@ import { getPublicProfileAction, getProfileArticlesAction } from '@/features/mem
 import { getFollowersAction } from '@/features/member/actions/profile-follow';
 import { getAuthorInfoAction } from '@/features/member/actions/follow';
 import { getPublicConsultationInfoAction } from '@/features/consultations/actions/consultation';
+import { getShopProductsAction } from '@/features/shop/actions/products';
 import PublicProfileClient from '../profile/[id]/PublicProfileClient';
 import ProfileCover from '@/features/member/components/ProfileCover';
 import JsonLd from '@/components/shared/JsonLd';
@@ -58,12 +59,13 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   }
 
   const [
-    followersData, authorInfo, articlesData, consultation
+    followersData, authorInfo, articlesData, consultation, products
   ] = await Promise.all([
     getFollowersAction(user.id),
     getAuthorInfoAction(user.id),
     getProfileArticlesAction(user.id),
     getPublicConsultationInfoAction(user.id),
+    getShopProductsAction({ sellerId: user.id }),
   ]);
 
   const sameAs = [
@@ -116,6 +118,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           isFollowing={authorInfo?.isFollowing ?? false}
           followerCount={authorInfo?.followerCount ?? followersArr.length}
           consultation={consultation}
+          products={products}
         />
       </div>
     </div>

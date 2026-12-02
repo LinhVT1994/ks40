@@ -4,17 +4,9 @@ import type { Metadata } from 'next';
 import { Plus } from 'lucide-react';
 import { auth } from '@/auth';
 import { getMyProductsAction } from '@/features/shop/actions/products';
-import { ProductCover, priceText } from '@/features/shop/components/ProductCard';
-import { categoryLabel } from '@/features/shop/lib/product';
-import { cn } from '@/lib/utils';
+import MyProductList from '@/features/shop/components/MyProductList';
 
 export const metadata: Metadata = { title: 'Cửa hàng của tôi', robots: { index: false, follow: false } };
-
-const STATUS = {
-  PUBLISHED: ['Đang bán', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'],
-  DRAFT: ['Bản nháp', 'bg-zinc-100 text-zinc-600 dark:bg-white/5'],
-  HIDDEN: ['Bị ẩn', 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300'],
-} as const;
 
 export default async function ManageShopPage() {
   const session = await auth();
@@ -40,23 +32,7 @@ export default async function ManageShopPage() {
           <Link href="/shop/manage/new" className="mt-4 inline-flex ui-button"><Plus className="w-4 h-4" /> Tạo sản phẩm đầu tiên</Link>
         </div>
       ) : (
-        <ul className="ui-panel divide-y divide-zinc-100 dark:divide-white/5 overflow-hidden">
-          {data.products.map(p => {
-            const [label, cls] = STATUS[p.status];
-            return (
-              <li key={p.id}>
-                <Link href={`/shop/manage/${p.id}`} className="flex items-center gap-4 p-4 hover:bg-zinc-50 dark:hover:bg-white/[0.02]">
-                  <span className="w-24 aspect-[16/9] shrink-0 overflow-hidden rounded-lg border border-card-line"><ProductCover src={p.coverImage} category={p.category} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-zinc-800 dark:text-white">{p.title}</span>
-                    <span className="block text-xs text-zinc-500">{categoryLabel(p.category)} · {priceText(p.price)} · {p.sales} lượt bán</span>
-                  </span>
-                  <span className={cn('shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md', cls)}>{label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <MyProductList products={data.products} />
       )}
     </div>
   );
