@@ -60,6 +60,8 @@ model User {
   products             Product[]
   cartItems            CartItem[]
   orders               Order[]
+  apiKeys              ApiKey[]
+  oauthCodes           OAuthCode[]
 }
 
 model Note {
@@ -822,4 +824,60 @@ model OrderItem {
   @@unique([orderId, productId])
   @@index([productId])
   @@index([sellerId])
+}
+
+/// Personal key for the MCP server (and other API clients). Only its hash is stored; the key is shown once.
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  /// The first characters of the key, so people can tell their keys apart.
+  prefix     String
+  /// SHA-256 of the full key.
+  hash       String    @unique
+  /// May create, edit and submit the owner's articles; otherwise read-only.
+  canWrite   Boolean   @default(false)
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+  /// Set for tokens issued to an app through OAuth ("Sign in with Lenote"); null for keys made by hand.
+  clientId   String?
+  /// When the token stops working; null = never (hand-made keys).
+  expiresAt  DateTime?
+  /// SHA-256 of the OAuth refresh token, which trades this token for a new pair.
+  refreshHash      String?   @unique
+  refreshExpiresAt DateTime?
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client     OAuthClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([clientId])
+}
+
+/// An app registered through OAuth dynamic client registration (Claude, Cursor...). Public clients: no secret, PKCE only.
+model OAuthClient {
+  id           String      @id @default(cuid())
+  name         String
+  redirectUris String[]
+  createdAt    DateTime    @default(now())
+  tokens       ApiKey[]
+  codes        OAuthCode[]
+}
+
+/// A one-time authorization code, valid for a few minutes, exchanged for a token at /api/oauth/token.
+model OAuthCode {
+  id            String      @id @default(cuid())
+  /// SHA-256 of the code.
+  hash          String      @unique
+  clientId      String
+  userId        String
+  redirectUri   String
+  codeChallenge String
+  canWrite      Boolean     @default(false)
+  expiresAt     DateTime
+  createdAt     DateTime    @default(now())
+  client        OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([userId])
 }

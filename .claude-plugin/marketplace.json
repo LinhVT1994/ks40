@@ -1,0 +1,13 @@
+{
+  "name": "lenote",
+  "owner": { "name": "Lenote" },
+  "metadata": { "description": "Plugin chính thức của Lenote (lenote.dev) cho Claude Code." },
+  "plugins": [
+    {
+      "name": "lenote",
+      "source": "./plugins/lenote",
+      "description": "Tìm và đọc bài viết, tra thuật ngữ và xem sản phẩm trên Lenote ngay trong Claude Code.",
+      "category": "knowledge"
+    }
+  ]
+}
