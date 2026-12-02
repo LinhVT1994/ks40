@@ -378,14 +378,13 @@ export default function FeatureCards({
 
           <div className="flex flex-col">
             {currentArticles.length > 0 ? (
-              currentArticles.map((article, idx) => (
+              currentArticles.map((article) => (
                 <React.Fragment key={article.id}>
                   <ArticleListItem 
                     article={article}
                     isBookmarked={bookmarked.get(article.id)}
                     onBookmark={handleBookmark}
                   />
-                  {idx < currentArticles.length - 1 && <div className="h-px bg-zinc-100 dark:bg-white/5 w-full my-2 sm:my-3 lg:my-4" />}
                 </React.Fragment>
               ))
             ) : (

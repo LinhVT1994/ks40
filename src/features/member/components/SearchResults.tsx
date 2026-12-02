@@ -53,15 +53,12 @@ export default function SearchResults({ articles, query, tag }: { articles: Arti
 
   return (
     <div className="flex flex-col">
-      {articles.map((article, idx) => (
+      {articles.map((article) => (
         <React.Fragment key={article.id}>
           <ArticleListItem 
             article={article}
             highlight={(text) => highlight(text, query)}
           />
-          {idx < articles.length - 1 && (
-             <div className="h-px bg-zinc-100 dark:bg-white/5 w-full my-2 sm:my-3 lg:my-4" />
-          )}
         </React.Fragment>
       ))}
     </div>

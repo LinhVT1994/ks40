@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Inter, Dancing_Script } from "next/font/google";
+import { Inter, Dancing_Script, Newsreader, Literata } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import SessionProvider from "@/components/SessionProvider";
 import JsonLd from "@/components/shared/JsonLd";
@@ -12,6 +12,21 @@ import "./globals.css";
 const inter = Inter({
   subsets: ["latin", "vietnamese"],
   variable: "--font-inter",
+});
+
+// Editorial type: Newsreader for headlines, Literata for long reading. Both cover Vietnamese.
+const newsreader = Newsreader({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-newsreader",
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+});
+
+const literata = Literata({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-literata",
+  style: ["normal", "italic"],
+  axes: ["opsz"],
 });
 
 const dancingScript = Dancing_Script({
@@ -88,8 +103,8 @@ export default async function RootLayout({
 }>) {
   const session = await auth();
   return (
-    <html lang="vi" suppressHydrationWarning>
-      <body className={`${inter.variable} ${dancingScript.variable} font-sans antialiased min-h-screen flex flex-col relative bg-background-light dark:bg-background-dark text-zinc-800 dark:text-white transition-colors duration-300 overflow-x-hidden`}>
+    <html lang="vi" suppressHydrationWarning className={`${inter.variable} ${newsreader.variable} ${literata.variable} ${dancingScript.variable}`}>
+      <body className={`font-sans antialiased min-h-screen flex flex-col relative bg-background-light dark:bg-background-dark text-zinc-800 dark:text-white transition-colors duration-300 overflow-x-hidden`}>
         {/* Google tag (gtag.js) */}
         <Script async src="https://www.googletagmanager.com/gtag/js?id=G-5TFV08TJ3B" />
         <Script id="google-analytics">

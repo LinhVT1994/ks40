@@ -1,4 +1,4 @@
-/* Claude-inspired warm neutrals; Lenote keeps its own identity and interactions. */
+/* Editorial theme: paper, ink and hairline rules, one terracotta accent. Lenote keeps its own identity and interactions. */
 @theme {
   --color-brand: #ae563b;
   --color-brand-hover: #95452e;
@@ -25,14 +25,15 @@
   --color-slate-800: #3c3932;
   --color-slate-900: #2b2924;
   --color-slate-950: #22211e;
-  --radius-xl: 0.75rem;
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.25rem;
-  --shadow-sm: 0 1px 3px rgb(38 37 31 / 0.035);
-  --shadow-md: 0 3px 12px rgb(38 37 31 / 0.045);
-  --shadow-lg: 0 6px 24px -10px rgb(38 37 31 / 0.1);
-  --shadow-xl: 0 12px 36px -18px rgb(38 37 31 / 0.13);
-  --shadow-2xl: 0 18px 48px -22px rgb(38 37 31 / 0.16);
+  /* Print-like: tighter corners, almost flat surfaces. */
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.875rem;
+  --shadow-sm: 0 1px 2px rgb(26 25 21 / 0.03);
+  --shadow-md: 0 2px 8px rgb(26 25 21 / 0.04);
+  --shadow-lg: 0 6px 20px -12px rgb(26 25 21 / 0.12);
+  --shadow-xl: 0 12px 32px -18px rgb(26 25 21 / 0.14);
+  --shadow-2xl: 0 18px 44px -22px rgb(26 25 21 / 0.16);
 }
 
 @theme inline {
@@ -48,14 +49,16 @@
 @layer base {
   :root {
     color-scheme: light;
-    --ui-canvas: #faf9f5;
-    --ui-panel: #fffefa;
-    --ui-panel-soft: #f0eee6;
-    --ui-ink: #26251f;
-    --ui-muted: #77736a;
-    --ui-line: #e6e3da;
-    /* Article card borders: warm, terracotta-tinted instead of neutral grey. */
-    --ui-card-line: #e8cfc1;
+    --ui-canvas: #fbfaf6;
+    --ui-panel: #fffefb;
+    --ui-panel-soft: #f2f0e8;
+    --ui-ink: #1c1b17;
+    --ui-muted: #6f6b62;
+    --ui-line: #e4e0d5;
+    /* Editorial hairline: cards read as ruled columns, not boxes. */
+    --ui-card-line: #e4e0d5;
+    /* The heavy rule above section heads and the masthead. */
+    --ui-rule: #1c1b17;
   }
 
   .dark {
@@ -65,14 +68,18 @@
     --ui-panel-soft: #33312b;
     --ui-ink: #efeee8;
     --ui-muted: #b4afa3;
-    --ui-line: #48453d;
-    --ui-card-line: #5c4536;
+    --ui-line: #403d36;
+    --ui-card-line: #403d36;
+    --ui-rule: #d9d5cb;
     --color-zinc-400: #b4afa3;
     --color-zinc-500: #a59f92;
   }
 
   body { line-height: 1.6; }
   ::selection { background: #edcfbc; color: #472c20; }
+  /* Balanced headlines and no orphans in paragraphs, as in print. */
+  :where(h1, h2, h3) { text-wrap: balance; }
+  :where(p) { text-wrap: pretty; }
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 4px;
@@ -88,6 +95,19 @@
   .ui-book-buddy:hover .ui-book-buddy-wave { transform: rotate(-12deg); }
   .ui-book-buddy-cover { transform-origin: 88px 125px; transition: transform 250ms ease; }
   .ui-book-buddy:hover .ui-book-buddy-cover { transform: rotate(-3deg); }
+  /* Small capitals label above a headline: topic, section or category. */
+  .ui-kicker { font-family: var(--font-sans); font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-primary); }
+  /* Section head: heavy rule on top, serif title, optional link on the right. */
+  .ui-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; border-top: 2px solid var(--ui-rule); padding-top: 0.75rem; margin-bottom: 1.25rem; }
+  .ui-section-head > :first-child { font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; letter-spacing: -0.015em; color: var(--ui-ink); }
+  .ui-section-head > a { font-size: 0.75rem; font-weight: 600; color: var(--ui-muted); }
+  .ui-section-head > a:hover { color: var(--color-primary); }
+  /* The standfirst under a headline. */
+  .ui-dek { font-family: var(--font-reading); color: var(--ui-muted); line-height: 1.6; }
+  /* Byline row: small, muted, dot-separated. */
+  .ui-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; font-size: 0.75rem; color: var(--ui-muted); }
+  .ui-byline > * + *::before { content: "·"; margin-right: 0.5rem; color: var(--ui-line); }
+  .ui-byline strong { color: var(--ui-ink); font-weight: 600; }
   .ui-eyebrow {
     display: flex;
     align-items: center;
@@ -168,17 +188,19 @@
   .ui-feature-strip p { font-size: 0.75rem; color: var(--ui-muted); }
   .ui-feature-strip h2 { font-size: 0.875rem; margin-bottom: 0.15rem; font-weight: 600; }
 
-  .ui-welcome { display: flex; flex-direction: column; gap: 1.75rem; align-items: center; padding: 4rem 0 3rem; margin-bottom: 1.5rem; text-align: center; }
-  .ui-welcome > div > p:first-child { justify-content: center; }
-  .ui-welcome > form { width: min(100%, 680px); }
-  .ui-welcome h1 { font-size: clamp(2rem, 3.5vw, 3.25rem); font-weight: 400; letter-spacing: -0.025em; line-height: 1.25; }
-  .ui-welcome-search { display: flex; align-items: center; gap: 0.75rem; padding: 1.3rem 1.25rem; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 1.25rem; box-shadow: var(--shadow-md); }
-  .ui-welcome-search:focus-within { border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 10%, transparent); }
-  .ui-article-row { margin-bottom: 0.75rem; background: var(--ui-panel); border: 1px solid var(--ui-card-line); }
-  .ui-article-row:hover { border-color: var(--color-primary); box-shadow: var(--shadow-md); }
-  .ui-article-row:focus-within { border-color: var(--color-primary); }
-  .ui-reader-heading { border-bottom: 1px solid var(--ui-line); padding-bottom: 2rem; }
-  .ui-reader-heading h1 { font-weight: 400; letter-spacing: -0.025em; }
+  /* Home masthead: dateline between rules, large serif greeting, underlined search. */
+  .ui-welcome { display: flex; flex-direction: column; padding: 2rem 0 2.5rem; margin-bottom: 2rem; }
+  .ui-masthead-meta { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--ui-rule); border-bottom: 3px double var(--ui-rule); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-muted); }
+  .ui-masthead-body { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; padding: 2.25rem 0 1.75rem; }
+  .ui-welcome h1 { font-size: clamp(2.5rem, 5vw, 4.25rem); font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; }
+  .ui-welcome h1 em { font-style: italic; font-weight: 400; }
+  .ui-welcome > form { width: 100%; }
+  .ui-welcome-search { display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 0.1rem; border-bottom: 1px solid var(--ui-line); font-size: 1.0625rem; font-family: var(--font-reading); transition: border-color 180ms; }
+  .ui-welcome-search:focus-within { border-bottom-color: var(--color-primary); }
+  /* Article lists read like a newspaper column: hairline between stories, no boxes. */
+  .ui-article-row { border-bottom: 1px solid var(--ui-line); }
+  .ui-article-row:focus-within { outline: none; }
+  .ui-reader-heading { padding-bottom: 1rem; }
   .ui-footer { background: var(--ui-panel-soft); border-top: 1px solid var(--ui-line); }
 
   .ui-auth { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ui-canvas); }
@@ -227,8 +249,16 @@ html.focus-mode .ui-member-main { margin-left: 0; }
   .ui-feature-strip { grid-template-columns: 1fr; margin-inline: 1.25rem; }
   .ui-feature-strip > div { padding: 1.25rem 0; }
   .ui-feature-strip > div + div { border-left: 0; border-top: 1px solid var(--ui-line); }
-  .ui-welcome { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem 0; }
+  .ui-welcome { padding: 1rem 0 1.5rem; }
+  .ui-masthead-meta > :last-child { display: none; }
+  .ui-masthead-body { padding: 1.5rem 0 1.25rem; }
   .ui-auth-main { display: flex; justify-content: center; align-items: flex-start; padding: 1rem 1rem 2rem; }
   .ui-auth-story { display: none; }
   .ui-auth-card { padding: 1.5rem; }
 }
+
+/* Long-form reading. Unlayered on purpose: it must win over the utility classes MarkdownViewer puts on each element. */
+[data-focus-prose] .markdown-content :where(p, li) { font-family: var(--font-reading); font-size: 1.1875rem; line-height: 1.78; color: var(--ui-ink); text-align: left !important; hyphens: manual; }
+.dark [data-focus-prose] .markdown-content :where(p, li) { color: #d9d5cb; }
+[data-focus-prose] .markdown-content :where(h2, h3, h4) { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
+[data-focus-prose] .markdown-content blockquote { background: transparent !important; border-left-width: 2px !important; border-radius: 0 !important; font-family: var(--font-display); font-size: 1.5rem !important; line-height: 1.45 !important; color: var(--ui-ink) !important; text-align: left !important; }
