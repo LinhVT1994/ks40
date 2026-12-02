@@ -19,6 +19,7 @@ import FloatingTOC from '@/features/member/components/FloatingTOC';
 import JsonLd from '@/components/shared/JsonLd';
 import { parseHeadings } from '@/lib/slugify';
 import { SITE_URL, SITE_NAME } from '@/lib/seo';
+import { getArticleSeo } from '@/features/articles/server/seo';
 import SeriesBanner from '@/features/member/components/SeriesBanner';
 import NextArticleCard from '@/features/member/components/NextArticleCard';
 import FocusMode from '@/features/member/components/FocusMode';
@@ -34,14 +35,15 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticlePreviewAction(slug);
+  const [article, seo] = await Promise.all([getArticlePreviewAction(slug), getArticleSeo(slug)]);
   if (!article) return {};
 
+  // Author-set SEO fields win; otherwise title, summary, thumbnail/cover and this URL.
   const isPrivate   = article.audience === 'PRIVATE';
-  const title       = article.title;
-  const fullTitle   = `${article.title} | ${SITE_NAME}`;
-  const description = article.summary ?? `Đọc bài viết ${article.title} trên ${SITE_NAME}`;
-  const rawImage    = article.thumbnail ?? article.cover;
+  const title       = seo?.seoTitle ?? article.title;
+  const fullTitle   = `${title} | ${SITE_NAME}`;
+  const description = seo?.seoDescription ?? article.summary ?? `Đọc bài viết ${article.title} trên ${SITE_NAME}`;
+  const rawImage    = seo?.ogImage ?? article.thumbnail ?? article.cover;
   const ogImage     = rawImage
     ? (rawImage.startsWith('http') ? rawImage : `${SITE_URL}${rawImage}`)
     : `${SITE_URL}/og?title=${encodeURIComponent(article.title)}&author=${encodeURIComponent(article.author?.name ?? 'Unknown')}&topic=${encodeURIComponent(article.topic?.label ?? '')}&color=${encodeURIComponent(article.topic?.color ?? '#64748b')}`;
@@ -67,7 +69,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       images: [ogImage],
     },
-    alternates: { canonical: `/article/${slug}` },
+    alternates: { canonical: seo?.canonicalUrl ?? `/article/${slug}` },
   };
 }
 
@@ -139,7 +141,8 @@ export default async function ArticleDetailPage({ params }: Props) {
   };
 
   const isPublic = data.audience === 'PUBLIC';
-  const rawImage = data.thumbnail ?? data.cover ?? null;
+  const seo      = await getArticleSeo(slug);
+  const rawImage = data.thumbnail ?? data.cover ?? seo?.ogImage ?? null;
   const image    = rawImage
     ? (rawImage.startsWith('http') ? rawImage : `${SITE_URL}${rawImage}`)
     : null;
@@ -155,7 +158,7 @@ export default async function ArticleDetailPage({ params }: Props) {
     '@context': 'https://schema.org',
     '@type':    'BlogPosting',
     headline:   data.title,
-    description: data.summary ?? '',
+    description: seo?.seoDescription ?? data.summary ?? '',
     ...(image && { image }),
     author: { '@type': 'Person', name: data.author.name },
     publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL, logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` } },

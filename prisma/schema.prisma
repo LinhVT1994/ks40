@@ -16,6 +16,8 @@ model User {
   status            UserStatus           @default(ACTIVE)
   canWrite          Boolean              @default(false)
   canConsult        Boolean              @default(false)
+  /// Granted by admins: may list products in the shop.
+  canSell           Boolean              @default(false)
   image             String?
   coverImage        String?
   createdAt         DateTime             @default(now())
@@ -55,6 +57,11 @@ model User {
   hostedConsultations  Consultation[]       @relation("ConsultationHost")
   bookedConsultations  Consultation[]       @relation("ConsultationGuest")
   consultationPayouts  ConsultationPayout[]
+  products             Product[]
+  cartItems            CartItem[]
+  orders               Order[]
+  apiKeys              ApiKey[]
+  oauthCodes           OAuthCode[]
 }
 
 model Note {
@@ -202,6 +209,13 @@ model Article {
   seriesOrder       Int?
   nextArticleId     String?
   rejectionReason   String?
+  /// SEO overrides; empty = use title, summary, thumbnail/cover and /article/<slug>.
+  seoTitle          String?
+  seoDescription    String?
+  /// For content first published elsewhere: the original URL search engines should credit.
+  canonicalUrl      String?
+  /// Image for social shares (Open Graph / Twitter), if different from the thumbnail.
+  ogImage           String?
   author            User            @relation(fields: [authorId], references: [id])
   nextArticle       Article?        @relation("ArticleNext", fields: [nextArticleId], references: [id])
   prevForArticles   Article[]       @relation("ArticleNext")
@@ -663,8 +677,8 @@ enum ConsultationStatus {
   CANCELLED
 }
 
-/// Money sent to a host for completed paid sessions (outside the system, recorded by an admin).
-/// A host's balance is their completed earnings minus the sum of payouts.
+/// Money sent to a creator (outside the system, recorded by an admin) for completed paid sessions and
+/// shop sales. A creator's balance is everything they earned in both, minus the sum of payouts.
 model ConsultationPayout {
   id          String   @id @default(cuid())
   hostId      String
@@ -676,4 +690,215 @@ model ConsultationPayout {
   host        User     @relation(fields: [hostId], references: [id], onDelete: Cascade)
 
   @@index([hostId, paidAt])
+}
+
+// ── Shop ────────────────────────────────────────────────────────
+// Sellers (User.canSell) list digital products (MCP servers, templates…). Buyers pay by bank transfer
+// with a payment code like consultations; once an admin confirms the order, its items unlock: files to
+// download, a private install guide and link. The platform keeps a fee per item, the rest is the
+// seller's earnings (paid out through ConsultationPayout).
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  /// Hidden by an admin; buyers keep access.
+  HIDDEN
+}
+
+enum OrderStatus {
+  AWAITING_PAYMENT
+  PAID
+  CANCELLED
+  REFUNDED
+}
+
+model Product {
+  id           String        @id @default(cuid())
+  sellerId     String
+  slug         String        @unique
+  title        String
+  summary      String
+  /// Markdown shown to everyone.
+  description  String
+  category     String        @default("mcp")
+  /// VND; 0 = free. With `fullPrice` this is the Standard tier: what exists at purchase time, no later updates.
+  price        Int           @default(0)
+  /// Optional Full tier: everything plus every future update. Null = one tier, and every buyer gets updates.
+  fullPrice    Int?
+  coverImage   String?
+  version      String?
+  status       ProductStatus @default(DRAFT)
+  /// Markdown and a link only buyers (and the seller) can see, e.g. setup steps and a private repo invite.
+  installGuide String?
+  privateLink  String?
+  publishedAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  seller       User          @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  files        ProductFile[]
+  releases     ProductRelease[]
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+
+  @@index([status, publishedAt])
+  @@index([sellerId])
+}
+
+/// Shop category, managed by admins. Products refer to it by `slug` (Product.category).
+model ProductCategory {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  label     String
+  /// Backdrop color key for covers (see CATEGORY_COLORS).
+  color     String   @default("zinc")
+  sortOrder Int      @default(0)
+  /// Hidden categories leave the shop filters and the seller's picker; their products stay listed.
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Downloadable file of a product, in private storage; served only to buyers, the seller and admins.
+model ProductFile {
+  id        String   @id @default(cuid())
+  productId String
+  name      String
+  url       String
+  size      Int
+  /// Set when the seller takes the file out of the latest set. It stays for buyers whose purchase or an older release included it.
+  removedAt DateTime?
+  createdAt DateTime         @default(now())
+  product   Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  releases  ProductRelease[]
+
+  @@index([productId])
+}
+
+/// A published version: its notes and the files it shipped with. Buyers are notified and can still download older ones.
+model ProductRelease {
+  id        String        @id @default(cuid())
+  productId String
+  version   String
+  notes     String
+  createdAt DateTime      @default(now())
+  product   Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  files     ProductFile[]
+
+  @@unique([productId, version])
+  @@index([productId, createdAt])
+}
+
+/// STANDARD = files that existed when ordered; FULL = all files including later updates.
+enum ProductTier {
+  STANDARD
+  FULL
+}
+
+model CartItem {
+  userId    String
+  productId String
+  tier      ProductTier @default(FULL)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+}
+
+model Order {
+  id                   String      @id @default(cuid())
+  buyerId              String
+  /// Transfer message, e.g. "LS7K4Q9X" (null for free orders).
+  paymentCode          String?     @unique
+  total                Int
+  status               OrderStatus @default(AWAITING_PAYMENT)
+  paymentReportedAt    DateTime?
+  paidAt               DateTime?
+  paymentConfirmedById String?
+  cancelReason         String?
+  refundedAt           DateTime?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+  buyer                User        @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  items                OrderItem[]
+
+  @@index([buyerId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// A product in an order, with its title, price and the platform's fee at checkout time.
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  productId   String
+  sellerId    String
+  title       String
+  price       Int
+  platformFee Int         @default(0)
+  /// Single-tier products are sold as FULL.
+  tier        ProductTier @default(FULL)
+  /// Standard → Full upgrade; `price` is the difference paid.
+  upgrade     Boolean     @default(false)
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, productId])
+  @@index([productId])
+  @@index([sellerId])
+}
+
+/// Personal key for the MCP server (and other API clients). Only its hash is stored; the key is shown once.
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  /// The first characters of the key, so people can tell their keys apart.
+  prefix     String
+  /// SHA-256 of the full key.
+  hash       String    @unique
+  /// May create, edit and submit the owner's articles; otherwise read-only.
+  canWrite   Boolean   @default(false)
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+  /// Set for tokens issued to an app through OAuth ("Sign in with Lenote"); null for keys made by hand.
+  clientId   String?
+  /// When the token stops working; null = never (hand-made keys).
+  expiresAt  DateTime?
+  /// SHA-256 of the OAuth refresh token, which trades this token for a new pair.
+  refreshHash      String?   @unique
+  refreshExpiresAt DateTime?
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client     OAuthClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([clientId])
+}
+
+/// An app registered through OAuth dynamic client registration (Claude, Cursor...). Public clients: no secret, PKCE only.
+model OAuthClient {
+  id           String      @id @default(cuid())
+  name         String
+  redirectUris String[]
+  createdAt    DateTime    @default(now())
+  tokens       ApiKey[]
+  codes        OAuthCode[]
+}
+
+/// A one-time authorization code, valid for a few minutes, exchanged for a token at /api/oauth/token.
+model OAuthCode {
+  id            String      @id @default(cuid())
+  /// SHA-256 of the code.
+  hash          String      @unique
+  clientId      String
+  userId        String
+  redirectUri   String
+  codeChallenge String
+  canWrite      Boolean     @default(false)
+  expiresAt     DateTime
+  createdAt     DateTime    @default(now())
+  client        OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([userId])
 }

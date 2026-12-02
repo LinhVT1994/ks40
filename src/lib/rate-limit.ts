@@ -30,3 +30,13 @@ export async function allowAuthAttempt(scope: 'login' | 'register' | 'forgot' | 
     return false;
   }
 }
+
+/** A per-client request budget for public APIs (for example the MCP endpoint); fails closed when the DB is down. */
+export async function allowApiRequest(scope: string, client: string, limit: number, windowMs: number) {
+  try {
+    const digest = createHash('sha256').update(client).digest('hex').slice(0, 32);
+    return await consume(`rate-limit:${scope}:${digest}`, limit, windowMs);
+  } catch {
+    return false;
+  }
+}

@@ -9,6 +9,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/explore`,  changeFrequency: 'daily',   priority: 0.9 },
     { url: `${SITE_URL}/topics`,   changeFrequency: 'weekly',  priority: 0.8 },
     { url: `${SITE_URL}/glossary`,  changeFrequency: 'weekly',  priority: 0.8 },
+    { url: `${SITE_URL}/mcp`,       changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/shop`,      changeFrequency: 'daily',   priority: 0.7 },
     { url: `${SITE_URL}/privacy`,  changeFrequency: 'monthly', priority: 0.2 },
     { url: `${SITE_URL}/terms`,    changeFrequency: 'monthly', priority: 0.2 },
   ];
@@ -68,5 +70,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority:        0.5,
   }));
 
-  return [...staticRoutes, ...articleRoutes, ...topicRoutes, ...glossaryRoutes, ...profileRoutes];
+  // Shop products on sale (same rule as the shop listing).
+  const products = await db.product.findMany({
+    where: { status: 'PUBLISHED', seller: { status: 'ACTIVE', canSell: true } },
+    select: { slug: true, updatedAt: true },
+  });
+  const productRoutes: MetadataRoute.Sitemap = products.map(p => ({
+    url:             `${SITE_URL}/shop/${p.slug}`,
+    lastModified:    p.updatedAt,
+    changeFrequency: 'weekly',
+    priority:        0.6,
+  }));
+
+  return [...staticRoutes, ...articleRoutes, ...topicRoutes, ...glossaryRoutes, ...productRoutes, ...profileRoutes];
 }

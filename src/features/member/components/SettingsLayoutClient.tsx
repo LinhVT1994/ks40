@@ -3,32 +3,36 @@
 import { Suspense } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { User } from 'next-auth';
-import { UserCircle, SlidersHorizontal, Shield, Bell } from 'lucide-react';
+import { UserCircle, SlidersHorizontal, Shield, Bell, Plug } from 'lucide-react';
 import SettingsProfile from './SettingsProfile';
 import SettingsPreferences from './SettingsPreferences';
 import SettingsSecurity from './SettingsSecurity';
 import SettingsNotifications from './SettingsNotifications';
 import type { TopicItem } from '@/features/admin/actions/topic';
+import SettingsApiKeys from '@/features/mcp/components/SettingsApiKeys';
+import type { ApiKeyRow } from '@/features/mcp/actions/keys';
 
 function SettingsLayoutContent({
   user,
   initialOccupation,
   initialCodeTheme,
   initialTopics,
-  availableTopics
+  availableTopics,
+  apiKeys,
 }: {
   user: User;
   initialOccupation: string | null;
   initialCodeTheme: string;
   initialTopics: string[];
   availableTopics: TopicItem[];
+  apiKeys: { keys: ApiKeyRow[]; isWriter: boolean; endpoint: string } | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const tabParam = searchParams.get('tab');
-  const validTabs = ['profile', 'preferences', 'security', 'notifications'];
+  const validTabs = ['profile', 'preferences', 'security', 'notifications', 'api'];
   const activeTab = tabParam && validTabs.includes(tabParam) ? tabParam : 'profile';
 
   const handleTabChange = (id: string) => {
@@ -42,6 +46,7 @@ function SettingsLayoutContent({
     { id: 'preferences', label: 'Sở thích & Nội dung', icon: SlidersHorizontal, disabled: false },
     { id: 'security', label: 'Bảo mật', icon: Shield, disabled: false },
     { id: 'notifications', label: 'Thông báo', icon: Bell, disabled: false },
+    { id: 'api', label: 'MCP & API', icon: Plug, disabled: false },
   ] as const;
 
   return (
@@ -113,6 +118,16 @@ function SettingsLayoutContent({
               <p className="text-sm text-zinc-500 mt-2 max-w-lg leading-relaxed">Kiểm soát hộp thư và thông báo đẩy (Push) từ hệ thống để bạn luôn tập trung vào việc học.</p>
             </div>
             <SettingsNotifications />
+          </div>
+        )}
+
+        {activeTab === 'api' && apiKeys && (
+          <div className="ui-panel p-6 sm:p-8">
+            <div className="mb-10 pb-6 border-b border-zinc-200 dark:border-white/5">
+              <h2 className="text-xl font-display font-bold text-zinc-800 dark:text-white">MCP & API</h2>
+              <p className="text-sm text-zinc-500 mt-2 max-w-lg leading-relaxed">Cho trợ lý AI dùng tài khoản Lenote của bạn: đọc bài theo quyền của bạn và (nếu được phép) viết bài. <a href="/mcp" className="text-primary hover:underline">Hướng dẫn kết nối</a>.</p>
+            </div>
+            <SettingsApiKeys {...apiKeys} />
           </div>
         )}
       </div>

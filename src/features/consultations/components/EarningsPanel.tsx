@@ -24,7 +24,7 @@ export function StatTile({ label, value, hint, accent }: { label: string; value:
 }
 
 const STATE: Record<EarningState, [string, string]> = {
-  earned: ['Đã hoàn thành', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'],
+  earned: ['Đã ghi nhận', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'],
   upcoming: ['Sắp diễn ra', 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300'],
   refund: ['Hoàn tiền', 'bg-zinc-100 text-zinc-500 dark:bg-white/5'],
   none: ['', ''],
@@ -108,8 +108,8 @@ export default function EarningsPanel({ data }: { data: MyEarnings }) {
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
         <StatTile accent label="Chờ nhận" value={formatVnd(summary.balance)} hint={summary.balance > 0 && !payoutAccount ? 'Hãy thêm tài khoản nhận tiền' : 'Đã hoàn thành, chưa chuyển'} />
         <StatTile label="Đã nhận" value={formatVnd(summary.paidOut)} hint={`${payouts.length} lần chuyển`} />
-        <StatTile label="Tổng thu nhập" value={formatVnd(summary.earned)} hint={`${summary.sessions} buổi có phí đã hoàn thành`} />
-        <StatTile label="Sắp tới" value={formatVnd(summary.upcoming)} hint="Buổi đã trả tiền, chưa diễn ra" />
+        <StatTile label="Tổng thu nhập" value={formatVnd(summary.earned)} hint={`${summary.sessions} buổi tư vấn và sản phẩm đã bán`} />
+        <StatTile label="Sắp tới" value={formatVnd(summary.upcoming)} hint="Buổi tư vấn đã trả tiền, chưa diễn ra" />
       </div>
 
       <PayoutAccountCard account={payoutAccount} />
@@ -118,18 +118,18 @@ export default function EarningsPanel({ data }: { data: MyEarnings }) {
 
       <section className="ui-panel overflow-hidden">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 sm:px-5 pt-4 pb-3">
-          <h2 className="text-sm font-semibold text-zinc-800 dark:text-white">Các buổi có phí</h2>
-          <p className="text-[11px] text-zinc-500">Thu nhập = giá − phí nền tảng{feePercent > 0 ? ` (hiện ${feePercent}%)` : ''}. Chỉ tính khi buổi đã diễn ra.</p>
+          <h2 className="text-sm font-semibold text-zinc-800 dark:text-white">Chi tiết thu nhập</h2>
+          <p className="text-[11px] text-zinc-500">Thu nhập = giá − phí nền tảng{feePercent > 0 ? ` (hiện ${feePercent}%)` : ''}. Buổi tư vấn tính khi đã diễn ra, sản phẩm tính khi đơn đã thanh toán.</p>
         </div>
         {sessions.length === 0 ? (
-          <p className="px-5 pb-8 pt-4 text-center text-sm text-zinc-500">Chưa có buổi có phí nào.</p>
+          <p className="px-5 pb-8 pt-4 text-center text-sm text-zinc-500">Chưa có buổi tư vấn hay sản phẩm có phí nào.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wider text-zinc-500 border-y border-zinc-100 dark:border-white/5">
                   <th className="px-4 sm:px-5 py-2 font-semibold">Ngày</th>
-                  <th className="px-3 py-2 font-semibold">Người đặt · Gói</th>
+                  <th className="px-3 py-2 font-semibold">Khách · Nội dung</th>
                   <th className="px-3 py-2 font-semibold text-right">Giá</th>
                   <th className="px-3 py-2 font-semibold text-right">Phí</th>
                   <th className="px-3 py-2 font-semibold text-right">Bạn nhận</th>
@@ -140,7 +140,10 @@ export default function EarningsPanel({ data }: { data: MyEarnings }) {
                 {sessions.map(s => (
                   <tr key={s.id} className={cn(s.state === 'refund' && 'text-zinc-400')}>
                     <td className="px-4 sm:px-5 py-2.5 tabular-nums whitespace-nowrap">{fmtDay(s.startAt)}</td>
-                    <td className="px-3 py-2.5"><span className="font-medium text-zinc-800 dark:text-white">{s.guestName}</span>{s.packageName && <span className="text-zinc-500"> · {s.packageName}</span>}</td>
+                    <td className="px-3 py-2.5">
+                      <span className="mr-1.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold bg-zinc-100 text-zinc-600 dark:bg-white/5 dark:text-slate-300">{s.kind === 'shop' ? 'Sản phẩm' : 'Tư vấn'}</span>
+                      <span className="font-medium text-zinc-800 dark:text-white">{s.guestName}</span>{s.packageName && <span className="text-zinc-500"> · {s.packageName}</span>}
+                    </td>
                     <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatVnd(s.price)}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap text-zinc-500">{s.fee > 0 ? `−${formatVnd(s.fee)}` : '0đ'}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap font-semibold">{s.state === 'refund' ? '—' : formatVnd(s.net)}</td>

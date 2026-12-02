@@ -26,7 +26,15 @@ async function main() {
 
   const glossaryCount = [tables.term, tables.likes, tables.bookmarks].filter(Boolean).length;
   const glossary = glossaryCount === 3 ? 'all' : glossaryCount === 0 ? 'none' : 'partial';
-  console.log(JSON.stringify({ glossaryTables: { ...tables, state: glossary }, userCoverImageColumn: cover.exists, consultations: { ...consult, state: consultations } }, null, 2));
+  // Shop (20261130000000): its tables plus the seller permission column.
+  const [shop] = await db.$queryRaw<{ products: boolean; orders: boolean; canSell: boolean }[]>`
+    SELECT to_regclass('public."Product"') IS NOT NULL AS products,
+           to_regclass('public."Order"') IS NOT NULL   AS orders,
+           EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'User' AND column_name = 'canSell') AS "canSell"`;
+  const shopCount = Object.values(shop).filter(Boolean).length;
+  const shopState = shopCount === 3 ? 'all' : shopCount === 0 ? 'none' : 'partial';
+  console.log(JSON.stringify({ glossaryTables: { ...tables, state: glossary }, userCoverImageColumn: cover.exists, consultations: { ...consult, state: consultations }, shop: { ...shop, state: shopState } }, null, 2));
+  if (shopState === 'partial') console.log('Shop schema is PARTIAL → compare with `prisma migrate status`; only 20261130000000_shop, 20261201000000_product_versions and 20261202000000_mcp_auth should be pending.');
 
   if (glossary === 'all') console.log('Glossary tables exist → if 20260429000000_add_glossary_term is pending, mark it applied with `prisma migrate resolve --applied`.');
   if (glossary === 'none') console.log('Glossary tables missing → `prisma migrate deploy` will create them.');

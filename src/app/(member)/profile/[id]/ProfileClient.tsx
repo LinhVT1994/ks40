@@ -7,13 +7,15 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import {
   Heart, Eye, Clock, Calendar, FileText, Star,
   Bookmark, History, PenLine, Trash2, Settings,
-  AlertCircle, UserCheck, UserMinus, Globe, Facebook, Instagram, Twitter, Linkedin, Github, Youtube, Music,
+  AlertCircle, UserCheck, UserMinus, Store, Plus, Globe, Facebook, Instagram, Twitter, Linkedin, Github, Youtube, Music,
 } from 'lucide-react';
 import { deleteMemberArticleAction } from '@/features/member/actions/write';
 import type { TopicItem } from '@/features/admin/actions/topic';
 import ProfileArticleCard from '@/features/member/components/ProfileArticleCard';
 import { cn } from '@/lib/utils';
 import { GlanceTrigger } from '@/features/member/components/GlancePreview';
+import MyProductList from '@/features/shop/components/MyProductList';
+import type { MyProduct } from '@/features/shop/actions/products';
 
 /* ── Shared helpers ─────────────────────────────────────────── */
 type TopicBadge = { label: string; color: string | null };
@@ -73,7 +75,7 @@ type Draft = {
   rejectionReason?: string;
 };
 
-type Tab = 'articles' | 'drafts' | 'bookmarks' | 'history' | 'followers' | 'following' | 'ratings';
+type Tab = 'articles' | 'drafts' | 'bookmarks' | 'history' | 'followers' | 'following' | 'ratings' | 'shop';
 
 type AuthorRatingStats = {
   ratings: Array<{
@@ -597,6 +599,32 @@ function RatingsDashboard({ data: initialData }: { data: AuthorRatingStats | nul
   );
 }
 
+/* ── Shop (owner) ───────────────────────────────────────────── */
+function ShopPanel({ shop }: { shop: { canSell: boolean; products: MyProduct[] } }) {
+  const sales = shop.products.reduce((n, p) => n + p.sales, 0);
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-zinc-500">
+          {shop.products.filter(p => p.status === 'PUBLISHED').length} đang bán · {sales} lượt bán ·{' '}
+          <Link href="/earnings" className="text-primary hover:underline">Thu nhập</Link>
+        </p>
+        <div className="flex gap-2">
+          <Link href="/shop/manage" className="ui-button ui-button-secondary"><Store className="w-4 h-4" /> Quản lý</Link>
+          {shop.canSell && <Link href="/shop/manage/new" className="ui-button"><Plus className="w-4 h-4" /> Thêm sản phẩm</Link>}
+        </div>
+      </div>
+      {!shop.canSell && <p className="text-[11px] rounded-lg px-3 py-2 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">Quyền bán sản phẩm của bạn đã bị tắt; sản phẩm đang ẩn khỏi cửa hàng. Người đã mua vẫn tải được.</p>}
+      {shop.products.length === 0 ? (
+        <div className="py-16 text-center rounded-3xl border-2 border-dashed border-zinc-200 dark:border-white/5">
+          <Store className="w-10 h-10 text-zinc-200 dark:text-white/10 mx-auto mb-4" />
+          <p className="text-sm text-zinc-500">Bạn chưa có sản phẩm nào. Sản phẩm đang bán sẽ hiện trên trang cá nhân của bạn.</p>
+        </div>
+      ) : <MyProductList products={shop.products} />}
+    </div>
+  );
+}
+
 const SOCIAL_LINKS = [
   { key: 'websiteUrl',   icon: Globe,     label: 'Website' },
   { key: 'facebookUrl',  icon: Facebook,  label: 'Facebook' },
@@ -609,10 +637,12 @@ const SOCIAL_LINKS = [
 ] as const;
 
 export default function ProfileClient({
-  user, articles, totalArticles, totalArticlePages, bookmarks, history, drafts, followers, totalFollowers, totalFollowerPages, following, totalFollowing, totalFollowingPages, isOwner, canWrite, ratingsData
+  user, articles, totalArticles, totalArticlePages, bookmarks, history, drafts, followers, totalFollowers, totalFollowerPages, following, totalFollowing, totalFollowingPages, isOwner, canWrite, ratingsData, shop = null
 }: {
   user: { id: string; name: string | null; image: string | null; bio: string | null; createdAt: Date; avatarUrl: string; totalViews: number; totalLikes: number; username?: string | null; _count: { articles: number } };
   articles: Article[]; totalArticles: number; totalArticlePages: number; bookmarks: { articles: Bookmark[]; total: number } | null; history: HistoryItem[] | null; drafts: Draft[] | null; followers: any[]; totalFollowers: number; totalFollowerPages: number; following: any[]; totalFollowing: number; totalFollowingPages: number; isOwner: boolean; canWrite: boolean; ratingsData: AuthorRatingStats | null;
+  /** The owner's own products, when they sell or have sold. */
+  shop?: { canSell: boolean; products: MyProduct[] } | null;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -643,7 +673,7 @@ export default function ProfileClient({
 
   useEffect(() => {
     const t = searchParams.get('tab') as Tab;
-    if (t && ['articles', 'drafts', 'bookmarks', 'history', 'followers', 'following', 'ratings'].includes(t)) {
+    if (t && ['articles', 'drafts', 'bookmarks', 'history', 'followers', 'following', 'ratings', 'shop'].includes(t)) {
       setTab(t);
     }
   }, [searchParams]);
@@ -663,6 +693,7 @@ export default function ProfileClient({
     { key: 'followers' as Tab, icon: Heart, label: 'Followers', count: totalFollowers, show: true },
     { key: 'following' as Tab, icon: UserCheck, label: 'Following', count: totalFollowing, show: true },
     { key: 'ratings' as Tab, icon: Star, label: 'Đánh giá', count: ratingsData?.totalCount ?? 0, show: isOwner && canWrite },
+    { key: 'shop' as Tab, icon: Store, label: 'Cửa hàng', count: shop?.products.length ?? 0, show: isOwner && !!shop },
   ] as const).filter(t => t.show);
 
   return (
@@ -783,6 +814,7 @@ export default function ProfileClient({
             {tab === 'followers' && <FollowerList followers={followers} totalFollowers={totalFollowers} totalPages={totalFollowerPages} userId={user.id} />}
             {tab === 'following' && <FollowingList following={following} totalFollowing={totalFollowing} totalPages={totalFollowingPages} userId={user.id} isOwner={isOwner} />}
             {tab === 'ratings' && isOwner && canWrite && <RatingsDashboard data={ratingsData} />}
+            {tab === 'shop' && isOwner && shop && <ShopPanel shop={shop} />}
           </div>
         </main>
 

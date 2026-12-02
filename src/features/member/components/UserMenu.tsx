@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useSession } from "next-auth/react";
-import { Sun, Moon, User, Settings, LogOut, ShieldCheck, CalendarClock } from "lucide-react";
+import { Sun, Moon, User, Settings, LogOut, ShieldCheck, CalendarClock, Receipt, Store, Wallet } from "lucide-react";
 import { signOut } from "next-auth/react";
 import Avatar from "@/components/shared/Avatar";
 
@@ -119,6 +119,31 @@ export default function UserMenu() {
             >
               <CalendarClock className="w-4 h-4" /> Lịch tư vấn
             </a>
+            <a
+              href="/orders"
+              className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              <Receipt className="w-4 h-4" /> Đơn hàng
+            </a>
+            {user?.canSell && (
+              <a
+                href="/shop/manage"
+                className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+                onClick={() => setIsOpen(false)}
+              >
+                <Store className="w-4 h-4" /> Cửa hàng của tôi
+              </a>
+            )}
+            {(user?.canSell || user?.canConsult) && (
+              <a
+                href="/earnings"
+                className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+                onClick={() => setIsOpen(false)}
+              >
+                <Wallet className="w-4 h-4" /> Thu nhập
+              </a>
+            )}
             <a
               href="/settings"
               className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"

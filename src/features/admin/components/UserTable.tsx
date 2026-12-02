@@ -77,6 +77,9 @@ export default function UserTable({ users, onView, onEdit, onToggleStatus }: Pro
                   {user.canConsult && (
                     <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-primary/10 text-primary">Tư vấn</span>
                   )}
+                  {user.canSell && (
+                    <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-primary/10 text-primary">Bán</span>
+                  )}
                 </div>
 
                 {/* Articles written */}

@@ -6,10 +6,14 @@ import { getMemberDraftsAction } from '@/features/member/actions/write';
 import { getFollowersAction, getFollowingAction } from '@/features/member/actions/profile-follow';
 import { getProfileArticlesAction, getPublicProfileAction } from '@/features/member/actions/profile';
 import { getArticleRatingsAction } from '@/features/articles/actions/rating';
+import { getMyProductsAction } from '@/features/shop/actions/products';
 import ProfileClient from '../profile/[id]/ProfileClient';
 import ProfileCover from '@/features/member/components/ProfileCover';
 import JsonLd from '@/components/shared/JsonLd';
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { title: 'Trang của tôi', robots: { index: false, follow: false } };
 
 export default async function PersonalDashboardPage() {
   const session = await auth();
@@ -29,7 +33,7 @@ export default async function PersonalDashboardPage() {
 
   const [
     bookmarks, history, drafts, followersData, followingData,
-    articlesData, ratingsData
+    articlesData, ratingsData, shop
   ] = await Promise.all([
     getBookmarksAction(),
     getReadHistoryAction(),
@@ -38,6 +42,7 @@ export default async function PersonalDashboardPage() {
     getFollowingAction(user.id),
     getProfileArticlesAction(user.id),
     canWrite ? getArticleRatingsAction({ authorId: user.id, limit: 20, includeHidden: true }) : Promise.resolve(null),
+    getMyProductsAction(),
   ]);
 
   const profileUrl = `${SITE_URL}/me`;
@@ -99,6 +104,7 @@ export default async function PersonalDashboardPage() {
           isOwner={true}
           canWrite={canWrite}
           ratingsData={ratingsData}
+          shop={shop && (shop.canSell || shop.products.length > 0) ? shop : null}
         />
       </div>
     </div>

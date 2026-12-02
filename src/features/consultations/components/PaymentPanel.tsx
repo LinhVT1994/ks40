@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { Check, Copy, Hourglass, Loader2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportPaymentAction, type PaymentInstructions } from '../actions/consultation';
+import { reportOrderPaymentAction } from '@/features/shop/actions/cart';
 import { bankOf, formatVnd, vietQrUrl } from '../lib/payment';
 import { cn } from '@/lib/utils';
 
@@ -41,18 +42,42 @@ function useCountdown(until: string | null) {
   }, [until]);
   if (!until) return null;
   const left = Math.max(0, new Date(until).getTime() - now);
-  return { left, text: `${Math.floor(left / 60_000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}` };
+  // Long holds (shop orders) read as hours; short ones (consultations) as a mm:ss countdown.
+  const text = left >= 3600_000
+    ? `${Math.floor(left / 3600_000)} giờ ${Math.floor(left / 60_000) % 60} phút`
+    : `${Math.floor(left / 60_000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
+  return { left, text };
 }
 
+const TEXT = {
+  consultation: {
+    reported: 'Bạn đã báo chuyển khoản. Quản trị viên đang đối chiếu, yêu cầu sẽ được gửi tới tác giả ngay khi xác nhận được khoản tiền. Chỗ của bạn vẫn được giữ.',
+    expired: 'Đã hết thời gian giữ chỗ. Nếu bạn đã lỡ chuyển tiền, vẫn bấm “Tôi đã chuyển khoản” để quản trị viên đối chiếu và hoàn lại.',
+    holding: 'Giữ chỗ trong',
+    footnote: 'Nếu tác giả từ chối hoặc lịch bị hủy, bạn sẽ được hoàn tiền.',
+    late: 'Đã ghi nhận. Quản trị viên sẽ đối chiếu và hoàn tiền cho bạn.',
+  },
+  order: {
+    reported: 'Bạn đã báo chuyển khoản. Quản trị viên đang đối chiếu; sản phẩm mở khóa ngay khi xác nhận được khoản tiền.',
+    expired: 'Đơn đã quá hạn. Nếu bạn đã lỡ chuyển tiền, vẫn bấm “Tôi đã chuyển khoản” để quản trị viên đối chiếu và mở khóa sản phẩm.',
+    holding: 'Đơn được giữ trong',
+    footnote: 'Sau khi xác nhận, bạn tải file và xem hướng dẫn trong trang Đơn hàng.',
+    late: 'Đã ghi nhận. Quản trị viên sẽ đối chiếu và mở khóa sản phẩm cho bạn.',
+  },
+};
+
 /**
- * Transfer instructions for a held booking: VietQR + copyable fields, with the payment code as the
- * message. "Tôi đã chuyển khoản" stops the hold from expiring and asks an admin to check.
+ * Transfer instructions for a held booking or a shop order: VietQR + copyable fields, with the payment
+ * code as the message. "Tôi đã chuyển khoản" stops the hold from expiring and asks an admin to check.
  */
-export default function PaymentPanel({ consultationId, payment, onReported }: {
-  consultationId: string;
+export default function PaymentPanel({ consultationId, orderId, payment, onReported }: {
+  /** Exactly one of the two. */
+  consultationId?: string;
+  orderId?: string;
   payment: PaymentInstructions;
   onReported?: () => void;
 }) {
+  const text = TEXT[orderId ? 'order' : 'consultation'];
   const [reported, setReported] = useState(payment.reported);
   const [isPending, startTransition] = useTransition();
   const countdown = useCountdown(reported ? null : payment.holdUntil);
@@ -60,10 +85,10 @@ export default function PaymentPanel({ consultationId, payment, onReported }: {
   const expired = countdown?.left === 0;
 
   const report = () => startTransition(async () => {
-    const res = await reportPaymentAction(consultationId);
+    const res = orderId ? await reportOrderPaymentAction(orderId) : await reportPaymentAction(consultationId!);
     if (!res.success) { toast.error(res.error); return; }
     setReported(true);
-    toast.success(res.late ? 'Đã ghi nhận. Quản trị viên sẽ đối chiếu và hoàn tiền cho bạn.' : 'Đã ghi nhận. Chúng tôi sẽ đối chiếu và báo cho bạn.');
+    toast.success(res.late ? text.late : 'Đã ghi nhận. Chúng tôi sẽ đối chiếu và báo cho bạn.');
     onReported?.();
   });
 
@@ -72,15 +97,15 @@ export default function PaymentPanel({ consultationId, payment, onReported }: {
       {reported ? (
         <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/20 dark:bg-emerald-500/10 px-3.5 py-3">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-          <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">Bạn đã báo chuyển khoản. Quản trị viên đang đối chiếu, yêu cầu sẽ được gửi tới tác giả ngay khi xác nhận được khoản tiền. Chỗ của bạn vẫn được giữ.</p>
+          <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">{text.reported}</p>
         </div>
       ) : (
         <div className={cn('flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs',
           expired ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' : 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300')}>
           <Hourglass className="w-4 h-4 shrink-0" />
           {expired
-            ? <span>Đã hết thời gian giữ chỗ. Nếu bạn đã lỡ chuyển tiền, vẫn bấm “Tôi đã chuyển khoản” để quản trị viên đối chiếu và hoàn lại.</span>
-            : <span>Giữ chỗ trong <strong className="tabular-nums">{countdown?.text}</strong>. Hãy chuyển khoản rồi bấm “Tôi đã chuyển khoản”.</span>}
+            ? <span>{text.expired}</span>
+            : <span>{text.holding} <strong className="tabular-nums">{countdown?.text}</strong>. Hãy chuyển khoản rồi bấm “Tôi đã chuyển khoản”.</span>}
         </div>
       )}
 
@@ -106,7 +131,7 @@ export default function PaymentPanel({ consultationId, payment, onReported }: {
       </div>
 
       <p className="text-[11px] text-zinc-500 leading-relaxed">
-        Ghi <strong className="text-zinc-700 dark:text-slate-200">đúng nội dung {payment.code}</strong> để hệ thống nhận ra khoản chuyển của bạn. Nếu tác giả từ chối hoặc lịch bị hủy, bạn sẽ được hoàn tiền.
+        Ghi <strong className="text-zinc-700 dark:text-slate-200">đúng nội dung {payment.code}</strong> để hệ thống nhận ra khoản chuyển của bạn. {text.footnote}
       </p>
 
       {!reported && (

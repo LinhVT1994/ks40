@@ -1,0 +1,9 @@
+{
+  "name": "lenote",
+  "version": "1.0.0",
+  "description": "Tìm và đọc bài viết, tra thuật ngữ và xem sản phẩm trên Lenote (lenote.dev) ngay trong Claude Code.",
+  "author": { "name": "Lenote", "url": "https://lenote.dev" },
+  "homepage": "https://lenote.dev/mcp",
+  "repository": "https://github.com/LinhVT1994/ks40",
+  "keywords": ["lenote", "mcp", "knowledge", "glossary", "vietnamese"]
+}

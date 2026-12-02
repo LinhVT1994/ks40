@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from 'next-auth';
 import {
   ArrowUpRight, Bell, BookOpen, Bookmark, Compass, FolderOpen, History,
-  Menu, PanelLeftClose, PanelLeftOpen, PenLine, Search, Settings, ShieldCheck, X,
+  Menu, PanelLeftClose, PanelLeftOpen, PenLine, Search, Settings, ShieldCheck, Store, X,
   type LucideIcon,
 } from 'lucide-react';
 import AnnouncementBanner from '@/components/AnnouncementBanner';
@@ -16,6 +16,7 @@ import BrandLogo from '@/components/shared/BrandLogo';
 import NotificationBell from '@/features/notifications/components/NotificationBell';
 import HeaderSearch from './HeaderSearch';
 import UserMenu from './UserMenu';
+import CartButton from '@/features/shop/components/CartButton';
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
@@ -88,6 +89,7 @@ export default function MemberHeader({
     { href: isLoggedIn ? '/' : '/explore', label: 'Khám phá', icon: Compass },
     { href: '/topics', label: 'Chủ đề', icon: FolderOpen },
     { href: '/glossary', label: 'Thuật ngữ', icon: BookOpen },
+    { href: '/shop', label: 'Cửa hàng', icon: Store },
   ];
   const personalNav: NavItem[] = [
     { href: '/bookmarks', label: 'Bài viết đã lưu', icon: Bookmark },
@@ -184,6 +186,7 @@ export default function MemberHeader({
               {mobileSearchOpen ? <X size={18} /> : <Search size={18} />}
             </button>
             <ThemeToggle />
+            {isLoggedIn && <CartButton />}
             <NotificationBell />
             <UserMenu />
           </div>

@@ -20,6 +20,7 @@ export type AdminUser = {
   status: UserStatus;
   canWrite: boolean;
   canConsult: boolean;
+  canSell: boolean;
   createdAt: Date;
   _count: { articles: number; readHistories: number };
 };
@@ -54,7 +55,7 @@ export async function getAdminUsersAction(options: {
       take:    limit,
       select: {
         id: true, name: true, email: true, image: true,
-        role: true, status: true, canWrite: true, canConsult: true, createdAt: true,
+        role: true, status: true, canWrite: true, canConsult: true, canSell: true, createdAt: true,
         _count: { select: { articles: true, readHistories: true } },
       },
     }),
@@ -106,4 +107,13 @@ export async function toggleUserCanConsultAction(id: string) {
   revalidatePath('/admin/users');
   // The booking button lives on the public profile.
   revalidatePath(`/@${user.username || id}`);
+}
+
+export async function toggleUserCanSellAction(id: string) {
+  await requireAdmin();
+  const user = await db.user.findUnique({ where: { id }, select: { canSell: true } });
+  if (!user) throw new Error('User not found');
+  await db.user.update({ where: { id }, data: { canSell: !user.canSell } });
+  revalidatePath('/admin/users');
+  revalidatePath('/shop');
 }

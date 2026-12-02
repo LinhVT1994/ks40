@@ -5,6 +5,8 @@ import SettingsLayoutClient from '@/features/member/components/SettingsLayoutCli
 import { getEnabledTopicsAction } from '@/features/admin/actions/topic';
 import { db } from '@/lib/db';
 import type { Metadata } from 'next';
+import { getApiKeysAction } from '@/features/mcp/actions/keys';
+import { SITE_URL } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title:  'Cài đặt',
@@ -15,11 +17,12 @@ export default async function SettingsPage() {
   const session = await auth();
   if (!session?.user) redirect('/login');
 
-  const [prefs, dbUser, availableTopics, followedTopics] = await Promise.all([
+  const [prefs, dbUser, availableTopics, followedTopics, apiKeys] = await Promise.all([
     getPreferencesAction(),
     db.user.findUnique({ where: { id: session.user.id }, select: { name: true, bio: true, username: true, coverImage: true, websiteUrl: true, facebookUrl: true, instagramUrl: true, twitterUrl: true, linkedinUrl: true, githubUrl: true, youtubeUrl: true } }),
     getEnabledTopicsAction(),
     db.topicFollow.findMany({ where: { userId: session.user.id }, select: { topicId: true } }),
+    getApiKeysAction(),
   ]);
 
   const user = {
@@ -52,6 +55,7 @@ export default async function SettingsPage() {
         initialCodeTheme={(prefs as any)?.codeTheme ?? 'dracula'}
         initialTopics={initialTopics}
         availableTopics={availableTopics}
+        apiKeys={apiKeys && { ...apiKeys, endpoint: `${SITE_URL}/api/mcp` }}
       />
     </div>
   );

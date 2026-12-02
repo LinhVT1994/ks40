@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { auth } from '@/auth';
+import { db } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { uploadToAzure, isAzureConfigured } from '@/lib/azure-storage';
 
@@ -16,7 +17,10 @@ export async function POST(req: NextRequest) {
   const role     = (session?.user as { role?: string })?.role;
   const canWrite = (session?.user as { canWrite?: boolean })?.canWrite;
 
-  if (role !== 'ADMIN' && !canWrite) {
+  // Sellers upload product covers too.
+  const canSell = !canWrite && role !== 'ADMIN' && !!userId
+    && !!(await db.user.findUnique({ where: { id: userId }, select: { canSell: true } }))?.canSell;
+  if (role !== 'ADMIN' && !canWrite && !canSell) {
     log.warn({ userId }, 'Upload bị từ chối: không có quyền');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

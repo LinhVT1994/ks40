@@ -14,6 +14,21 @@ Nền tảng đọc và chia sẻ bài viết kỹ thuật, xây dựng bằng N
 
 ---
 
+## MCP server & plugin
+
+Lenote có MCP server tại `/api/mcp` (Streamable HTTP). Không đăng nhập thì chỉ đọc nội dung công khai; có khóa API (Cài đặt → MCP & API) hoặc đăng nhập OAuth qua `/api/mcp/account` thì đọc theo quyền tài khoản và viết nháp, gửi duyệt bài. Hướng dẫn cho từng client nằm ở trang `/mcp`. Code: `src/features/mcp`, plugin: `plugins/lenote`.
+
+Cài plugin cho Claude Code:
+
+```
+/plugin marketplace add LinhVT1994/ks40
+/plugin install lenote@lenote
+```
+
+Đặt `LENOTE_API_KEY` để plugin dùng tài khoản. Hoặc thêm MCP server có đăng nhập qua trình duyệt: `claude mcp add --transport http lenote https://lenote.dev/api/mcp/account`
+
+---
+
 ## Yêu cầu
 
 - Node.js >= 20
