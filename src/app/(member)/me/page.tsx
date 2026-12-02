@@ -11,6 +11,9 @@ import ProfileClient from '../profile/[id]/ProfileClient';
 import ProfileCover from '@/features/member/components/ProfileCover';
 import JsonLd from '@/components/shared/JsonLd';
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { title: 'Trang của tôi', robots: { index: false, follow: false } };
 
 export default async function PersonalDashboardPage() {
   const session = await auth();

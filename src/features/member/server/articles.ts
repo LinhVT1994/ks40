@@ -1,7 +1,8 @@
 import 'server-only';
 
 import { revalidatePath } from 'next/cache';
-import { NotificationType } from '@prisma/client';
+import { NotificationType, type ArticleAudience } from '@prisma/client';
+import { eventBus, EVENTS } from '@/lib/events/bus';
 import { db } from '@/lib/db';
 import { createNotificationAction } from '@/lib/notifications';
 
@@ -22,6 +23,11 @@ export type DraftInput = {
   topicId: string;
   tags?: string[];
   readTime?: number;
+  /** SEO overrides; null clears one. */
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  canonicalUrl?: string | null;
+  ogImage?: string | null;
 };
 export type DraftResult = { success: true; id: string } | { success: false; error: string };
 
@@ -66,6 +72,10 @@ export async function createDraft(user: Writer, data: DraftInput): Promise<Draft
       audience: 'MEMBERS',
       status: 'DRAFT',
       readTime: data.readTime ?? 5,
+      seoTitle: data.seoTitle ?? null,
+      seoDescription: data.seoDescription ?? null,
+      canonicalUrl: data.canonicalUrl ?? null,
+      ogImage: data.ogImage ?? null,
       authorId: user.id,
       tags: { create: tagIds.map(tagId => ({ tagId })) },
     },
@@ -102,6 +112,10 @@ export async function updateDraft(user: Writer, id: string, data: Partial<DraftI
       ...(data.thumbnailPosition !== undefined && { thumbnailPosition: data.thumbnailPosition }),
       ...(data.topicId && { topicId: data.topicId }),
       ...(data.readTime && { readTime: data.readTime }),
+      ...(data.seoTitle !== undefined && { seoTitle: data.seoTitle }),
+      ...(data.seoDescription !== undefined && { seoDescription: data.seoDescription }),
+      ...(data.canonicalUrl !== undefined && { canonicalUrl: data.canonicalUrl }),
+      ...(data.ogImage !== undefined && { ogImage: data.ogImage }),
     },
   });
 
@@ -155,5 +169,59 @@ export async function submitForReview(user: Writer, id: string): Promise<DraftRe
 
   revalidatePath(profilePath(user));
   revalidatePath('/admin/documents');
+  return { success: true, id };
+}
+
+/**
+ * Publish one of the user's own articles straight away, skipping review. Only for admins: the caller checks the role.
+ * Same side effects as approving it in the admin: activity, follower notifications, fresh pages.
+ */
+export async function publishOwnArticle(user: Writer, id: string, audience?: ArticleAudience): Promise<DraftResult & { slug?: string }> {
+  const article = await db.article.findUnique({ where: { id } });
+  if (!article) return { success: false, error: 'Bài viết không tồn tại.' };
+  if (article.authorId !== user.id) return { success: false, error: 'Chỉ đăng được bài của chính bạn.' };
+  if (article.status === 'PUBLISHED') return { success: false, error: 'Bài đã được đăng.' };
+
+  const updated = await db.article.update({
+    where: { id },
+    data: {
+      status: 'PUBLISHED',
+      publishedAt: article.publishedAt ?? new Date(),
+      rejectionReason: null,
+      ...(audience && { audience }),
+    },
+  });
+
+  eventBus.emit(EVENTS.ARTICLE_PUBLISHED, {
+    articleId: updated.id,
+    slug: updated.slug,
+    title: updated.title,
+    actorId: user.id,
+    authorName: user.name || 'Thành viên',
+  });
+
+  revalidatePath('/');
+  revalidatePath(`/article/${updated.slug}`);
+  revalidatePath(profilePath(user));
+  revalidatePath('/admin/documents');
+  return { success: true, id: updated.id, slug: updated.slug };
+}
+
+/**
+ * Change only the SEO fields of one of the user's articles. Published ones too, but only for admins
+ * (their posts skip review anyway); the caller passes whether the user is one.
+ */
+export async function updateArticleSeo(
+  user: Writer & { isAdmin: boolean }, id: string,
+  data: Pick<DraftInput, 'seoTitle' | 'seoDescription' | 'canonicalUrl' | 'ogImage'> & { summary?: string },
+): Promise<DraftResult> {
+  const article = await db.article.findUnique({ where: { id }, select: { authorId: true, status: true, slug: true } });
+  if (!article || article.authorId !== user.id) return { success: false, error: 'Bài viết không tồn tại.' };
+  if ((article.status === 'PUBLISHED' || article.status === 'SCHEDULED') && !user.isAdmin) {
+    return { success: false, error: 'Bài đã được duyệt: chỉ quản trị viên sửa SEO trực tiếp được. Liên hệ admin.' };
+  }
+  await db.article.update({ where: { id }, data });
+  revalidatePath(`/article/${article.slug}`);
+  revalidatePath(profilePath(user));
   return { success: true, id };
 }

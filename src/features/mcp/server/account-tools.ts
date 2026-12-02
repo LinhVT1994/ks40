@@ -3,8 +3,9 @@ import 'server-only';
 import type { ArticleStatus } from '@prisma/client';
 import { db } from '@/lib/db';
 import { SITE_URL } from '@/lib/seo';
-import { createDraft, submitForReview, updateDraft } from '@/features/member/server/articles';
+import { createDraft, publishOwnArticle, submitForReview, updateArticleSeo, updateDraft } from '@/features/member/server/articles';
 import { baseSlug, parseArticleFields, readTimeOf } from '../lib/article-input';
+import { isValidSlug, parseSeoFields, seoReport, type SeoFields } from '../lib/seo';
 import { ToolInputError, optInt, optString, reqString, text, type Tool } from './protocol';
 import type { Viewer } from './auth';
 import { articleUrl, day } from './format';
@@ -39,6 +40,35 @@ async function topicId(slug: string) {
   return t.id;
 }
 
+/** The SEO check for an article as it is now stored. */
+async function seoOf(id: string) {
+  const a = await db.article.findUnique({
+    where: { id },
+    select: {
+      title: true, slug: true, summary: true, content: true, thumbnail: true, cover: true,
+      seoTitle: true, seoDescription: true, canonicalUrl: true, ogImage: true, tags: { select: { tag: { select: { name: true } } } },
+    },
+  });
+  return a ? seoReport({ ...a, tags: a.tags.map(t => t.tag.name) }, articleUrl(a.slug)) : '';
+}
+
+function seoArgs(args: Record<string, unknown>): SeoFields {
+  const r = parseSeoFields(args);
+  if (!r.ok) throw new ToolInputError(r.error);
+  return r.fields;
+}
+
+/** A slug the author chose: well-formed and not used by another article. */
+async function chosenSlug(raw: unknown, exceptId?: string) {
+  if (typeof raw !== 'string' || !isValidSlug(raw.trim())) {
+    throw new ToolInputError('"slug" phải là 3–80 ký tự a-z, 0-9 nối bằng "-" (không dấu), ví dụ "revit-api-cho-nguoi-moi".');
+  }
+  const slug = raw.trim();
+  const taken = await db.article.findUnique({ where: { slug }, select: { id: true } });
+  if (taken && taken.id !== exceptId) throw new ToolInputError(`Slug "${slug}" đã có bài khác dùng. Chọn slug khác.`);
+  return slug;
+}
+
 async function uniqueSlug(title: string) {
   const base = baseSlug(title);
   const taken = new Set((await db.article.findMany({ where: { slug: { startsWith: base } }, select: { slug: true } })).map(a => a.slug));
@@ -46,16 +76,26 @@ async function uniqueSlug(title: string) {
   for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
 }
 
+const seoSchema = {
+  seo_title: { type: 'string', description: 'Tùy chọn: <title> và tiêu đề khi chia sẻ, nếu muốn khác tiêu đề bài (≤ 60 ký tự, không cần thêm "| Lenote"). Chuỗi rỗng = dùng tiêu đề bài.' },
+  seo_description: { type: 'string', description: 'Tùy chọn: meta description và mô tả khi chia sẻ, nếu muốn khác summary (110–160 ký tự). Chuỗi rỗng = dùng summary.' },
+  canonical_url: { type: 'string', description: 'Tùy chọn: URL https gốc nếu bài đã đăng ở nơi khác trước (Google sẽ tính cho bản gốc). Bỏ trống với bài viết mới.' },
+  og_image: { type: 'string', description: 'Tùy chọn: ảnh khi chia sẻ (Open Graph/Twitter), URL https, nên 1200×630. Chuỗi rỗng = dùng ảnh bìa hoặc ảnh tạo tự động.' },
+};
+
 const articleSchema = {
-  title: { type: 'string', description: 'Tiêu đề, 5–200 ký tự.' },
+  title: { type: 'string', description: 'Tiêu đề, nên 30–65 ký tự và chứa từ khóa chính (đây là <title> trên Google).' },
+  slug: { type: 'string', description: 'Đường dẫn bài, không dấu, 3–8 từ chứa từ khóa, ví dụ "revit-api-cho-nguoi-moi". Bỏ trống để tạo từ tiêu đề.' },
   content: { type: 'string', description: 'Nội dung Markdown (## tiêu đề mục, danh sách, ```code```...). Không lặp lại tiêu đề bài ở đầu.' },
   topic: { type: 'string', description: 'Slug chủ đề, lấy từ list_topics (nên chọn chủ đề con).' },
-  summary: { type: 'string', description: 'Tóm tắt 1–2 câu, tối đa 500 ký tự.' },
-  tags: { type: 'array', items: { type: 'string' }, maxItems: 10, description: 'Tối đa 10 thẻ.' },
+  summary: { type: 'string', description: 'Meta description trên Google: 110–160 ký tự, có từ khóa chính, nói rõ người đọc được gì.' },
+  tags: { type: 'array', items: { type: 'string' }, maxItems: 10, description: '3–8 thẻ sát nội dung.' },
+  ...seoSchema,
 };
 
 export function accountTools(viewer: Viewer): Tool[] {
   const canWrite = viewer.isWriter && viewer.keyCanWrite;
+  const canPublish = canWrite && viewer.role === 'ADMIN';
 
   const me: Tool = {
     name: 'get_my_account',
@@ -63,7 +103,9 @@ export function accountTools(viewer: Viewer): Tool[] {
     description: 'Tài khoản Lenote đang kết nối: tên, vai trò và quyền (đọc bài nào, có được viết bài qua MCP không).',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     async run() {
-      const write = canWrite
+      const write = canPublish
+        ? 'Có, và đăng thẳng: là quản trị viên nên publish_article đăng bài ngay, không cần duyệt.'
+        : canWrite
         ? 'Có: tạo bản nháp, sửa và gửi duyệt bài của mình. Bài chỉ lên trang sau khi quản trị viên duyệt.'
         : viewer.isWriter
           ? 'Không: khóa/kết nối này chỉ được đọc. Tạo khóa mới có quyền viết trong Cài đặt → MCP & API.'
@@ -123,6 +165,8 @@ export function accountTools(viewer: Viewer): Tool[] {
         a.tags.length ? `- Thẻ: ${a.tags.map(t => t.tag.name).join(', ')}` : null,
         `- ${a.status === 'PUBLISHED' ? `URL: ${articleUrl(a.slug)}` : `Sửa trên web: ${editUrl(a.id)}`}`,
         a.summary ? `\n## Tóm tắt\n\n${a.summary}` : null,
+        `- Slug: ${a.slug}`,
+        `\n${await seoOf(a.id)}`,
         `\n## Nội dung\n\n${a.content}`,
       ].filter(l => l !== null).join('\n'));
     },
@@ -134,18 +178,23 @@ export function accountTools(viewer: Viewer): Tool[] {
     name: 'create_article_draft',
     title: 'Tạo bản nháp',
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
-    description: 'Tạo bài viết mới ở dạng bản nháp (chưa ai thấy). Xem lại rồi dùng submit_article để gửi quản trị viên duyệt; bài chỉ lên trang sau khi được duyệt.',
+    description: canPublish
+      ? 'Tạo bài viết mới ở dạng bản nháp (chưa ai thấy). Cho người dùng xem lại, rồi đăng bằng publish_article khi họ đồng ý.'
+      : 'Tạo bài viết mới ở dạng bản nháp (chưa ai thấy). Xem lại rồi dùng submit_article để gửi quản trị viên duyệt; bài chỉ lên trang sau khi được duyệt.',
     inputSchema: { type: 'object', properties: articleSchema, required: ['title', 'content', 'topic'], additionalProperties: false },
     async run(args) {
       const parsed = parseArticleFields(args, true);
       if (!parsed.ok) throw new ToolInputError(parsed.error);
       const f = parsed.fields as Required<Pick<typeof parsed.fields, 'title' | 'content' | 'topic'>> & typeof parsed.fields;
+      const seo = seoArgs(args);
       const res = await createDraft(viewer, {
+        ...seo,
         title: f.title, content: f.content, summary: f.summary, tags: f.tags,
-        topicId: await topicId(f.topic), slug: await uniqueSlug(f.title), readTime: readTimeOf(f.content),
+        topicId: await topicId(f.topic), slug: args.slug ? await chosenSlug(args.slug) : await uniqueSlug(f.title), readTime: readTimeOf(f.content),
       });
       if (!res.success) throw new ToolInputError(res.error);
-      return text(`Đã tạo bản nháp "${f.title}".\n- id: ${res.id}\n- Xem và sửa trên web: ${editUrl(res.id)}\n\nKhi sẵn sàng, gọi submit_article với id này để gửi duyệt.`);
+      const next = canPublish ? 'Khi người dùng đồng ý, gọi publish_article để đăng.' : 'Khi sẵn sàng, gọi submit_article với id này để gửi duyệt.';
+      return text(`Đã tạo bản nháp "${f.title}".\n- id: ${res.id}\n- Xem và sửa trên web: ${editUrl(res.id)}\n\n${await seoOf(res.id)}\n\n${next}`);
     },
   };
 
@@ -158,10 +207,15 @@ export function accountTools(viewer: Viewer): Tool[] {
     async run(args) {
       const a = await ownArticle(viewer, reqString(args, 'id', 50));
       if (a.status === 'PUBLISHED' || a.status === 'SCHEDULED') throw new ToolInputError('Bài đã được duyệt, không sửa qua MCP được. Liên hệ quản trị viên.');
+      const newSlug = args.slug !== undefined && args.slug !== a.slug ? await chosenSlug(args.slug, a.id) : undefined;
+      const seo = seoArgs(args);
       const parsed = parseArticleFields({ ...args, id: undefined }, false);
-      if (!parsed.ok) throw new ToolInputError(parsed.error);
-      const f = parsed.fields;
+      const onlyOther = !parsed.ok && parsed.error === 'Không có gì để cập nhật.' && (newSlug || Object.keys(seo).length > 0);
+      if (!parsed.ok && !onlyOther) throw new ToolInputError(parsed.error);
+      const f = parsed.ok ? parsed.fields : {};
       const res = await updateDraft(viewer, a.id, {
+        ...seo,
+        ...(newSlug && { slug: newSlug }),
         ...(f.title !== undefined && { title: f.title }),
         ...(f.summary !== undefined && { summary: f.summary }),
         ...(f.content !== undefined && { content: f.content, readTime: readTimeOf(f.content) }),
@@ -169,7 +223,8 @@ export function accountTools(viewer: Viewer): Tool[] {
         ...(f.topic !== undefined && { topicId: await topicId(f.topic) }),
       });
       if (!res.success) throw new ToolInputError(res.error);
-      return text(`Đã cập nhật "${f.title ?? a.title}" (${Object.keys(f).join(', ')}).${a.status === 'PENDING' ? ' Bài vẫn đang chờ duyệt.' : ''}\n${editUrl(a.id)}`);
+      const changed = [...Object.keys(f), ...(newSlug ? ['slug'] : []), ...Object.keys(seo)].join(', ');
+      return text(`Đã cập nhật "${f.title ?? a.title}" (${changed}).${a.status === 'PENDING' ? ' Bài vẫn đang chờ duyệt.' : ''}\n${editUrl(a.id)}\n\n${await seoOf(a.id)}`);
     },
   };
 
@@ -183,9 +238,64 @@ export function accountTools(viewer: Viewer): Tool[] {
       const a = await ownArticle(viewer, reqString(args, 'id', 50));
       const res = await submitForReview(viewer, a.id);
       if (!res.success) throw new ToolInputError(res.error);
-      return text(`Đã gửi "${a.title}" cho quản trị viên duyệt. Bạn sẽ nhận thông báo khi bài được duyệt hoặc cần sửa.`);
+      return text(`Đã gửi "${a.title}" cho quản trị viên duyệt. Bạn sẽ nhận thông báo khi bài được duyệt hoặc cần sửa.\n\n${await seoOf(a.id)}`);
     },
   };
 
-  return [me, listMine, getMine, create, update, submit];
+  const updateSeo: Tool = {
+    name: 'update_article_seo',
+    title: 'Sửa SEO bài viết',
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+    description: canPublish
+      ? 'Sửa phần SEO của một bài của bạn, kể cả bài đã đăng: seo_title, seo_description (meta description), canonical_url, og_image (ảnh chia sẻ) và summary. Không đụng nội dung. Trả về bản xem trước trên Google.'
+      : 'Sửa phần SEO của một bài chưa duyệt của bạn: seo_title, seo_description (meta description), canonical_url, og_image (ảnh chia sẻ) và summary. Không đụng nội dung. Trả về bản xem trước trên Google.',
+    inputSchema: {
+      type: 'object',
+      properties: { id: { type: 'string' }, summary: articleSchema.summary, ...seoSchema },
+      required: ['id'],
+      additionalProperties: false,
+    },
+    async run(args) {
+      const a = await ownArticle(viewer, reqString(args, 'id', 50));
+      const seo = seoArgs(args);
+      let summary: string | undefined;
+      if (args.summary !== undefined) {
+        const r = parseArticleFields({ summary: args.summary }, false);
+        if (!r.ok) throw new ToolInputError(r.error);
+        summary = r.fields.summary;
+      }
+      if (Object.keys(seo).length === 0 && summary === undefined) throw new ToolInputError('Không có gì để cập nhật.');
+      const res = await updateArticleSeo({ ...viewer, isAdmin: viewer.role === 'ADMIN' }, a.id, { ...seo, ...(summary !== undefined && { summary }) });
+      if (!res.success) throw new ToolInputError(res.error);
+      return text(`Đã cập nhật SEO cho "${a.title}".\n\n${await seoOf(a.id)}`);
+    },
+  };
+
+  if (!canPublish) return [me, listMine, getMine, create, update, updateSeo, submit];
+
+  const publish: Tool = {
+    name: 'publish_article',
+    title: 'Đăng bài ngay',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    description: 'Chỉ quản trị viên: đăng ngay một bài của bạn (bản nháp, chờ duyệt hoặc bị từ chối), không qua duyệt. Người theo dõi sẽ được báo. Sửa hết mục [Cần sửa] trong kiểm tra SEO trước, và chỉ gọi khi người dùng đã đồng ý đăng.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        audience: { type: 'string', enum: ['PUBLIC', 'MEMBERS', 'PREMIUM'], description: 'Ai được đọc toàn văn: PUBLIC = mọi người, MEMBERS = hội viên (mặc định của bài mới), PREMIUM = hội viên Premium. Bỏ trống để giữ nguyên.' },
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
+    async run(args) {
+      const a = await ownArticle(viewer, reqString(args, 'id', 50));
+      const audience = optString(args, 'audience', 10);
+      if (audience && !['PUBLIC', 'MEMBERS', 'PREMIUM'].includes(audience)) throw new ToolInputError(`audience không hợp lệ: ${audience}.`);
+      const res = await publishOwnArticle(viewer, a.id, audience as 'PUBLIC' | 'MEMBERS' | 'PREMIUM' | undefined);
+      if (!res.success) throw new ToolInputError(res.error);
+      return text(`Đã đăng "${a.title}".\n${articleUrl(res.slug ?? a.slug)}\n\n${await seoOf(a.id)}`);
+    },
+  };
+
+  return [me, listMine, getMine, create, update, updateSeo, submit, publish];
 }

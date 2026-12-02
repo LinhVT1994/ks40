@@ -76,6 +76,7 @@ Các migration có thể đang pending (tùy lần deploy trước đã tới đ
 | `20261130000000_shop` | Cửa hàng: `User.canSell`, sản phẩm (`Product`, `ProductFile`), giỏ hàng (`CartItem`), đơn hàng (`Order`, `OrderItem` lưu tên, giá và phí nền tảng lúc mua). Thu nhập bán hàng dùng chung bảng `ConsultationPayout` để trả tiền. |
 | `20261201000000_product_versions` | Phiên bản và gói sản phẩm: bảng `ProductRelease` (phiên bản, ghi chú) và bảng nối file ↔ bản phát hành; `ProductFile.removedAt` (file bỏ khỏi bản mới nhất vẫn giữ cho người đã mua); `Product.fullPrice` (gói Full tùy chọn); enum `ProductTier` và cột `tier` trên `CartItem`/`OrderItem`, `OrderItem.upgrade`. Chỉ thêm bảng/cột; đơn cũ mặc định là `FULL` nên người đã mua vẫn nhận mọi bản cập nhật. |
 | `20261202000000_mcp_auth` | Đăng nhập cho MCP: `ApiKey` (khóa do người dùng tạo trong Cài đặt → MCP & API, hoặc token cấp cho ứng dụng qua OAuth; cột `canWrite`, `expiresAt`, refresh token), `OAuthClient` (ứng dụng tự đăng ký), `OAuthCode` (mã cấp quyền dùng một lần, hết hạn sau 10 phút). Chỉ thêm bảng. |
+| `20261203000000_article_seo` | SEO riêng cho từng bài: thêm 4 cột tùy chọn vào `Article` (`seoTitle`, `seoDescription`, `canonicalUrl`, `ogImage`) cùng ràng buộc độ dài và `https://`. Để trống thì trang dùng tiêu đề, tóm tắt, ảnh bìa như cũ. Chỉ thêm cột. |
 
 Xử lý **đúng một** trong các trường hợp:
 

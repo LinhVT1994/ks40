@@ -104,3 +104,66 @@ describe('article input', () => {
     expect(readTimeOf('ngắn')).toBe(1);
   });
 });
+
+import { isValidSlug, parseSeoFields, seoCheck, seoReport } from '@/features/mcp/lib/seo';
+
+describe('SEO check', () => {
+  const body = ['## Revit API là gì', 'Đoạn mở đầu. '.repeat(120), '## Bắt đầu', 'Xem [thuật ngữ BIM](https://lenote.dev/glossary/bim).', '![Sơ đồ](a.png)'].join('\n\n');
+  const good = {
+    title: 'Revit API cho người mới: bắt đầu từ con số 0',
+    slug: 'revit-api-cho-nguoi-moi',
+    summary: 'Hướng dẫn Revit API cho người mới: cài đặt môi trường, viết add-in đầu tiên bằng C# và các lỗi thường gặp khi bắt đầu lập trình Revit.',
+    content: body,
+    tags: ['Revit', 'Revit API', 'C#'],
+    ogImage: 'https://cdn.example/revit.png',
+  };
+
+  it('passes a well-formed article', () => {
+    expect(seoCheck(good)).toEqual([]);
+    expect(seoReport(good, 'https://lenote.dev/article/x')).toMatch(/SEO: ổn/);
+    expect(seoReport(good, 'https://lenote.dev/article/x')).toContain('Canonical: https://lenote.dev/article/x');
+  });
+
+  it('flags the common problems, errors first', () => {
+    const issues = seoCheck({ ...good, title: 'Revit', summary: null, content: '# Tiêu đề\n\nngắn ![](x.png)', tags: [] });
+    expect(issues[0].level).toBe('error');
+    const all = issues.map(i => i.text).join('\n');
+    for (const bit of ['Thiếu meta description', 'tiêu đề cấp 1', 'hơi ngắn', 'ít nhất 2 mục', 'từ:', '0 thẻ', 'alt', 'link nội bộ']) expect(all).toContain(bit);
+  });
+
+  it('ignores headings inside code blocks', () => {
+    expect(seoCheck({ ...good, content: good.content + '\n\n```bash\n# comment\n```' }).some(i => i.text.includes('cấp 1'))).toBe(false);
+  });
+
+  it('validates chosen slugs', () => {
+    expect(isValidSlug('revit-api-cho-nguoi-moi')).toBe(true);
+    for (const bad of ['Revit-API', 'tiếng-việt', 'a--b', '-ab', 'ab', 'x'.repeat(81)]) expect(isValidSlug(bad), bad).toBe(false);
+  });
+});
+
+describe('SEO overrides', () => {
+  it('parses, clears and rejects fields', () => {
+    expect(parseSeoFields({ seo_title: '  Revit API  ', seo_description: '', canonical_url: 'https://blog.example/revit', og_image: '/uploads/images/a.webp' }))
+      .toEqual({ ok: true, fields: { seoTitle: 'Revit API', seoDescription: null, canonicalUrl: 'https://blog.example/revit', ogImage: '/uploads/images/a.webp' } });
+    expect(parseSeoFields({})).toEqual({ ok: true, fields: {} });
+    expect(parseSeoFields({ canonical_url: 'http://insecure.example' }).ok).toBe(false);
+    expect(parseSeoFields({ canonical_url: 'javascript:alert(1)' }).ok).toBe(false);
+    expect(parseSeoFields({ og_image: '/uploads/../etc/passwd' }).ok).toBe(false);
+    expect(parseSeoFields({ og_image: 'https://u:p@x.example/a.png' }).ok).toBe(false);
+    expect(parseSeoFields({ seo_title: 'x'.repeat(101) }).ok).toBe(false);
+    expect(parseSeoFields({ seo_description: 5 }).ok).toBe(false);
+  });
+
+  it('checks what search engines will see', () => {
+    const base = { title: 'Một tiêu đề rất dài '.repeat(5), slug: 'a-b', summary: null, content: '', tags: [] };
+    const without = seoCheck(base).map(i => i.text).join('\n');
+    expect(without).toContain('Tiêu đề');
+    expect(without).toContain('Thiếu meta description');
+    expect(without).toContain('ảnh chia sẻ');
+    const withSeo = seoCheck({ ...base, seoTitle: 'Revit API cho người mới bắt đầu từ đầu', seoDescription: 'x'.repeat(130), ogImage: 'https://x.example/a.png' }).map(i => i.text).join('\n');
+    expect(withSeo).not.toContain('Tiêu đề');
+    expect(withSeo).not.toContain('meta description');
+    expect(withSeo).not.toContain('ảnh chia sẻ');
+  });
+});
+

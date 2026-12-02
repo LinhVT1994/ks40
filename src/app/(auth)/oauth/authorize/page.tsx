@@ -82,7 +82,9 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
             <li>
               <label className="flex items-start gap-2.5 text-sm text-zinc-700 dark:text-slate-200 cursor-pointer">
                 <input type="checkbox" name="write" defaultChecked={askWrite} className="mt-0.5 h-4 w-4 accent-[var(--color-primary,#b4532a)]" />
-                <span><PenLine className="mr-1 inline h-4 w-4 text-primary" /> Viết bài: tạo bản nháp, sửa và gửi duyệt bài của bạn. Bài chỉ lên trang sau khi quản trị viên duyệt.</span>
+                <span><PenLine className="mr-1 inline h-4 w-4 text-primary" /> {user.role === 'ADMIN'
+                  ? 'Viết và đăng bài: tạo bản nháp, sửa và đăng thẳng bài của bạn (quản trị viên không cần duyệt).'
+                  : 'Viết bài: tạo bản nháp, sửa và gửi duyệt bài của bạn. Bài chỉ lên trang sau khi quản trị viên duyệt.'}</span>
               </label>
             </li>
           )}

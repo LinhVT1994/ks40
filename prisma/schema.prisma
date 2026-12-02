@@ -209,6 +209,13 @@ model Article {
   seriesOrder       Int?
   nextArticleId     String?
   rejectionReason   String?
+  /// SEO overrides; empty = use title, summary, thumbnail/cover and /article/<slug>.
+  seoTitle          String?
+  seoDescription    String?
+  /// For content first published elsewhere: the original URL search engines should credit.
+  canonicalUrl      String?
+  /// Image for social shares (Open Graph / Twitter), if different from the thumbnail.
+  ogImage           String?
   author            User            @relation(fields: [authorId], references: [id])
   nextArticle       Article?        @relation("ArticleNext", fields: [nextArticleId], references: [id])
   prevForArticles   Article[]       @relation("ArticleNext")

@@ -20,6 +20,8 @@ Lenote là nền tảng bài viết, từ điển thuật ngữ và cửa hàng 
 | Tài khoản đang kết nối và quyền | `get_my_account` (chỉ khi có khóa) |
 | Bài của tôi (nháp, chờ duyệt, bị từ chối) | `list_my_articles`, `get_my_article` |
 | Viết bài | `create_article_draft` → `update_article_draft` → `submit_article` (khóa phải có quyền viết) |
+| Đăng ngay, không qua duyệt (chỉ quản trị viên) | `publish_article` (`audience`: PUBLIC, MEMBERS, PREMIUM) |
+| Sửa title, meta description, ảnh chia sẻ, canonical | `update_article_seo` (quản trị viên sửa được cả bài đã đăng) |
 
 ## Cách dùng tốt
 
@@ -36,5 +38,31 @@ Lenote là nền tảng bài viết, từ điển thuật ngữ và cửa hàng 
 - Chọn chủ đề bằng `list_topics` (ưu tiên chủ đề con), thêm `summary` 1–2 câu và vài `tags`.
 - `create_article_draft` chỉ tạo bản nháp. Đưa link sửa trên web cho người dùng xem lại.
 - **Chỉ gọi `submit_article` khi người dùng đã đồng ý gửi duyệt.** Bài lên trang sau khi quản trị viên duyệt.
+- Quản trị viên có `publish_article`: bài lên trang ngay và người theo dõi được báo, nên **chỉ gọi khi người dùng đã xem bản nháp và đồng ý đăng**, và hỏi ai được đọc (`audience`) nếu họ chưa nói.
 - Bài bị từ chối: đọc lý do trong `list_my_articles`, sửa bằng `update_article_draft`, hỏi người dùng rồi gửi lại.
+
+## Viết chuẩn SEO
+
+Kết quả `create_article_draft`, `update_article_draft`, `get_my_article` có mục **SEO**: sửa hết các mục [Cần sửa] và càng nhiều [Nên sửa] càng tốt trước khi gửi duyệt hoặc đăng.
+
+- **Từ khóa chính**: chọn 1 cụm người đọc hay tìm (ví dụ "Revit API cho người mới"), đặt trong tiêu đề, `summary`, `slug`, đoạn mở đầu và ít nhất một tiêu đề `##`.
+- **Tiêu đề**: 30–65 ký tự, rõ lợi ích, không giật tít.
+- **`summary`** (meta description): 110–160 ký tự, có từ khóa, nói rõ người đọc nhận được gì.
+- **`slug`**: không dấu, 3–8 từ, ví dụ `revit-api-cho-nguoi-moi`.
+- **Cấu trúc**: không dùng `#` (trang đã có H1); chia bằng `##`, mục con `###`; đoạn ngắn, có danh sách, bảng, ví dụ code khi hợp.
+- **Độ dài**: từ 300 từ trở lên; bài hướng dẫn nên 800–2000 từ và trả lời trọn câu hỏi.
+- **Link nội bộ**: 1–3 link tới bài hoặc thuật ngữ liên quan trên Lenote (tìm bằng `search_articles`, `search_glossary`), dạng `[chữ mô tả](https://lenote.dev/article/slug)`.
+- **Ảnh**: luôn có alt, ví dụ `![Sơ đồ Revit API](url)`.
+- **Thẻ**: 3–8 thẻ sát nội dung.
+- Có thể thêm mục `## Câu hỏi thường gặp` với 3–5 câu hỏi ngắn ở cuối bài.
+
+### Title, meta description, Open Graph, canonical
+
+Mặc định trang dùng tiêu đề bài làm `<title>`, `summary` làm meta description, ảnh bìa (hoặc ảnh tạo tự động) làm ảnh chia sẻ, và `https://lenote.dev/article/<slug>` làm canonical. Khi cần khác đi, đặt trong `create_article_draft` / `update_article_draft` / `update_article_seo`:
+
+- `seo_title`: ≤ 60 ký tự, từ khóa ở đầu, không thêm "| Lenote" (trang tự thêm). Dùng khi tiêu đề bài dài hoặc muốn tiêu đề tìm kiếm khác tiêu đề đọc.
+- `seo_description`: 110–160 ký tự, khi muốn mô tả tìm kiếm khác `summary`.
+- `og_image`: URL https ảnh 1200×630 cho Facebook, Zalo, X, LinkedIn.
+- `canonical_url`: **chỉ** khi bài đăng lại từ nơi khác (blog cá nhân, Medium...), trỏ về bản gốc. Bài viết mới thì để trống.
+- Chuỗi rỗng xóa giá trị, quay về mặc định. Kết quả công cụ có mục "Hiển thị trên Google / khi chia sẻ" để kiểm tra lại.
 

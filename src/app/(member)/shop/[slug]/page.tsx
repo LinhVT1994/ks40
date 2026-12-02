@@ -4,7 +4,9 @@ import type { Metadata } from 'next';
 import { ArrowLeft, Download, ExternalLink, FileArchive, History, Lock } from 'lucide-react';
 import Avatar from '@/components/shared/Avatar';
 import MarkdownViewer from '@/components/shared/MarkdownViewer';
-import { SITE_URL } from '@/lib/seo';
+import { cache } from 'react';
+import { SITE_URL, SITE_NAME } from '@/lib/seo';
+import JsonLd from '@/components/shared/JsonLd';
 import { getProductBySlugAction } from '@/features/shop/actions/products';
 import BuyBox from '@/features/shop/components/BuyBox';
 import { ProductCover } from '@/features/shop/components/ProductCard';
@@ -13,25 +15,65 @@ import { formatVnd } from '@/features/consultations/lib/payment';
 
 type Params = { params: Promise<{ slug: string }> };
 
+/** One lookup per request, shared by the metadata and the page. */
+const loadProduct = cache((slug: string) => getProductBySlugAction(slug));
+
+const absolute = (src: string) => (src.startsWith('http') ? src : `${SITE_URL}${src}`);
+/** The cover, or a generated card like articles get, so shares always have an image. */
+const shareImage = (p: NonNullable<Awaited<ReturnType<typeof loadProduct>>>) =>
+  p.coverImage ? absolute(p.coverImage)
+    : `${SITE_URL}/og?title=${encodeURIComponent(p.title)}&author=${encodeURIComponent(p.seller.name ?? '')}&topic=${encodeURIComponent(categoryLabel(p.category))}`;
+
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const p = await getProductBySlugAction((await params).slug);
+  const p = await loadProduct((await params).slug);
   if (!p) return { title: 'Không tìm thấy sản phẩm' };
+  const image = shareImage(p);
+  const fullTitle = `${p.title} | ${SITE_NAME}`;
   return {
     title: p.title,
     description: p.summary,
     alternates: { canonical: `/shop/${p.slug}` },
     robots: p.onSale ? undefined : { index: false, follow: false },
-    openGraph: { title: p.title, description: p.summary, url: `${SITE_URL}/shop/${p.slug}`, ...(p.coverImage && { images: [p.coverImage] }) },
+    openGraph: { type: 'website', title: fullTitle, description: p.summary, url: `${SITE_URL}/shop/${p.slug}`, images: [{ url: image, width: 1200, height: 630, alt: p.title }] },
+    twitter: { card: 'summary_large_image', title: fullTitle, description: p.summary, images: [image] },
   };
 }
 
 export default async function ProductPage({ params }: Params) {
-  const p = await getProductBySlugAction((await params).slug);
+  const p = await loadProduct((await params).slug);
   if (!p) notFound();
   const unlocked = p.access !== 'none';
+  const url = `${SITE_URL}/shop/${p.slug}`;
+  const prices = [p.price, ...(p.fullPrice !== null ? [p.fullPrice] : [])];
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: p.title,
+      description: p.summary,
+      image: shareImage(p),
+      url,
+      category: categoryLabel(p.category),
+      brand: { '@type': 'Brand', name: p.seller.name },
+      ...(p.version && { model: p.version }),
+      offers: prices.length > 1
+        ? { '@type': 'AggregateOffer', priceCurrency: 'VND', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length, availability: p.onSale ? 'https://schema.org/InStock' : 'https://schema.org/Discontinued', url }
+        : { '@type': 'Offer', priceCurrency: 'VND', price: p.price, availability: p.onSale ? 'https://schema.org/InStock' : 'https://schema.org/Discontinued', url, seller: { '@type': 'Person', name: p.seller.name } },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Trang chủ', item: SITE_URL },
+        { '@type': 'ListItem', position: 2, name: 'Cửa hàng', item: `${SITE_URL}/shop` },
+        { '@type': 'ListItem', position: 3, name: p.title, item: url },
+      ],
+    },
+  ];
 
   return (
     <div className="mx-auto px-4 md:px-8 py-8 w-full max-w-[1100px] animate-in fade-in duration-500">
+      {p.onSale && <JsonLd data={jsonLd} />}
       <Link href="/shop" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-white"><ArrowLeft className="w-3.5 h-3.5" /> Cửa hàng</Link>
 
       <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_320px] items-start">
