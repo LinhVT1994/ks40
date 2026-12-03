@@ -6,6 +6,11 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 
+// Dev convenience: `next dev` prefills a local test account from .env.local. Never applies to production builds.
+const DEV_LOGIN = process.env.NODE_ENV === 'development'
+  ? { email: process.env.NEXT_PUBLIC_DEV_LOGIN_EMAIL ?? '', password: process.env.NEXT_PUBLIC_DEV_LOGIN_PASSWORD ?? '' }
+  : { email: '', password: '' };
+
 export default function LoginForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl');
@@ -14,7 +19,7 @@ export default function LoginForm() {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [initialEmail, setInitialEmail] = useState('');
+  const [initialEmail, setInitialEmail] = useState(DEV_LOGIN.email);
 
   React.useEffect(() => {
     const saved = localStorage.getItem('remembered_email');
@@ -102,6 +107,7 @@ export default function LoginForm() {
             id="password"
             name="password"
             placeholder="Nhập mật khẩu"
+            defaultValue={DEV_LOGIN.password}
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             required

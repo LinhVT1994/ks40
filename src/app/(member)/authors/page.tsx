@@ -56,7 +56,7 @@ export default async function AuthorsPage({ searchParams }: { searchParams: Prom
       {authors.length === 0 ? (
         <EmptyState className="mt-10" art={q ? 'search' : 'people'}
           title={q ? `Không tìm thấy ai với “${q}”` : 'Cộng đồng đang hình thành'}
-          description={q ? 'Thử tìm theo tên khác hoặc @username.' : 'Những người đăng bài hoặc bán công cụ sẽ xuất hiện ở đây.'}
+          description={q ? 'Thử tìm theo tên khác hoặc @username.' : 'Thành viên của Lenote sẽ xuất hiện ở đây.'}
           action={q ? <Link href="/authors" className="ui-link text-[15px]">Xem cả cộng đồng ›</Link> : undefined} />
       ) : (
         <>

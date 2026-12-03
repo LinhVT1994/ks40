@@ -22,7 +22,7 @@ export default function SocialLogin() {
       onClick={handleGoogle}
       disabled={isPending}
       type="button"
-      className="w-full h-[3.25rem] flex items-center justify-center gap-3 px-4 bg-white dark:bg-white/[0.06] border border-black/20 dark:border-white/20 rounded-[0.95rem] text-[15px] font-semibold text-ink hover:bg-zinc-50 dark:hover:bg-white/[0.1] hover:border-black/30 dark:hover:border-white/30 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed group"
+      className="w-full h-[3.25rem] flex items-center justify-center gap-3 px-4 bg-white dark:bg-white/[0.06] border border-black/20 dark:border-white/20 rounded-full text-[15px] font-semibold text-ink hover:bg-zinc-50 dark:hover:bg-white/[0.1] hover:border-black/30 dark:hover:border-white/30 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed group"
     >
       {isPending ? (
         <Loader2 className="w-5 h-5 animate-spin text-zinc-500" />

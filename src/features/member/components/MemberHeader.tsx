@@ -181,7 +181,8 @@ export default function MemberHeader({
       <header ref={topbarRef} className="ui-member-topbar" data-focus-hide>
         {announcement && <AnnouncementBanner announcement={announcement} />}
         <div className="ui-topbar-inner">
-          <div className="flex min-w-0 items-center gap-1">
+          {/* lg:min-w-max: in the 3-column grid the logo column must not shrink under the nav. */}
+          <div className="flex min-w-0 items-center gap-1 lg:min-w-max">
             <button type="button" className="ui-icon-button lg:hidden"
               aria-label="Mở menu điều hướng" aria-controls="member-sidebar" aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(true)}><Menu size={19} /></button>
@@ -196,8 +197,8 @@ export default function MemberHeader({
             ))}
           </nav>
           <div className="flex shrink-0 items-center justify-end gap-1 md:gap-1.5">
-            <div className="hidden xl:block"><HeaderSearch /></div>
-            <button type="button" className="ui-icon-button xl:hidden" aria-label={mobileSearchOpen ? 'Đóng tìm kiếm' : 'Mở tìm kiếm'}
+            <div className="hidden 2xl:block"><HeaderSearch /></div>
+            <button type="button" className="ui-icon-button 2xl:hidden" aria-label={mobileSearchOpen ? 'Đóng tìm kiếm' : 'Mở tìm kiếm'}
               aria-expanded={mobileSearchOpen} onClick={() => setMobileSearchOpen(value => !value)}>
               {mobileSearchOpen ? <X size={18} /> : <Search size={18} />}
             </button>
@@ -208,7 +209,7 @@ export default function MemberHeader({
             {isLoggedIn ? <UserMenu /> : <Link href="/login" className="ui-topbar-cta">Đăng nhập</Link>}
           </div>
         </div>
-        {mobileSearchOpen && <form role="search" className="border-t border-line px-4 py-3 xl:hidden"
+        {mobileSearchOpen && <form role="search" className="border-t border-line px-4 py-3 2xl:hidden"
           onSubmit={event => { event.preventDefault(); if (query.trim()) { router.push(`/search?q=${encodeURIComponent(query.trim())}`); setMobileSearchOpen(false); } }}>
           <label htmlFor="mobile-search" className="sr-only">Tìm kiếm bài viết</label>
           <div className="flex items-center gap-2 rounded-xl border border-line bg-panel p-2">

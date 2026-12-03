@@ -25,8 +25,8 @@ export type AuthorCard = {
 };
 
 /**
- * Public directory of authors: active accounts with at least one published article or product.
- * Readers who never published are left out, so signing up never makes someone listed.
+ * Public member directory: every active account. The sorts put people with followers and
+ * published work first, so members who have not posted yet sit at the end.
  */
 export async function getAuthors({ q = '', sort = 'popular', page = 1, viewerId }: {
   q?: string; sort?: AuthorSort; page?: number; viewerId?: string;
@@ -34,10 +34,6 @@ export async function getAuthors({ q = '', sort = 'popular', page = 1, viewerId 
   const query = q.trim().replace(/^@/, '').slice(0, 80);
   const where: Prisma.UserWhereInput = {
     status: UserStatus.ACTIVE,
-    OR: [
-      { articles: { some: { status: ArticleStatus.PUBLISHED } } },
-      { products: { some: { status: 'PUBLISHED' } } },
-    ],
     ...(query && {
       AND: [{ OR: [
         { name: { contains: query, mode: 'insensitive' } },

@@ -78,7 +78,7 @@ export default function UserMenu() {
         aria-expanded={isOpen}
         className="flex items-center gap-3 px-2 py-1 rounded-xl transition-all hover:bg-zinc-100 dark:hover:bg-white/5 group outline-none"
       >
-        <div className="text-right hidden sm:block">
+        <div className="text-right hidden sm:block lg:hidden 2xl:block">
           <p className="text-xs font-bold text-primary transition-colors group-hover:text-primary/80">{user?.name ?? '...'}</p>
           <p className="text-[10px] text-zinc-500">{roleLabel}</p>
         </div>

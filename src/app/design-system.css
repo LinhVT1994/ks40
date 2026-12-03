@@ -139,7 +139,7 @@
   .ui-wordmark { font-family: var(--font-display); font-size: 1.1875rem; letter-spacing: -0.02em; font-weight: 600; color: var(--ui-ink); line-height: 1; padding: 0.25rem; }
   .ui-topbar-inner { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; min-height: 3.25rem; max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
   .ui-topnav { display: none; align-items: center; gap: 0.25rem; font-size: 0.8125rem; }
-  .ui-topnav a { padding: 0.4rem 0.8rem; border-radius: 980px; color: color-mix(in srgb, var(--ui-ink) 80%, transparent); transition: color 150ms, background 150ms; }
+  .ui-topnav a { padding: 0.4rem 0.8rem; white-space: nowrap; border-radius: 980px; color: color-mix(in srgb, var(--ui-ink) 80%, transparent); transition: color 150ms, background 150ms; }
   .ui-topnav a:hover { color: var(--ui-ink); }
   .ui-topnav a.is-active { color: var(--ui-ink); background: color-mix(in srgb, var(--ui-ink) 7%, transparent); font-weight: 500; }
   .ui-topbar-cta { display: inline-flex; align-items: center; gap: 0.35rem; height: 1.875rem; padding: 0 0.85rem; border-radius: 980px; background: var(--color-brand); color: #fff; font-size: 0.8125rem; font-weight: 400; white-space: nowrap; transition: background 150ms; }
@@ -209,7 +209,7 @@
   .ui-footer { background: var(--ui-canvas); border-top: 1px solid var(--ui-line); }
 
   .ui-auth { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ui-canvas); }
-  .ui-auth-main { width: min(1120px, 100%); margin: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center; padding: 6rem 2.5rem 4rem; flex: 1; }
+  .ui-auth-main { width: min(1120px, 100%); margin: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center; padding: 2rem 2.5rem 4rem; flex: 1; }
   .ui-auth-story h2 { font-size: clamp(2.5rem, 4vw, 3.5rem); line-height: 1.08; font-weight: 600; letter-spacing: -0.03em; margin: 1.5rem 0; }
   .ui-auth-story p { color: var(--ui-muted); max-width: 24rem; line-height: 1.6; font-size: 1.0625rem; }
   .ui-auth-story blockquote { margin-top: 3rem; padding: 1.25rem 1.5rem; border-radius: 1.125rem; background: var(--ui-panel); font-size: 1.125rem; font-weight: 500; color: var(--ui-ink); }
@@ -249,7 +249,7 @@
   .ui-notebook { padding: 1.25rem; }
   .ui-feature-strip { grid-template-columns: 1fr; }
   .ui-welcome { padding: 1.5rem 0 2rem; }
-  .ui-auth-main { display: flex; justify-content: center; align-items: flex-start; padding: 6rem 1rem 2rem; }
+  .ui-auth-main { display: flex; justify-content: center; align-items: flex-start; padding: 1rem 1rem 2rem; }
   .ui-auth-story { display: none; }
   .ui-auth-card { padding: 1.5rem; }
 }
@@ -653,19 +653,19 @@ textarea.ui-glass:focus { background: var(--glass-fill-strong); }
 /* ── Form fields (auth and other simple forms) ─────────────────────────────
    Unlayered on purpose: wins over Tailwind utilities and the older .ui-auth-card input rules. */
 .ui-field { display: flex; flex-direction: column; gap: 0.5rem; }
-.ui-field-label { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0 0.125rem;
+.ui-field-label { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0 0.75rem;
   font-size: 0.875rem; font-weight: 500; letter-spacing: -0.005em; text-transform: none; color: var(--ui-ink); }
 .ui-field-label a { font-size: 0.8125rem; font-weight: 500; color: var(--color-primary); }
 .ui-field-label a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.ui-field-hint { padding: 0 0.125rem; font-size: 0.8125rem; line-height: 1.5; color: var(--ui-muted); }
+.ui-field-hint { padding: 0 0.75rem; font-size: 0.8125rem; line-height: 1.5; color: var(--ui-muted); }
 .ui-input-wrap { position: relative; display: flex; align-items: center; }
-.ui-input-icon { position: absolute; left: 1rem; width: 1.125rem; height: 1.125rem; color: var(--ui-muted); pointer-events: none; transition: color 0.2s; }
+.ui-input-icon { position: absolute; left: 1.15rem; width: 1.125rem; height: 1.125rem; color: var(--ui-muted); pointer-events: none; transition: color 0.2s; }
 .ui-input-wrap:focus-within .ui-input-icon { color: var(--color-primary); }
-.ui-input-action { position: absolute; right: 0.5rem; display: flex; height: 2.25rem; width: 2.25rem; align-items: center; justify-content: center;
+.ui-input-action { position: absolute; right: 0.6rem; display: flex; height: 2.25rem; width: 2.25rem; align-items: center; justify-content: center;
   border-radius: 999px; color: var(--ui-muted); transition: color 0.2s, background-color 0.2s; }
 .ui-input-action:hover { color: var(--ui-ink); background: rgb(0 0 0 / 0.05); }
 .ui-input, .ui-auth-card .ui-input {
-  width: 100%; height: 3.25rem; min-height: 0; padding: 0 1rem; border-radius: 0.95rem;
+  width: 100%; height: 3.25rem; min-height: 0; padding: 0 1.25rem; border-radius: 999px;
   background: #ffffff; border: 1px solid rgb(0 0 0 / 0.2);
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.03);
   font-size: 1rem; /* 16px keeps iOS from zooming in */ color: var(--ui-ink); outline: none;
@@ -675,7 +675,7 @@ textarea.ui-glass:focus { background: var(--glass-fill-strong); }
 .ui-input:hover:not(:disabled) { border-color: rgb(0 0 0 / 0.32); }
 .ui-input:focus, .ui-auth-card .ui-input:focus { background: #ffffff; border-color: var(--color-primary); box-shadow: 0 0 0 4px rgb(0 113 227 / 0.15); }
 .ui-input:disabled { opacity: 0.6; cursor: not-allowed; }
-.ui-input.has-icon { padding-left: 2.85rem; }
+.ui-input.has-icon { padding-left: 3rem; }
 .ui-input.has-action { padding-right: 3.25rem; }
 .dark .ui-input { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.22); box-shadow: none; }
 .dark .ui-input:hover:not(:disabled) { border-color: rgb(255 255 255 / 0.32); }
@@ -691,9 +691,18 @@ textarea.ui-glass:focus { background: var(--glass-fill-strong); }
 .dark .ui-check input { background-color: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.2); }
 .dark .ui-check input:checked { background-color: var(--color-primary); border-color: var(--color-primary); }
 
-.ui-submit { display: flex; width: 100%; height: 3.25rem; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 0.95rem;
+.ui-submit { display: flex; width: 100%; height: 3.25rem; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 999px;
   background: var(--color-primary); color: #ffffff; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em;
   box-shadow: 0 8px 20px -8px rgb(0 113 227 / 0.55); transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s; cursor: pointer; }
 .ui-submit:hover:not(:disabled) { background: #0077ed; box-shadow: 0 10px 24px -8px rgb(0 113 227 / 0.6); }
 .ui-submit:active:not(:disabled) { transform: scale(0.985); }
 .ui-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Top bar fit: the floating pill gets wider on large screens (room for the full search box and name);
+   at 1024–1279px the menu links tighten so every column fits without overlapping. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .ui-topnav a { padding: 0.4rem 0.6rem; }
+}
+@media (min-width: 1536px) {
+  .ui-topbar-inner { max-width: 1240px; }
+}
