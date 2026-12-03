@@ -8,6 +8,7 @@ import {
   Plus, Search, CalendarPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Chip, StatusDot, type Tone } from '@/features/admin/components/AdminBits';
 import { deleteSharedPackageAction, extendSharedPackageAction, type ExtendOption } from '@/features/admin/actions/share';
 
 type SharedFile = { id: string; name: string; size: number; mimeType: string };
@@ -38,10 +39,10 @@ function CopyBtn({ path }: { path: string }) {
 }
 
 const AUDIENCE = [
-  { value: 'PUBLIC',  label: 'Công khai', icon: Globe,  cls: 'text-emerald-500', badge: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' },
-  { value: 'MEMBERS', label: 'Thành viên', icon: Users, cls: 'text-blue-500',    badge: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400' },
-  { value: 'PREMIUM', label: 'Premium',   icon: Star,  cls: 'text-amber-500',   badge: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' },
-  { value: 'PRIVATE', label: 'Riêng tư',  icon: Lock,  cls: 'text-zinc-500',   badge: 'bg-zinc-100 text-zinc-500 dark:bg-white/5 dark:text-slate-400' },
+  { value: 'PUBLIC', tone: 'green' as Tone,  label: 'Công khai', icon: Globe,  cls: 'text-emerald-500', badge: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' },
+  { value: 'MEMBERS', tone: 'blue' as Tone, label: 'Thành viên', icon: Users, cls: 'text-blue-500',    badge: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400' },
+  { value: 'PREMIUM', tone: 'amber' as Tone, label: 'Premium',   icon: Star,  cls: 'text-amber-500',   badge: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' },
+  { value: 'PRIVATE', tone: 'gray' as Tone, label: 'Riêng tư',  icon: Lock,  cls: 'text-zinc-500',   badge: 'bg-zinc-100 text-zinc-500 dark:bg-white/5 dark:text-slate-400' },
 ];
 const EXPIRES: { value: ExtendOption; label: string }[] = [
   { value: '1d', label: '1 ngày' }, { value: '7d', label: '7 ngày' },
@@ -66,7 +67,7 @@ function ExtendMenu({ pkg, onExtended }: { pkg: SharedPackage; onExtended: (expi
   return (
     <div className="relative">
       <button onClick={() => setOpen(o => !o)} disabled={pending}
-        className="flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg text-zinc-500 hover:text-primary hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors disabled:opacity-50">
+        className="flex items-center gap-1 text-xs font-medium px-2.5 h-7 rounded-full text-muted hover:text-ink hover:bg-ink/[0.06] transition-colors disabled:opacity-50">
         {pending ? <Loader2 className="w-3 h-3 animate-spin" /> : <CalendarPlus className="w-3 h-3" />}
         {pkg.expiresAt ? 'Gia hạn' : 'Đặt hạn'}
       </button>
@@ -128,17 +129,17 @@ export default function SharesClient({ initialPackages }: { initialPackages: Sha
       </div>
 
       {/* ── Table ── */}
-      <div className="bg-white dark:bg-white/[0.02] border border-zinc-200 dark:border-white/5 rounded-lg shadow-sm flex flex-col min-w-[700px]">
+      <div className="ui-admin-card flex flex-col min-w-[760px]">
           {/* Header */}
-          <div className="grid grid-cols-12 px-6 py-3 border-b border-zinc-200 dark:border-white/5 text-[11px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-50/90 dark:bg-slate-900/90 backdrop-blur-md max-md:backdrop-blur-sm rounded-t-lg items-center sticky top-[65px] md:top-[73px] z-20">
-            <div className="col-span-5">Tiêu đề</div>
-            <div className="col-span-2 text-center">Files</div>
-            <div className="col-span-2 text-center">Quyền</div>
-            <div className="col-span-3 text-center">Thời hạn</div>
+          <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,2fr)_minmax(0,1.6fr)_minmax(0,2.4fr)] gap-x-4 px-6 py-3 border-b border-card-line text-xs font-medium text-muted bg-panel/90 backdrop-blur-md max-md:backdrop-blur-sm rounded-t-[1.25rem] items-center sticky top-14 z-20">
+            <div>Gói tài liệu</div>
+            <div>Files</div>
+            <div>Quyền</div>
+            <div>Thời hạn</div>
           </div>
 
           {/* Rows */}
-          <div className="divide-y divide-zinc-200 dark:divide-white/5">
+          <div className="divide-y divide-card-line/70">
             {filtered.length === 0 ? (
               <div className="py-16 text-center text-zinc-500 text-sm">
                 {search ? 'Không tìm thấy gói nào.' : 'Chưa có gói nào.'}
@@ -152,56 +153,49 @@ export default function SharesClient({ initialPackages }: { initialPackages: Sha
                 const totalSize = pkg.files.reduce((s, f) => s + f.size, 0);
 
                 return (
-                  <div key={pkg.id} className="grid grid-cols-12 px-6 py-4 hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors group">
+                  <div key={pkg.id} className="grid grid-cols-[minmax(0,5fr)_minmax(0,2fr)_minmax(0,1.6fr)_minmax(0,2.4fr)] gap-x-4 items-center px-6 py-3 hover:bg-ink/[0.025] transition-colors group">
                     {/* Title + actions */}
-                    <div className="col-span-5 pr-4 min-w-0 h-full flex flex-col justify-center">
+                    <div className="min-w-0">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <p className="text-sm font-bold text-zinc-800 dark:text-white truncate flex-1 group-hover:text-primary transition-colors">
+                        <p className="text-sm font-semibold text-ink truncate flex-1">
                           {pkg.title}
                         </p>
-                        <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center gap-0.5 shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
                           <CopyBtn path={sharePath} />
                           <a href={sharePath} target="_blank" rel="noopener noreferrer"
-                            className="p-1.5 rounded-lg text-zinc-500 hover:text-primary hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors">
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-ink hover:bg-ink/[0.06] transition-colors">
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>
                           <button onClick={() => del(pkg.id)} disabled={deletingId === pkg.id || isPending}
-                            className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors disabled:opacity-50">
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-rose-500 hover:bg-rose-500/10 transition-colors disabled:opacity-50">
                             {deletingId === pkg.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                       </div>
                       {pkg.description && (
-                        <p className="text-[11px] text-zinc-500 mt-0.5 truncate">{pkg.description}</p>
+                        <p className="text-[13px] text-ink/75 mt-0.5 truncate">{pkg.description}</p>
                       )}
-                      <p className="text-[11px] text-zinc-500 mt-0.5">{fmtDate(pkg.createdAt)} · {pkg.uploadedBy.name}</p>
+                      <p className="text-xs text-muted mt-0.5">{fmtDate(pkg.createdAt)} · {pkg.uploadedBy.name}</p>
                     </div>
 
                     {/* Files + downloads */}
-                    <div className="col-span-2 h-full flex flex-col items-center justify-center gap-0.5">
-                      <span className="text-sm font-bold text-zinc-700 dark:text-slate-300">{pkg.files.length} file · {fmt(totalSize)}</span>
-                      <span className="text-[11px] text-zinc-500 flex items-center gap-1">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[13px] font-medium text-ink tabular-nums">{pkg.files.length} file · {fmt(totalSize)}</span>
+                      <span className="text-xs text-muted flex items-center gap-1 tabular-nums">
                         <Download className="w-3 h-3" />{pkg.downloadCount} lượt tải
                       </span>
                     </div>
 
                     {/* Audience */}
-                    <div className="col-span-2 h-full flex items-center justify-center">
-                      <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 ${aud.badge}`}>
-                        <AudIcon className="w-2.5 h-2.5" />{aud.label}
-                      </span>
+                    <div>
+                      <Chip tone={aud.tone} icon={AudIcon}>{aud.label}</Chip>
                     </div>
 
                     {/* Expiry + status */}
-                    <div className="col-span-3 h-full flex flex-col items-center justify-center gap-1">
-                      {expired
-                        ? <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-500 dark:bg-rose-500/10">Hết hạn</span>
-                        : pkg.expiresAt
-                          ? <><span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">Khả dụng</span>
-                            <span className="text-[10px] text-zinc-500">{fmtDate(pkg.expiresAt)}</span></>
-                          : <><span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">Khả dụng</span>
-                            <span className="text-[10px] text-zinc-500">Không giới hạn</span></>
-                      }
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusDot tone={expired ? 'red' : 'green'} sub={expired ? (pkg.expiresAt ? fmtDate(pkg.expiresAt) : undefined) : pkg.expiresAt ? `Đến ${fmtDate(pkg.expiresAt)}` : 'Không giới hạn'}>
+                        {expired ? 'Hết hạn' : 'Khả dụng'}
+                      </StatusDot>
                       <ExtendMenu pkg={pkg} onExtended={expiresAt =>
                         setPackages(ps => ps.map(x => x.id === pkg.id ? { ...x, expiresAt } : x))} />
                     </div>

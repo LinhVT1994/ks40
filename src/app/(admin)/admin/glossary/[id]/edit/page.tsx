@@ -25,7 +25,7 @@ export default async function EditGlossaryTermPage({
     <>
       <AdminHeader 
         breadcrumb={[
-          { label: 'Admin', href: '/admin/overview' }, 
+          { label: 'Studio', href: '/admin/overview' }, 
           { label: 'Thuật ngữ', href: '/admin/glossary' },
           { label: 'Chỉnh sửa' }
         ]} 

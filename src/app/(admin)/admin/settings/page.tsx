@@ -864,8 +864,8 @@ function AdminSettingsPage() {
 
   return (
     <>
-      <AdminHeader breadcrumb={[{ label: 'Admin', href: '/admin/overview' }, { label: 'Cài đặt' }]} />
-      <div className="flex-1 p-6 md:p-8">
+      <AdminHeader breadcrumb={[{ label: 'Studio', href: '/admin/overview' }, { label: 'Cài đặt' }]} />
+      <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8">
         <div className="mb-8">
           <h1 className="text-2xl font-bold font-display">Cài đặt</h1>
           <p className="text-sm text-zinc-500 mt-1">Quản lý cấu hình hệ thống</p>

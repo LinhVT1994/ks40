@@ -42,7 +42,7 @@ export default function ProductsAdmin({ rows, q }: { rows: AdminProductRow[]; q:
   const router = useRouter();
   const [search, setSearch] = useState(q);
   return (
-    <div className="flex-1 p-6 md:p-8 space-y-6 max-w-6xl">
+    <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-display">Sản phẩm cửa hàng</h1>

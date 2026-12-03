@@ -28,12 +28,12 @@ export default async function AdminAnalyticsPage() {
     <>
       <AdminHeader 
         breadcrumb={[
-          { label: 'Admin', href: '/admin/overview' }, 
+          { label: 'Studio', href: '/admin/overview' }, 
           { label: 'Phân tích' }
         ]} 
       />
-      <div className="flex-1 p-4 md:p-6 lg:p-10 bg-zinc-50 dark:bg-slate-900 min-h-screen">
-        <div className="max-w-7xl mx-auto space-y-10">
+      <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8">
+        <div className="space-y-10">
           {/* Page Intro */}
           <div className="flex flex-col gap-2">
             <h1 className="text-3xl font-semibold text-zinc-800 dark:text-white tracking-tighter font-display">

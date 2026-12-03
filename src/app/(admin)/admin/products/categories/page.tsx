@@ -6,7 +6,7 @@ export default async function AdminProductCategoriesPage() {
   const rows = await getAdminCategoriesAction();
   return (
     <>
-      <AdminHeader breadcrumb={[{ label: 'Admin', href: '/admin/overview' }, { label: 'Sản phẩm', href: '/admin/products' }, { label: 'Danh mục' }]} />
+      <AdminHeader breadcrumb={[{ label: 'Studio', href: '/admin/overview' }, { label: 'Sản phẩm', href: '/admin/products' }, { label: 'Danh mục' }]} />
       <CategoriesAdmin rows={rows} />
     </>
   );

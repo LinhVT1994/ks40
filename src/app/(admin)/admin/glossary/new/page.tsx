@@ -10,7 +10,7 @@ export default async function NewGlossaryTermPage() {
     <>
       <AdminHeader 
         breadcrumb={[
-          { label: 'Admin', href: '/admin/overview' }, 
+          { label: 'Studio', href: '/admin/overview' }, 
           { label: 'Thuật ngữ', href: '/admin/glossary' },
           { label: 'Thêm mới' }
         ]} 

@@ -113,7 +113,7 @@ function AddForm() {
 
 export default function CategoriesAdmin({ rows }: { rows: AdminCategoryRow[] }) {
   return (
-    <div className="flex-1 max-w-5xl space-y-6 p-6 md:p-8">
+    <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8 space-y-6">
       <div>
         <Link href="/admin/products" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-white"><ArrowLeft className="h-3.5 w-3.5" /> Sản phẩm</Link>
         <h1 className="mt-2 text-2xl font-bold font-display">Danh mục cửa hàng</h1>

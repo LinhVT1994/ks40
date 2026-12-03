@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { UserPlus, FileText, MessageSquare, Star, Bell, ExternalLink } from 'lucide-react';
+import React, { useSyncExternalStore } from 'react';
+import { UserPlus, FileText, MessageSquare, Star, Bell, ChevronRight } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import Link from 'next/link';
@@ -19,45 +19,45 @@ const TYPE_CONFIG: Record<string, { icon: React.ElementType, color: string, bg: 
   SYSTEM_ALERT:      { icon: Bell,          color: 'text-rose-500',    bg: 'bg-rose-500/10' },
 };
 
+const noopSubscribe = () => () => {};
+
 function renderMessage(msg: string) {
   const parts = msg.split(/\*\*(.*?)\*\*/g);
   return parts.map((part, i) =>
     i % 2 === 1
-      ? <span key={i} className="font-bold text-zinc-800 dark:text-white">{part}</span>
+      ? <span key={i} className="font-semibold text-ink">{part}</span>
       : <span key={i}>{part}</span>
   );
 }
 
 export default function ActivityFeed({ activities = [] }: { activities: ActivityWithActor[] }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // Relative times depend on the viewer's clock: render them only in the browser.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   return (
-    <div className="bg-white dark:bg-white/[0.02] border border-zinc-200 dark:border-white/5 rounded-3xl overflow-hidden">
-      <div className="flex items-center justify-between px-6 py-5 border-b border-zinc-200 dark:border-white/5">
-        <h3 className="font-display font-bold text-zinc-800 dark:text-white">Hoạt động gần đây</h3>
-        <Link href="/admin/activity" className="text-xs font-bold text-primary hover:text-primary/70 transition-colors flex items-center gap-1">
-          Xem tất cả <ExternalLink className="w-3 h-3" />
-        </Link>
+    <section className="ui-admin-card pb-2" aria-labelledby="activity-heading">
+      <div className="ui-admin-card-head">
+        <h3 id="activity-heading">Hoạt động gần đây</h3>
+        <Link href="/admin/activity">Xem tất cả <ChevronRight className="h-3.5 w-3.5" /></Link>
       </div>
-      <div className="divide-y divide-zinc-200 dark:divide-white/5">
+      <div>
         {activities.length === 0 ? (
-          <div className="px-6 py-8 text-center text-sm text-zinc-500">Không có hoạt động nào.</div>
+          <div className="px-6 py-8 text-center text-sm text-muted">Không có hoạt động nào.</div>
         ) : (
           activities.map((activity) => {
             const config = TYPE_CONFIG[activity.type] || TYPE_CONFIG.SYSTEM_ALERT;
             const Icon = config.icon;
             
             const content = (
-              <div className="flex items-start gap-4 px-6 py-4 hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors h-full">
-                <div className={`p-2 rounded-xl shrink-0 ${config.bg}`}>
+              <div className="ui-admin-row !items-start">
+                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${config.bg}`}>
                   <Icon className={`w-4 h-4 ${config.color}`} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-zinc-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-[13px] leading-snug text-ink/80">
                     {renderMessage(activity.message)}
                   </p>
-                  <p className="text-[11px] text-zinc-500 mt-1 font-medium">
+                  <p className="mt-0.5 text-xs text-muted">
                     {mounted ? formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true, locale: vi }) : ''}
                   </p>
                 </div>
@@ -76,6 +76,6 @@ export default function ActivityFeed({ activities = [] }: { activities: Activity
           })
         )}
       </div>
-    </div>
+    </section>
   );
 }

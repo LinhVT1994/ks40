@@ -4,7 +4,8 @@ import Image from 'next/image';
 import React, { useState, useTransition, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { Edit2, Trash2, Plus, Search, Filter, Calendar, LayoutGrid, Tag, Award, X, ChevronDown, Loader2, Eye, CheckCircle, XCircle, MoreVertical, ExternalLink } from 'lucide-react';
+import { Edit2, Trash2, Plus, Search, Filter, Calendar, LayoutGrid, Tag, Award, X, ChevronDown, Loader2, Eye, CheckCircle, XCircle, MoreVertical, ExternalLink, Globe, Users, Star, Lock } from 'lucide-react';
+import { Chip, StatusDot, TopicLabel, type Tone } from './AdminBits';
 import { deleteArticleAction, quickUpdateArticleAction } from '@/features/admin/actions/article';
 import { updateArticleQuickAction } from '@/features/member/actions/write';
 import AdminPagination from './AdminPagination';
@@ -20,6 +21,19 @@ const AUDIENCE_CONFIG: Record<string, { label: string; className: string }> = {
   MEMBERS: { label: 'Members',  className: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400' },
   PREMIUM: { label: 'Premium',  className: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' },
   PRIVATE: { label: 'Private',  className: 'bg-zinc-100 text-zinc-500 dark:bg-white/5 dark:text-slate-400' },
+};
+const AUDIENCE_CHIP: Record<string, { label: string; tone: Tone; icon: React.ElementType }> = {
+  PUBLIC:  { label: 'Công khai',  tone: 'green', icon: Globe },
+  MEMBERS: { label: 'Thành viên', tone: 'blue',  icon: Users },
+  PREMIUM: { label: 'Premium',    tone: 'amber', icon: Star },
+  PRIVATE: { label: 'Riêng tư',   tone: 'gray',  icon: Lock },
+};
+const STATUS_DOT: Record<string, { label: string; tone: Tone }> = {
+  PUBLISHED: { label: 'Đã đăng',   tone: 'green' },
+  PENDING:   { label: 'Chờ duyệt', tone: 'amber' },
+  REJECTED:  { label: 'Từ chối',   tone: 'red' },
+  SCHEDULED: { label: 'Lên lịch',  tone: 'blue' },
+  DRAFT:     { label: 'Nháp',      tone: 'gray' },
 };
 
 const ALL_BADGES: { value: ArticleBadge; label: string; color: string }[] = [
@@ -226,21 +240,20 @@ export default function DocumentsClient({
         )}
       </div>
 
-      <div className="bg-white dark:bg-white/[0.02] border border-zinc-200 dark:border-white/5 rounded-2xl shadow-sm relative flex flex-col min-w-[900px] mt-4">
+      <div className="ui-admin-card relative flex flex-col min-w-[980px] mt-4">
         {/* Header Grid with Custom Widths for Action */}
-        <div className="grid grid-cols-[80px_4fr_40px_2fr_1fr_1fr_1fr_1fr_1fr] gap-x-3 px-6 py-3 border-b border-zinc-200 dark:border-white/5 text-[11px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-50/90 dark:bg-slate-900/90 backdrop-blur-md rounded-t-2xl sticky top-[65px] md:top-[73px] z-20">
-          <div className="">Ảnh</div>
-          <div className="">Tiêu đề</div>
-          <div className="text-center">&nbsp;</div>
-          <div className="">Chủ đề</div>
-          <div className="px-2">Tags</div>
+        <div className="grid grid-cols-[72px_minmax(0,4fr)_36px_minmax(0,1.6fr)_minmax(0,1.2fr)_0.8fr_1fr_1.1fr_1fr] gap-x-4 px-6 py-3 border-b border-card-line text-xs font-medium text-muted bg-panel/90 backdrop-blur-md rounded-t-2xl sticky top-14 z-20">
+          <div className="col-span-2">Bài viết</div>
+          <div />
+          <div>Chủ đề</div>
+          <div>Tags</div>
           <div className="text-right">Lượt xem</div>
-          <div className="text-center">Tác giả</div>
-          <div className="text-center">Quyền</div>
-          <div className="text-center">Trạng thái</div>
+          <div>Tác giả</div>
+          <div>Quyền</div>
+          <div>Trạng thái</div>
         </div>
 
-        <div className="divide-y divide-zinc-200 dark:divide-white/5">
+        <div className="divide-y divide-card-line/70">
           {articles.length === 0 ? (
             <div className="py-20 text-center text-zinc-500 text-sm">Không có bài viết nào được tìm thấy.</div>
           ) : (
@@ -250,9 +263,9 @@ export default function DocumentsClient({
                 <div
                   key={doc.id}
                   onContextMenu={(e) => handleContextMenu(e, doc)}
-                  className="relative grid grid-cols-[80px_4fr_40px_2fr_1fr_1fr_1fr_1fr_1fr] gap-x-3 items-center px-6 py-4 hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors group cursor-default"
+                  className="relative grid grid-cols-[72px_minmax(0,4fr)_36px_minmax(0,1.6fr)_minmax(0,1.2fr)_0.8fr_1fr_1.1fr_1fr] gap-x-4 items-center px-6 py-3 hover:bg-ink/[0.025] transition-colors group cursor-default"
                 >
-                  <div className="relative w-20 aspect-video rounded-xl overflow-hidden bg-zinc-100 dark:bg-white/5 border border-zinc-300/60 dark:border-white/5 shrink-0">
+                  <div className="relative w-[72px] aspect-[16/10] rounded-[10px] overflow-hidden bg-panel-soft shrink-0 ring-1 ring-inset ring-black/5 dark:ring-white/5">
                     {coverUrl ? (
                       <Image
                         src={coverUrl}
@@ -262,16 +275,14 @@ export default function DocumentsClient({
                         className="object-cover"
                       />
                     ) : (
-                      <div className="absolute inset-0 flex items-center justify-center text-zinc-300 dark:text-white/20 text-[10px] font-bold">
-                        {doc.title.charAt(0).toUpperCase()}
-                      </div>
+                      <div className="ui-thumb-fallback !p-1.5 !text-[9px]" data-hue={doc.title.length % 6}>{(doc as any).topic?.label}</div>
                     )}
                   </div>
-                  <div className="pr-4 min-w-0">
-                    <Link href={`/article/${doc.slug}`} target="_blank" className="text-sm font-bold text-zinc-800 dark:text-white truncate group-hover:text-primary transition-colors block leading-tight">
+                  <div className="min-w-0">
+                    <Link href={`/article/${doc.slug}`} target="_blank" className="text-sm font-semibold text-ink truncate hover:text-primary transition-colors block leading-snug">
                       {doc.title}
                     </Link>
-                    <p className="text-[11px] text-zinc-500 mt-0.5">
+                    <p className="text-xs text-muted mt-0.5 tabular-nums">
                       {doc.publishedAt ? formatDate(doc.publishedAt) : formatDate(doc.createdAt)}
                     </p>
                   </div>
@@ -280,49 +291,28 @@ export default function DocumentsClient({
                     <Tooltip label="Thao tác nhanh">
                       <button 
                         onClick={(e) => handleMoreClick(e, doc)}
-                        className="p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/10 text-zinc-500 hover:text-primary transition-all cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink transition-colors cursor-pointer"
                       >
                         <MoreVertical className="w-4 h-4" />
                       </button>
                     </Tooltip>
                   </div>
 
-                  <div className="px-2">
-                    <span
-                      className="text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider inline-block"
-                      style={{ backgroundColor: ((doc as any).topic?.color ?? '#64748b') + '18', color: (doc as any).topic?.color ?? '#64748b' }}
-                    >
-                      {(doc as any).topic?.label ?? '—'}
-                    </span>
+                  <div className="min-w-0"><TopicLabel label={(doc as any).topic?.label} color={(doc as any).topic?.color} /></div>
+                  <div className="min-w-0 truncate text-[13px] text-muted">
+                    {doc.tags.length > 0 ? <>#{doc.tags[0].tag.name}{doc.tags.length > 1 && <span className="text-muted/70"> +{doc.tags.length - 1}</span>}</> : '—'}
                   </div>
-                  <div className="px-2 flex justify-center">
-                    {doc.tags.length > 0 ? (
-                      <span className="text-[9px] font-medium px-2 py-1 rounded-md bg-zinc-100 dark:bg-white/5 text-zinc-500 truncate max-w-full text-center">
-                        {doc.tags[0].tag.name}
-                      </span>
-                    ) : '—'}
+                  <div className="text-right text-[13px] font-medium text-ink tabular-nums">
+                    {doc.viewCount.toLocaleString('vi-VN')}
                   </div>
-                  <div className="text-right text-sm font-bold text-zinc-700 dark:text-slate-300 pr-2">
-                    {doc.viewCount.toLocaleString()}
+                  <div className="truncate text-[13px] text-ink/80">
+                    {doc.author?.name ?? '—'}
                   </div>
-                  <div className="text-center text-sm text-zinc-500 truncate px-1">
-                    {doc.author?.name?.split(' ').pop() ?? '—'}
+                  <div>
+                    {(() => { const a = AUDIENCE_CHIP[(doc as any).audience] ?? AUDIENCE_CHIP.PRIVATE; return <Chip tone={a.tone} icon={a.icon}>{a.label}</Chip>; })()}
                   </div>
-                  <div className="flex justify-center">
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider ${AUDIENCE_CONFIG[(doc as any).audience]?.className ?? AUDIENCE_CONFIG.PRIVATE.className}`}>
-                      {AUDIENCE_CONFIG[(doc as any).audience]?.label ?? 'Private'}
-                    </span>
-                  </div>
-                  <div className="flex justify-center">
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider ${
-                      doc.status === 'PUBLISHED' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'
-                      : (doc.status as any) === 'PENDING' ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400'
-                      : (doc.status as any) === 'REJECTED' ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400'
-                      : doc.status === 'SCHEDULED' ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400'
-                      : 'bg-zinc-100 text-zinc-500 dark:bg-white/5 dark:text-slate-400'
-                    }`}>
-                      {doc.status === 'PUBLISHED' ? 'Đã đăng' : (doc.status as any) === 'PENDING' ? 'Chờ duyệt' : (doc.status as any) === 'REJECTED' ? 'Từ chối' : doc.status === 'SCHEDULED' ? 'Lên lịch' : 'Nháp'}
-                    </span>
+                  <div>
+                    {(() => { const st = STATUS_DOT[doc.status as string] ?? STATUS_DOT.DRAFT; return <StatusDot tone={st.tone}>{st.label}</StatusDot>; })()}
                   </div>
                 </div>
               );

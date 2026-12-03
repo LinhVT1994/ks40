@@ -8,7 +8,7 @@ export default function AdminLayout({
 }) {
   return (
     <div className="ui-admin flex bg-canvas font-sans text-ink h-screen overflow-hidden">
-      <React.Suspense fallback={<div className="w-64 shrink-0 bg-white dark:bg-slate-950 border-r border-zinc-300 dark:border-white/5" />}>
+      <React.Suspense fallback={<div className="ui-admin-sidebar hidden w-60 shrink-0 lg:block" />}>
         <AdminSidebar />
       </React.Suspense>
       <main className="flex-1 flex flex-col h-screen overflow-y-auto overflow-x-auto w-full relative">

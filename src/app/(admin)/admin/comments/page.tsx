@@ -20,7 +20,7 @@ export default async function AdminCommentsPage({
 
   return (
     <>
-      <AdminHeader breadcrumb={[{ label: 'Admin', href: '/admin/overview' }, { label: 'Bình luận' }]} />
+      <AdminHeader breadcrumb={[{ label: 'Studio', href: '/admin/overview' }, { label: 'Bình luận' }]} />
       <CommentsClient
         comments={comments}
         total={total}

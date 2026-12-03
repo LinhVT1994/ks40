@@ -20,7 +20,7 @@ export default async function AdminUsersPage({
 
   return (
     <>
-      <AdminHeader breadcrumb={[{ label: 'Admin', href: '/admin/overview' }, { label: 'Người dùng' }]} />
+      <AdminHeader breadcrumb={[{ label: 'Studio', href: '/admin/overview' }, { label: 'Người dùng' }]} />
       <UsersClient
         users={users}
         total={total}

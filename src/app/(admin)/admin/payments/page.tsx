@@ -21,7 +21,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
 
   return (
     <>
-      <AdminHeader breadcrumb={[{ label: 'Admin', href: '/admin/overview' }, { label: 'Thanh toán' }]} />
+      <AdminHeader breadcrumb={[{ label: 'Studio', href: '/admin/overview' }, { label: 'Thanh toán' }]} />
       <PaymentsClient account={account} queue={queue} q={params.q ?? ''} rows={data.rows} counts={data.counts} earnings={earnings} orders={{ queue: orderQueue, rows: queue === 'orders' ? orders.rows : [], awaitingCount: orders.awaitingCount }} />
     </>
   );

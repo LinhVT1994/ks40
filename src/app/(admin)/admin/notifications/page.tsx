@@ -29,9 +29,9 @@ export default async function AdminNotificationsPage({
   return (
     <>
       <AdminHeader
-        breadcrumb={[{ label: 'Admin', href: '/admin/overview' }, { label: 'Thông báo' }]}
+        breadcrumb={[{ label: 'Studio', href: '/admin/overview' }, { label: 'Thông báo' }]}
       />
-      <div className="flex-1 p-6 md:p-8 space-y-6">
+      <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8 space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-zinc-800 dark:text-white font-display">Quản lý thông báo</h1>
           <p className="text-sm text-zinc-500 mt-1">Gửi và quản lý thông báo đến người dùng</p>

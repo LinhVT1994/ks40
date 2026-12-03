@@ -161,7 +161,7 @@ export default function PaymentsClient({ account, queue, q, rows, counts, earnin
   const badge: Partial<Record<PaymentsTab, number>> = { awaiting: counts.awaiting, refund: counts.refund, orders: orders.awaitingCount };
 
   return (
-    <div className="flex-1 p-6 md:p-8 space-y-6 max-w-6xl">
+    <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8 space-y-6">
       <div>
         <h1 className="text-2xl font-bold font-display">Thanh toán tư vấn</h1>
         <p className="text-sm text-zinc-500 mt-1">Đối chiếu sao kê theo mã thanh toán (nội dung chuyển khoản), xác nhận để gửi yêu cầu tới tác giả, và theo dõi hoàn tiền.</p>

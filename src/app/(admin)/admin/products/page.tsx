@@ -7,7 +7,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
   const rows = await getAdminProductsAction(q);
   return (
     <>
-      <AdminHeader breadcrumb={[{ label: 'Admin', href: '/admin/overview' }, { label: 'Sản phẩm' }]} />
+      <AdminHeader breadcrumb={[{ label: 'Studio', href: '/admin/overview' }, { label: 'Sản phẩm' }]} />
       <ProductsAdmin rows={rows} q={q} />
     </>
   );

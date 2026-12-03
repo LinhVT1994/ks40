@@ -57,8 +57,8 @@ export default async function AdminDocumentsPage({
 
   return (
     <>
-      <AdminHeader breadcrumb={[{ label: 'Admin', href: '/admin/overview' }, { label: 'Nội dung' }]} />
-      <div className="flex-1 p-6 md:p-8 space-y-6">
+      <AdminHeader breadcrumb={[{ label: 'Studio', href: '/admin/overview' }, { label: 'Nội dung' }]} />
+      <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8 space-y-6">
 
         {/* Header row */}
         <div className="flex items-center justify-between">

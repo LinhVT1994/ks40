@@ -144,7 +144,7 @@ export default function UsersClient({
 
   return (
     <>
-      <div className="flex-1 p-6 md:p-8 space-y-8">
+      <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8 space-y-8">
         <div>
           <h1 className="text-2xl font-bold text-zinc-800 dark:text-white font-display">Quản lý Người dùng</h1>
           <p className="text-sm text-zinc-500 mt-1">{total} thành viên trong hệ thống</p>
