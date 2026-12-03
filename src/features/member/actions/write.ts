@@ -46,8 +46,18 @@ async function requireWriter() {
   return user;
 }
 
+/** SEO overrides are set by admins only (ArticleSeoSheet, MCP); strip them from anyone else's payload. */
+const SEO_KEYS = ['seoTitle', 'seoDescription', 'canonicalUrl', 'ogImage'] as const;
+function withoutSeoUnlessAdmin<T extends object>(user: { role: string }, data: T): T {
+  if (user.role === 'ADMIN') return data;
+  const copy = { ...data } as Record<string, unknown>;
+  for (const k of SEO_KEYS) delete copy[k];
+  return copy as T;
+}
+
 export async function createMemberArticleAction(data: MemberArticleFormData): Promise<ActionResult> {
-  return createDraft(await requireWriter(), data);
+  const user = await requireWriter();
+  return createDraft(user, withoutSeoUnlessAdmin(user, data));
 }
 
 export async function updateArticleQuickAction(
@@ -127,7 +137,8 @@ export async function updateArticleQuickAction(
 }
 
 export async function updateMemberArticleAction(id: string, data: Partial<MemberArticleFormData>): Promise<ActionResult> {
-  return updateDraft(await requireWriter(), id, data);
+  const user = await requireWriter();
+  return updateDraft(user, id, withoutSeoUnlessAdmin(user, data));
 }
 
 export async function deleteMemberArticleAction(id: string): Promise<ActionResult> {
@@ -206,4 +217,55 @@ export async function getMemberArticleByIdAction(id: string) {
 
   if (!article || article.authorId !== userId) return null;
   return article;
+}
+
+// ── Per-article SEO (ArticleSeoSheet) ────────────────────────────────
+
+export type ArticleSeoFields = { seoTitle: string; seoDescription: string; canonicalUrl: string; ogImage: string };
+
+/** Current SEO overrides of any article. Admins only: SEO is set by admins, not by authors. */
+export async function getArticleSeoAction(id: string): Promise<(ArticleSeoFields & { status: ArticleStatus; canEdit: boolean }) | null> {
+  const user = await requireWriter();
+  if (user.role !== 'ADMIN') return null;
+  const a = await db.article.findUnique({
+    where: { id },
+    select: { status: true, seoTitle: true, seoDescription: true, canonicalUrl: true, ogImage: true },
+  });
+  if (!a) return null;
+  return {
+    seoTitle: a.seoTitle ?? '', seoDescription: a.seoDescription ?? '', canonicalUrl: a.canonicalUrl ?? '', ogImage: a.ogImage ?? '',
+    status: a.status, canEdit: true,
+  };
+}
+
+/** Save the four SEO overrides; empty fields fall back to the title, summary, own URL and cover. */
+export async function saveArticleSeoAction(id: string, input: ArticleSeoFields): Promise<ActionResult> {
+  const user = await requireWriter();
+  if (user.role !== 'ADMIN') return { success: false, error: 'Chỉ quản trị viên mới đặt được SEO.' };
+  const clean = (s: string) => s.replace(/\s+/g, ' ').trim() || null;
+  const data = {
+    seoTitle: clean(input.seoTitle),
+    seoDescription: clean(input.seoDescription),
+    canonicalUrl: clean(input.canonicalUrl),
+    ogImage: clean(input.ogImage),
+  };
+  // Same limits as the database CHECK constraints (migration 20261203000000_article_seo).
+  if (data.seoTitle && data.seoTitle.length > 100) return { success: false, error: 'Tiêu đề SEO tối đa 100 ký tự.' };
+  if (data.seoDescription && data.seoDescription.length > 300) return { success: false, error: 'Mô tả SEO tối đa 300 ký tự.' };
+  for (const [field, label] of [['canonicalUrl', 'Canonical URL'], ['ogImage', 'Ảnh chia sẻ']] as const) {
+    const v = data[field];
+    if (!v) continue;
+    const isUpload = field === 'ogImage' && v.startsWith('/');
+    try {
+      if (!isUpload && new URL(v).protocol !== 'https:') throw new Error();
+    } catch {
+      return { success: false, error: `${label} phải là đường dẫn https:// đầy đủ.` };
+    }
+  }
+
+  const a = await db.article.findUnique({ where: { id }, select: { slug: true } });
+  if (!a) return { success: false, error: 'Bài viết không tồn tại.' };
+  await db.article.update({ where: { id }, data });
+  revalidatePath(`/article/${a.slug}`);
+  return { success: true, id };
 }

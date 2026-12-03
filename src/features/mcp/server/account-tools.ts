@@ -90,12 +90,15 @@ const articleSchema = {
   topic: { type: 'string', description: 'Slug chủ đề, lấy từ list_topics (nên chọn chủ đề con).' },
   summary: { type: 'string', description: 'Meta description trên Google: 110–160 ký tự, có từ khóa chính, nói rõ người đọc được gì.' },
   tags: { type: 'array', items: { type: 'string' }, maxItems: 10, description: '3–8 thẻ sát nội dung.' },
-  ...seoSchema,
 };
 
 export function accountTools(viewer: Viewer): Tool[] {
   const canWrite = viewer.isWriter && viewer.keyCanWrite;
   const canPublish = canWrite && viewer.role === 'ADMIN';
+  // SEO overrides are set by admins only: other writers neither see nor can send the fields.
+  const isAdmin = viewer.role === 'ADMIN';
+  const draftSchema = isAdmin ? { ...articleSchema, ...seoSchema } : articleSchema;
+  const seoFrom = (args: Record<string, unknown>): SeoFields => (isAdmin ? seoArgs(args) : {});
 
   const me: Tool = {
     name: 'get_my_account',
@@ -181,12 +184,12 @@ export function accountTools(viewer: Viewer): Tool[] {
     description: canPublish
       ? 'Tạo bài viết mới ở dạng bản nháp (chưa ai thấy). Cho người dùng xem lại, rồi đăng bằng publish_article khi họ đồng ý.'
       : 'Tạo bài viết mới ở dạng bản nháp (chưa ai thấy). Xem lại rồi dùng submit_article để gửi quản trị viên duyệt; bài chỉ lên trang sau khi được duyệt.',
-    inputSchema: { type: 'object', properties: articleSchema, required: ['title', 'content', 'topic'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: draftSchema, required: ['title', 'content', 'topic'], additionalProperties: false },
     async run(args) {
       const parsed = parseArticleFields(args, true);
       if (!parsed.ok) throw new ToolInputError(parsed.error);
       const f = parsed.fields as Required<Pick<typeof parsed.fields, 'title' | 'content' | 'topic'>> & typeof parsed.fields;
-      const seo = seoArgs(args);
+      const seo = seoFrom(args);
       const res = await createDraft(viewer, {
         ...seo,
         title: f.title, content: f.content, summary: f.summary, tags: f.tags,
@@ -203,12 +206,12 @@ export function accountTools(viewer: Viewer): Tool[] {
     title: 'Sửa bản nháp',
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     description: 'Sửa bài chưa được duyệt của bạn (bản nháp, chờ duyệt hoặc bị từ chối). Chỉ gửi các trường cần đổi; "tags" sẽ thay toàn bộ thẻ cũ.',
-    inputSchema: { type: 'object', properties: { id: { type: 'string' }, ...articleSchema }, required: ['id'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { id: { type: 'string' }, ...draftSchema }, required: ['id'], additionalProperties: false },
     async run(args) {
       const a = await ownArticle(viewer, reqString(args, 'id', 50));
       if (a.status === 'PUBLISHED' || a.status === 'SCHEDULED') throw new ToolInputError('Bài đã được duyệt, không sửa qua MCP được. Liên hệ quản trị viên.');
       const newSlug = args.slug !== undefined && args.slug !== a.slug ? await chosenSlug(args.slug, a.id) : undefined;
-      const seo = seoArgs(args);
+      const seo = seoFrom(args);
       const parsed = parseArticleFields({ ...args, id: undefined }, false);
       const onlyOther = !parsed.ok && parsed.error === 'Không có gì để cập nhật.' && (newSlug || Object.keys(seo).length > 0);
       if (!parsed.ok && !onlyOther) throw new ToolInputError(parsed.error);
@@ -246,9 +249,7 @@ export function accountTools(viewer: Viewer): Tool[] {
     name: 'update_article_seo',
     title: 'Sửa SEO bài viết',
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
-    description: canPublish
-      ? 'Sửa phần SEO của một bài của bạn, kể cả bài đã đăng: seo_title, seo_description (meta description), canonical_url, og_image (ảnh chia sẻ) và summary. Không đụng nội dung. Trả về bản xem trước trên Google.'
-      : 'Sửa phần SEO của một bài chưa duyệt của bạn: seo_title, seo_description (meta description), canonical_url, og_image (ảnh chia sẻ) và summary. Không đụng nội dung. Trả về bản xem trước trên Google.',
+    description: 'Chỉ quản trị viên: sửa phần SEO của một bài của bạn, kể cả bài đã đăng: seo_title, seo_description (meta description), canonical_url, og_image (ảnh chia sẻ) và summary. Không đụng nội dung. Trả về bản xem trước trên Google.',
     inputSchema: {
       type: 'object',
       properties: { id: { type: 'string' }, summary: articleSchema.summary, ...seoSchema },
@@ -257,7 +258,7 @@ export function accountTools(viewer: Viewer): Tool[] {
     },
     async run(args) {
       const a = await ownArticle(viewer, reqString(args, 'id', 50));
-      const seo = seoArgs(args);
+      const seo = seoFrom(args);
       let summary: string | undefined;
       if (args.summary !== undefined) {
         const r = parseArticleFields({ summary: args.summary }, false);
@@ -265,13 +266,13 @@ export function accountTools(viewer: Viewer): Tool[] {
         summary = r.fields.summary;
       }
       if (Object.keys(seo).length === 0 && summary === undefined) throw new ToolInputError('Không có gì để cập nhật.');
-      const res = await updateArticleSeo({ ...viewer, isAdmin: viewer.role === 'ADMIN' }, a.id, { ...seo, ...(summary !== undefined && { summary }) });
+      const res = await updateArticleSeo({ ...viewer, isAdmin }, a.id, { ...seo, ...(summary !== undefined && { summary }) });
       if (!res.success) throw new ToolInputError(res.error);
       return text(`Đã cập nhật SEO cho "${a.title}".\n\n${await seoOf(a.id)}`);
     },
   };
 
-  if (!canPublish) return [me, listMine, getMine, create, update, updateSeo, submit];
+  if (!canPublish) return [me, listMine, getMine, create, update, submit];
 
   const publish: Tool = {
     name: 'publish_article',

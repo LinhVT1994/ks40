@@ -970,3 +970,23 @@ model NotificationPrefs {
   updatedAt    DateTime        @updatedAt
   user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+/// One page view on the public site, sent by the browser (PageViewTracker). Anonymous: no IP or
+/// user agent is kept, only a random per-browser id, the path, the referring site and a device class.
+model PageView {
+  id        String   @id @default(cuid())
+  /// Pathname only, no query string (e.g. "/article/claude2").
+  path      String
+  /// Random id kept in the browser's localStorage, to count unique visitors.
+  visitorId String
+  /// Set when the visitor was signed in.
+  userId    String?
+  /// Host of the referring site (e.g. "google.com"); null for direct visits and internal navigation.
+  referrer  String?
+  /// "desktop" | "mobile" | "tablet"
+  device    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([path, createdAt])
+}

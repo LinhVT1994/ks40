@@ -13,6 +13,7 @@ import {
   Save, Eye, EyeOff, Upload, Check, Sparkles, GripVertical, Pencil, Plus, Trash2,
   Tag, Award, Loader2, Hash, Search,
   Folder, ChevronRight, X, ExternalLink,
+  ToggleRight,
 } from 'lucide-react';
 
 /* ─── Reusable Modal ────────────────────────────────────────── */
@@ -83,11 +84,12 @@ function AddTagModal({ isOpen, onClose, onConfirm, isPending }: { isOpen: boolea
 }
 
 /* ─── Types ─────────────────────────────────────────────────── */
-type TabKey = 'website' | 'account' | 'content' | 'members' | 'notifications' | 'appearance' | 'onboarding' | 'topics' | 'tags' | 'badges';
+type TabKey = 'features' | 'website' | 'account' | 'content' | 'members' | 'notifications' | 'appearance' | 'onboarding' | 'topics' | 'tags' | 'badges';
 
 const SOON_TABS = new Set<TabKey>(['website', 'account', 'content', 'members', 'notifications', 'appearance']);
 
 const tabs: { key: TabKey; icon: React.ElementType; label: string }[] = [
+  { key: 'features',      icon: ToggleRight,  label: 'Tính năng'    },
   { key: 'website',       icon: Globe,        label: 'Trang web'    },
   { key: 'account',       icon: User,         label: 'Tài khoản'    },
   { key: 'content',       icon: FileText,     label: 'Nội dung'     },
@@ -826,9 +828,42 @@ function BadgesTab() {
   );
 }
 
+/* ─── Feature switches (SiteConfig 'site_features', read by src/lib/features.ts) ─── */
+type SiteFeatures = { books: boolean };
+const DEFAULT_FEATURES: SiteFeatures = { books: false };
+
+function FeaturesTab() {
+  const [features, setFeatures] = useState<SiteFeatures | null>(null);
+  const [isPending, startTransition] = React.useTransition();
+  const [saved, setSaved] = useState(false);
+
+  React.useEffect(() => {
+    getSiteConfigAction('site_features')
+      .then(d => setFeatures({ ...DEFAULT_FEATURES, ...((d as Partial<SiteFeatures> | null) ?? {}) }))
+      .catch(() => setFeatures(DEFAULT_FEATURES));
+  }, []);
+
+  const save = () => {
+    if (!features) return;
+    startTransition(async () => { await setSiteConfigAction('site_features', features); setSaved(true); setTimeout(() => setSaved(false), 2000); });
+  };
+  if (!features) return <div className="text-center py-8 text-zinc-500">Đang tải...</div>;
+
+  return (
+    <div className="space-y-6">
+      <Section title="Khu vực trên trang" description="Bật hoặc tắt từng khu vực cho người dùng. Thay đổi có hiệu lực ngay sau khi lưu.">
+        <Field label="Sách" hint="Toàn bộ khu Sách: trang /books, trang từng cuốn sách, các chương và mục “Sách” trên menu.">
+          <Toggle checked={features.books} onChange={books => setFeatures({ ...features, books })} label={features.books ? 'Đang bật' : 'Đang tắt'} />
+        </Field>
+      </Section>
+      <div className={isPending ? 'pointer-events-none opacity-60' : undefined}><SaveButton saved={saved} onClick={save} /></div>
+    </div>
+  );
+}
+
 /* ─── Nav groups ─────────────────────────────────────────────── */
 const NAV_GROUPS: { label: string; items: TabKey[] }[] = [
-  { label: 'Chung',      items: ['website', 'appearance', 'notifications'] },
+  { label: 'Chung',      items: ['features', 'website', 'appearance', 'notifications'] },
   { label: 'Tài khoản',  items: ['account'] },
   { label: 'Nội dung',   items: ['content', 'topics', 'tags', 'badges'] },
   { label: 'Thành viên', items: ['members', 'onboarding'] },
@@ -850,6 +885,7 @@ function AdminSettingsPage() {
   const setActiveTab = (tab: TabKey) => router.replace(`/admin/settings?tab=${tab}`, { scroll: false });
 
   const content: Record<TabKey, React.ReactNode> = {
+    features: <FeaturesTab />,
     website: <WebsiteTab />,
     account: <AccountTab />,
     content: <ContentTab />,

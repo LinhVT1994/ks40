@@ -1,18 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from 'react';
 import { usePathname } from 'next/navigation';
 import type { Session } from 'next-auth';
 import {
   ArrowUpRight, BookOpen, Bookmark, Compass, FolderOpen, History,
-  Menu, Moon, PenLine, Search, Settings, ShieldCheck, ShoppingCart, Store, Sun, Users, X,
+  Library, Menu, Moon, PenLine, Search, Settings, ShieldCheck, ShoppingCart, Store, Sun, Users, X,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { useThemeSwitch } from '@/hooks/useThemeSwitch';
 import AnnouncementBanner from '@/components/AnnouncementBanner';
 import type { SiteAnnouncement } from '@/features/admin/actions/config';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import BrandLogo from '@/components/shared/BrandLogo';
 import NotificationBell from '@/features/notifications/components/NotificationBell';
 import HeaderSearch from './HeaderSearch';
@@ -27,16 +27,21 @@ type NavItem = { href: string; label: string; icon: LucideIcon };
 export default function MemberHeader({
   announcement,
   session,
+  booksEnabled = false,
 }: {
   announcement?: SiteAnnouncement | null;
   session?: Session | null;
+  /** Admin switch (Cài đặt → Tính năng) for the "Sách" menu item. */
+  booksEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const user = session?.user as (NonNullable<Session['user']> & { canWrite?: boolean; role?: string }) | undefined;
   const isLoggedIn = !!user;
   const isWriting = pathname.startsWith('/write');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme } = useTheme();
+  const { toggle: toggleThemeAt } = useThemeSwitch();
+  const toggleTheme = (e: ReactMouseEvent) => toggleThemeAt(e);
   // next-themes only knows the theme in the browser: false while server rendering, true after hydration.
   const themeReady = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -107,6 +112,7 @@ export default function MemberHeader({
     { href: isLoggedIn ? '/' : '/explore', label: 'Khám phá', icon: Compass },
     { href: '/topics', label: 'Chủ đề', icon: FolderOpen },
     { href: '/glossary', label: 'Thuật ngữ', icon: BookOpen },
+    ...(booksEnabled ? [{ href: '/books', label: 'Sách', icon: Library }] : []),
     { href: '/authors', label: 'Cộng đồng', icon: Users },
     { href: '/shop', label: 'Cửa hàng', icon: Store },
   ];
@@ -171,8 +177,10 @@ export default function MemberHeader({
           {user?.role === 'ADMIN' && renderNav({href:'/admin/overview',label:'Quản trị nội dung',icon:ShieldCheck})}
           {isLoggedIn && renderNav({href:'/settings',label:'Cài đặt',icon:Settings})}
           {themeReady && (
-            <button type="button" onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')} className="ui-sidebar-link w-full text-left">
-              {resolvedTheme === 'dark' ? <Sun size={17} strokeWidth={1.7} /> : <Moon size={17} strokeWidth={1.7} />}
+            <button type="button" onClick={toggleTheme} className="ui-sidebar-link w-full text-left">
+              {resolvedTheme === 'dark'
+                ? <Sun key="sun" size={17} strokeWidth={1.7} className="ui-theme-icon" />
+                : <Moon key="moon" size={17} strokeWidth={1.7} className="ui-theme-icon" />}
               <span className="ui-sidebar-label">{resolvedTheme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}</span>
             </button>
           )}
@@ -188,7 +196,7 @@ export default function MemberHeader({
       <header ref={topbarRef} className="ui-member-topbar" data-focus-hide>
         {announcement && <AnnouncementBanner announcement={announcement} />}
         <div className="ui-topbar-inner">
-          {/* lg:min-w-max: in the 3-column grid the logo column must not shrink under the nav. */}
+          {/* lg:min-w-max: in the topbar grid the logo column must not shrink under the nav. */}
           <div className="flex min-w-0 items-center gap-1 lg:min-w-max">
             <button type="button" className="ui-icon-button lg:hidden"
               aria-label="Mở menu điều hướng" aria-controls="member-sidebar" aria-expanded={mobileMenuOpen}
@@ -209,11 +217,8 @@ export default function MemberHeader({
               aria-expanded={mobileSearchOpen} onClick={() => setMobileSearchOpen(true)}>
               <Search size={18} />
             </button>
-            {/* On phones these two live in the side menu, so the bar keeps room for the logo. */}
-            <div className="hidden sm:contents">
-              <ThemeToggle />
-              {isLoggedIn && <CartButton />}
-            </div>
+            {/* On phones the cart lives in the side menu, so the bar keeps room for the logo. */}
+            {isLoggedIn && <div className="hidden sm:contents"><CartButton /></div>}
             {isLoggedIn && <NotificationBell />}
             {isLoggedIn && user?.canWrite && <Link href="/write" className="ui-topbar-cta hidden md:inline-flex"><PenLine size={14} /> Viết bài</Link>}
             {isLoggedIn ? <UserMenu /> : <Link href="/login" className="ui-topbar-cta">Đăng nhập</Link>}

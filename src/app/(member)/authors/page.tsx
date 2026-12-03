@@ -60,7 +60,7 @@ export default async function AuthorsPage({ searchParams }: { searchParams: Prom
           action={q ? <Link href="/authors" className="ui-link text-[15px]">Xem cả cộng đồng ›</Link> : undefined} />
       ) : (
         <>
-          <p className="mt-10 mb-4 text-sm text-muted">{q ? `${total} kết quả cho “${q}”` : `${total} thành viên`}</p>
+          <p className="mt-16 mb-6 text-sm text-muted">{q ? `${total} kết quả cho “${q}”` : `${total} thành viên`}</p>
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {authors.map(a => {
               const url = `/@${a.username ?? a.id}`;

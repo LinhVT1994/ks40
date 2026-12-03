@@ -2,17 +2,17 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { getTopicTreeAction } from '@/features/admin/actions/topic';
-import MemberContainer from '@/components/layout/MemberContainer';
 import Link from 'next/link';
 import { ChevronRight, Search, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import EmptyState from '@/components/shared/EmptyState';
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Helper component to highlight matching text
 function HighlightText({ text, query }: { text: string, query: string }) {
   if (!query.trim()) return <>{text}</>;
   
-  const parts = text.split(new RegExp(`(${query})`, 'gi'));
+  const parts = text.split(new RegExp(`(${escapeRe(query)})`, 'gi'));
   return (
     <>
       {parts.map((part, i) => 
@@ -30,7 +30,6 @@ export default function TopicsExplorerPage() {
   const [topicsTree, setTopicsTree] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Fetch data on client
@@ -75,170 +74,91 @@ export default function TopicsExplorerPage() {
   }, [filteredTree]);
 
   return (
-    <MemberContainer>
-      <div className="mt-8 sm:mt-10 mb-20 max-w-[1320px] mx-auto">
-        
-        {/* Page Header */}
-        <div className="mb-8 flex flex-col items-start border-b border-line pb-8">
-          <p className="ui-eyebrow mb-4">Khám phá theo lĩnh vực</p>
-          <motion.h1 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-3xl sm:text-5xl font-display font-medium text-ink leading-[1.15] tracking-tight"
-          >
-            Chủ đề
-          </motion.h1>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-muted mt-4 text-base max-w-2xl leading-relaxed"
-          >
-            Hệ thống hóa tri thức theo từng khối lĩnh vực để bạn dễ dàng bao quát toàn bộ nội dung.
-          </motion.p>
-        </div>
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-16 md:px-8 animate-in fade-in duration-500">
+      <header className="ui-shop-head">
+        <h1>Chủ đề<span>.</span></h1>
+        <p>Nội dung trên Lenote được xếp theo từng lĩnh vực. Chọn một chủ đề để xem các bài viết và hướng dẫn trong đó.</p>
+      </header>
 
-        {/* Client Search Bar with Expand Effect */}
-        <motion.div 
-          initial={false}
-          animate={{ 
-            maxWidth: (isFocused || searchQuery) ? '480px' : '320px',
-            opacity: 1
-          }}
-          transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="mb-16 relative group w-full"
-        >
-          <div className="absolute inset-0 bg-primary/20 blur-3xl opacity-0 group-focus-within:opacity-100 transition-opacity duration-700 -z-10" />
-          <div className="relative">
-            <Search className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors duration-300 ${isFocused || searchQuery ? 'text-primary' : 'text-zinc-500'}`} />
-            <input
-              ref={inputRef}
-              type="text"
-              placeholder={isFocused || searchQuery ? "Tìm kiếm chủ đề tri thức..." : "Tìm chủ đề..."}
-              value={searchQuery}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className={`w-full h-10 bg-zinc-100/50 dark:bg-white/5 border border-zinc-200 dark:border-white/10 text-sm pl-12 pr-10 rounded-full outline-none transition-all duration-300 dark:text-white placeholder:text-zinc-500 ${
-                isFocused || searchQuery ? 'ring-2 ring-primary/20 border-primary/30 shadow-lg shadow-primary/5 bg-white dark:bg-zinc-900/40' : 'hover:bg-zinc-200/50 dark:hover:bg-white/10'
-              }`}
-            />
-            {searchQuery && (
-              <button 
-                onClick={() => { setSearchQuery(''); inputRef.current?.focus(); }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-zinc-100 dark:hover:bg-white/10 rounded-full text-zinc-400 hover:text-zinc-600 dark:hover:text-white transition-all"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-          
-          <AnimatePresence>
-            {(isFocused || searchQuery) && (
-              <motion.div 
-                initial={{ opacity: 0, y: -5 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -5 }}
-                className="absolute top-full left-0 right-0 mt-3 flex items-center justify-between px-2"
-              >
-                <div className="min-h-[1rem]">
-                  {searchQuery && (
-                    <p className="text-[11px] font-medium text-primary">
-                      Đang lọc theo: "{searchQuery}"
-                    </p>
-                  )}
-                </div>
-                <p className="text-[11px] text-zinc-400">
-                  {isLoading 
-                    ? 'Đang tải dữ liệu...' 
-                    : searchQuery 
-                      ? `Tìm thấy ${totalCount} kết quả` 
-                      : `${totalCount} chủ đề`}
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
-
-        {/* Grid Layout */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
-              <div key={i} className="h-64 bg-zinc-100 dark:bg-white/5 rounded-3xl animate-pulse" />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-12 gap-y-20 items-start">
-            <AnimatePresence mode='popLayout'>
-              {filteredTree.map((parent) => {
-                const children = (parent.children ?? []).filter((c: any) => c.enabled);
-                const color = parent.color || '#64748b';
-                
-                return (
-                  <motion.div 
-                    layout
-                    key={parent.id} 
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ duration: 0.2 }}
-                    className="flex flex-col group relative"
-                  >
-                    {/* Background Glow */}
-                    <div 
-                        className="absolute -inset-6 bg-gradient-to-br from-white/50 to-white/30 dark:from-white/[0.03] dark:to-transparent rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 -z-10 blur-xl"
-                        style={{ background: `radial-gradient(circle at 0% 0%, ${color}10, transparent 70%)` }}
-                    />
-                    {/* Clickable Header */}
-                    <Link 
-                      href={`/topic/${parent.slug}`}
-                      className="flex items-center gap-3 mb-6 pb-4 border-b border-zinc-200 dark:border-white/5 hover:border-primary/50 transition-all group/head"
-                    >
-                      <div 
-                        className="w-1.5 h-6 rounded-full shrink-0"
-                        style={{ backgroundColor: color }}
-                      />
-                      <h2 className="text-xl font-display font-bold text-zinc-800 dark:text-white group-hover/head:text-primary transition-colors flex items-baseline">
-                        <span className="flex-1">
-                          <HighlightText text={parent.label} query={searchQuery} />
-                        </span>
-                        <ChevronRight className="w-4 h-4 text-zinc-300 opacity-0 group-hover/head:opacity-100 group-hover/head:translate-x-1 transition-all ml-2" />
-                      </h2>
-                    </Link>
-
-                    <div className="flex flex-col gap-y-4 px-1">
-                      {children.map((child: any) => (
-                        <Link
-                          key={child.id}
-                          href={`/topic/${child.slug}`}
-                          className="text-[15px] font-medium text-zinc-500 dark:text-slate-300 hover:text-zinc-800 dark:hover:text-white transition-all hover:translate-x-1 w-fit flex items-baseline group/item"
-                        >
-                          <ChevronRight className="w-3.5 h-3.5 text-zinc-200 dark:text-white/20 group-hover/item:text-primary transition-all opacity-0 group-hover/item:opacity-100 -ml-5 group-hover/item:ml-0 mr-2" />
-                          <span>
-                            <HighlightText text={child.label} query={searchQuery} />
-                            <span className="text-[11px] text-zinc-500 dark:text-slate-300 font-normal opacity-60 ml-1.5">({child._count?.articles ?? 0})</span>
-                          </span>
-                        </Link>
-                      ))}
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
-          </div>
-        )}
-
-        {filteredTree.length === 0 && !isLoading && (
-          <EmptyState bare className="py-16" art="search" title={`Không tìm thấy chủ đề nào khớp với “${searchQuery}”`}
-            action={<button type="button" onClick={() => setSearchQuery('')} className="ui-link text-[15px]">Xoá tìm kiếm</button>} />
-        )}
-
-        <div className="mt-40 pt-16 border-t border-zinc-200 dark:border-white/5 text-center">
-            <p className="text-zinc-500 dark:text-slate-300 font-medium text-sm">
-                Bạn không tìm thấy chủ đề phù hợp? <Link href="/search" className="text-primary hover:underline font-bold transition-all underline-offset-4 decoration-2">Khám phá qua Tìm kiếm</Link>
-            </p>
-        </div>
+      <div className="ui-shop-filters">
+        <form className="ui-shop-search" onSubmit={e => e.preventDefault()}>
+          <Search className="pointer-events-none h-4 w-4 shrink-0 text-muted" />
+          <input ref={inputRef} value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+            placeholder="Tìm chủ đề" aria-label="Tìm chủ đề"
+            className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-muted" />
+          {searchQuery && (
+            <button type="button" aria-label="Xoá tìm kiếm" onClick={() => { setSearchQuery(''); inputRef.current?.focus(); }}
+              className="-mr-1 rounded-full p-1 text-muted transition-colors hover:text-ink">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </form>
       </div>
-    </MemberContainer>
+
+      {isLoading ? (
+        <>
+          <p className="mt-10 mb-4 h-5" />
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
+            {[1, 2, 3, 4, 5, 6].map(i => <li key={i} className="h-44 rounded-3xl bg-ink/[0.05] animate-pulse" />)}
+          </ul>
+        </>
+      ) : filteredTree.length === 0 ? (
+        <EmptyState className="mt-10" art="search"
+          title={searchQuery ? `Không tìm thấy chủ đề nào khớp với “${searchQuery}”` : 'Chưa có chủ đề nào'}
+          action={searchQuery ? <button type="button" onClick={() => setSearchQuery('')} className="ui-link text-[15px]">Xoá tìm kiếm</button> : undefined} />
+      ) : (
+        <>
+          <p className="mt-16 mb-6 text-sm text-muted">{searchQuery ? `${totalCount} kết quả cho “${searchQuery}”` : `${totalCount} chủ đề`}</p>
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredTree.map(parent => {
+              const children = (parent.children ?? []).filter((c: any) => c.enabled);
+              const color = parent.color || '#64748b';
+              const articles = (parent._count?.articles ?? 0) + children.reduce((n: number, c: any) => n + (c._count?.articles ?? 0), 0);
+              return (
+                <li key={parent.id} className="ui-glass-card ui-author-card rounded-3xl">
+                  {/* The whole card opens the parent topic; child chips sit above the link. */}
+                  <Link href={`/topic/${parent.slug}`} className="absolute inset-0 z-[1] rounded-[inherit]" aria-label={parent.label} />
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-lg font-semibold"
+                      style={{ backgroundColor: `${color}1f`, color }}>
+                      {parent.label.slice(0, 1).toUpperCase()}
+                    </span>
+                    <h2 className="min-w-0 flex-1 truncate text-[17px] font-semibold leading-tight tracking-tight text-ink">
+                      <HighlightText text={parent.label} query={searchQuery} />
+                    </h2>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
+                  </div>
+
+                  {children.length > 0 ? (
+                    <ul className="relative z-[2] mt-4 flex flex-wrap gap-1.5">
+                      {children.map((child: any) => (
+                        <li key={child.id}>
+                          <Link href={`/topic/${child.slug}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-ink/[0.05] px-2.5 py-1 text-xs text-ink/80 transition-colors hover:bg-primary/10 hover:text-primary dark:bg-white/[0.08]">
+                            <HighlightText text={child.label} query={searchQuery} />
+                            <span className="tabular-nums text-muted">{child._count?.articles ?? 0}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-4 text-[15px] text-muted">Chưa có chủ đề con.</p>
+                  )}
+
+                  <p className="mt-auto flex flex-wrap gap-x-3 pt-4 text-[13px] text-muted">
+                    <span><strong className="font-semibold text-ink">{articles}</strong> bài viết</span>
+                    {children.length > 0 && <span><strong className="font-semibold text-ink">{children.length}</strong> chủ đề con</span>}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
+      <p className="mt-16 text-center text-sm text-muted">
+        Không thấy chủ đề phù hợp? <Link href="/search" className="ui-link">Thử tìm kiếm ›</Link>
+      </p>
+    </div>
   );
 }

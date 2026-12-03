@@ -3,8 +3,9 @@
 import { useState, useTransition, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
-import { UserPlus, UserCheck, Globe, Facebook, Instagram, Twitter, Linkedin, Github, Youtube, Music } from 'lucide-react';
+import { UserPlus, Globe, Facebook, Instagram, Twitter, Linkedin, Github, Youtube, Music } from 'lucide-react';
 import Avatar from '@/components/shared/Avatar';
+import FollowPill from './FollowPill';
 import { toggleFollowAction } from '@/features/member/actions/follow';
 
 type AuthorInfo = {
@@ -154,37 +155,9 @@ export default function AuthorCard({ author: initialAuthor }: { author: AuthorIn
         {!isSelf && (
           <div className="shrink-0 flex items-center">
             {session ? (
-              <button
-                onClick={handleFollow}
-                disabled={followPending}
-                className={`group/btn relative flex items-center justify-start gap-2 px-4 py-1.5 rounded-full text-[11px] font-bold transition-all overflow-hidden w-[130px] ${
-                  isFollowing
-                    ? 'bg-zinc-100 dark:bg-white/5 text-zinc-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 hover:text-rose-500 dark:hover:text-rose-400 border border-zinc-300 dark:border-white/10 hover:border-rose-200 dark:hover:border-rose-500/30'
-                    : 'bg-brand text-white shadow-[0_2px_10px_-4px_rgba(var(--primary-rgb),0.6)] hover:shadow-[0_4px_12px_-4px_rgba(var(--primary-rgb),0.8)] hover:-translate-y-0.5 border border-transparent'
-                } disabled:opacity-50`}
-              >
-                {!isFollowing && <div className="absolute inset-0 bg-white/20 translate-y-[-100%] group-hover/btn:translate-y-[100%] transition-transform duration-500 ease-in-out" />}
-                
-                {isFollowing
-                  ? <><UserCheck className="w-3.5 h-3.5 group-hover/btn:hidden" /><UserPlus className="w-3.5 h-3.5 hidden group-hover/btn:block" /></>
-                  : <UserPlus className="w-3.5 h-3.5 relative z-10" />
-                }
-                <span className="relative z-10">
-                  {isFollowing
-                    ? <><span className="group-hover/btn:hidden">Đang theo dõi</span><span className="hidden group-hover/btn:inline">Bỏ theo dõi</span></>
-                    : 'Theo dõi'
-                  }
-                </span>
-              </button>
+              <FollowPill following={isFollowing} pending={followPending} onClick={handleFollow} size="xs" />
             ) : (
-              <Link
-                href="/login"
-                className="group/btn relative flex items-center justify-start gap-2 px-4 py-1.5 rounded-full text-[11px] font-bold bg-brand text-white shadow-[0_2px_10px_-4px_rgba(var(--primary-rgb),0.6)] hover:shadow-[0_4px_12px_-4px_rgba(var(--primary-rgb),0.8)] hover:-translate-y-0.5 transition-all overflow-hidden w-[130px]"
-              >
-                <div className="absolute inset-0 bg-white/20 translate-y-[-100%] group-hover/btn:translate-y-[100%] transition-transform duration-500 ease-in-out" />
-                <UserPlus className="w-3.5 h-3.5 relative z-10" />
-                <span className="relative z-10">Theo dõi</span>
-              </Link>
+              <Link href="/login" className="ui-follow" data-following="false" data-size="xs"><span className="ui-follow-main"><UserPlus /> Theo dõi</span></Link>
             )}
           </div>
         )}

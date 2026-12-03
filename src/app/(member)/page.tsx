@@ -10,6 +10,7 @@ import MemberContainer from '@/components/layout/MemberContainer';
 import { db } from '@/lib/db';
 import LandingPage from '@/features/landing/components/LandingPage';
 import FeaturedArticles from '@/features/articles/components/FeaturedArticles';
+import HotTopics from '@/features/articles/components/HotTopics';
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_TAGLINE, SITE_KEYWORDS, ogCardUrl } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -93,6 +94,10 @@ export default async function MemberDashboardPage() {
       {/* Featured strip streams in on its own so it never holds up the greeting. */}
       <Suspense fallback={null}>
         <FeaturedArticles />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <HotTopics />
       </Suspense>
 
       {/* Heavy article fetches stream in via Suspense — TTFB is not blocked */}

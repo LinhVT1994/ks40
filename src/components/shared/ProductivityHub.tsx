@@ -17,6 +17,7 @@ import {
   Moon
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { useThemeSwitch } from '@/hooks/useThemeSwitch';
 import { useNotes } from '@/context/NotesContext';
 
 const HIDE_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/write', '/admin', '/onboarding'];
@@ -31,7 +32,8 @@ export default function ProductivityHub() {
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollY = useRef(0);
   const hubRef = useRef<HTMLDivElement>(null);
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
+  const { toggle: toggleTheme } = useThemeSwitch();
   const [mounted, setMounted] = useState(false);
 
   const roleX = (session?.user as { role?: string })?.role;
@@ -211,8 +213,8 @@ export default function ProductivityHub() {
               <HubLabel label="Giao diện" />
               <div className="grid grid-cols-2 gap-1.5">
                 <CompactButton
-                  onClick={() => {
-                    setTheme(theme === 'dark' ? 'light' : 'dark');
+                  onClick={(e?: { clientX: number; clientY: number }) => {
+                    toggleTheme(e);
                     setIsOpen(false);
                   }}
                   isActive={false}

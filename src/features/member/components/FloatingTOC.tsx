@@ -222,7 +222,7 @@ export default function FloatingTOC({
           pt-12 pb-6 flex flex-col
           /* Sidebar Mode (≥ xl) */
           xl:static xl:left-auto xl:top-auto xl:translate-x-0 xl:translate-y-0
-          xl:w-full xl:max-h-[calc(100vh-160px)] xl:rounded-none xl:bg-transparent xl:dark:bg-transparent
+          xl:w-full xl:max-h-[calc(100vh-9rem)] xl:rounded-none xl:bg-transparent xl:dark:bg-transparent
           xl:backdrop-blur-0 xl:shadow-none xl:border-0 xl:pt-0 xl:pb-0 xl:pointer-events-auto
           ${isOpen
             ? 'opacity-100 pointer-events-auto'

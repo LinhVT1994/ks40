@@ -49,7 +49,7 @@ export async function getBookBySlugAction(slug: string) {
   const book = await db.book.findUnique({
     where: { slug, published: true },
     include: {
-      author: { select: { id: true, name: true, image: true, bio: true } },
+      author: { select: { id: true, name: true, image: true, bio: true, username: true } },
       chapters: {
         orderBy: { order: 'asc' },
         select: { id: true, title: true, slug: true, order: true, isFree: true, readTime: true },

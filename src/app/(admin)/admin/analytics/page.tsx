@@ -6,8 +6,11 @@ import {
   getOverallGrowthAction, 
   getEngagementMetricsAction, 
   getTopicPerformanceAction, 
-  getDetailedContentStatsAction 
+  getDetailedContentStatsAction,
+  getTrafficAnalyticsAction,
+  getRevenueAnalyticsAction,
 } from '@/features/admin/actions/analytics';
+import { TrafficSection, RevenueSection } from '@/features/admin/components/Analytics/TrafficAndRevenue';
 import { SITE_NAME } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -17,11 +20,13 @@ export const metadata: Metadata = {
 
 export default async function AdminAnalyticsPage() {
   // Fetch all analytics data in parallel on the server
-  const [growth, metrics, topics, topContent] = await Promise.all([
+  const [growth, metrics, topics, topContent, traffic, revenue] = await Promise.all([
     getOverallGrowthAction(),
     getEngagementMetricsAction(),
     getTopicPerformanceAction(),
     getDetailedContentStatsAction(),
+    getTrafficAnalyticsAction(30),
+    getRevenueAnalyticsAction(6),
   ]);
 
   return (
@@ -43,6 +48,9 @@ export default async function AdminAnalyticsPage() {
               Cái nhìn sâu sắc về hiệu suất nội dung và sự phát triển của cộng đồng.
             </p>
           </div>
+
+          <TrafficSection data={traffic} />
+          <RevenueSection data={revenue} />
 
           <AnalyticsDashboard 
             growth={growth}

@@ -2,6 +2,7 @@
 
 import { db } from '@/lib/db';
 import { requireAdmin } from '@/lib/authorization';
+import { revalidatePath } from 'next/cache';
 
 export type SiteAnnouncement = {
   active: boolean;
@@ -39,10 +40,12 @@ export async function getSiteConfigAction(key: string) {
 
 export async function setSiteConfigAction(key: string, value: unknown) {
   await requireAdmin();
-  if (!['site_announcement', 'article_badges'].includes(key)) throw new Error('Invalid configuration key');
+  if (!['site_announcement', 'article_badges', 'site_features'].includes(key)) throw new Error('Invalid configuration key');
   await db.siteConfig.upsert({
     where: { key },
     update: { value: value as any },
     create: { key, value: value as any },
   });
+  // Feature switches change the menu and which pages exist: refresh every cached page.
+  if (key === 'site_features') revalidatePath('/', 'layout');
 }

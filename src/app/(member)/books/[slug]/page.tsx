@@ -1,164 +1,194 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import Image from 'next/image';
-
-// Tạm thời tắt — xóa dòng notFound() phía dưới để bật lại
-import { ChevronRight, Globe, Lock, PlayCircle, MessageSquare, Info, Star, Users, CheckCircle2, Clock } from 'lucide-react';
-import BookHero from '@/features/member/components/BookHero';
-import TestimonialsCarousel from '@/features/member/components/TestimonialsCarousel';
+import { notFound } from 'next/navigation';
+import { BookOpen, Check, ChevronRight, Clock, Layers, Lock, Star } from 'lucide-react';
 import { getBookBySlugAction } from '@/features/member/actions/book';
+import { getSiteFeatures } from '@/lib/features';
+import { SITE_URL } from '@/lib/seo';
 
-export default async function BookLandingPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  if (!(await getSiteFeatures()).books) return {};
+  const book = await getBookBySlugAction(slug);
+  if (!book) return {};
+  return {
+    title: book.title,
+    description: book.description ?? `${book.title}: sách ${book.totalChapters} chương trên Lenote.`,
+    alternates: { canonical: `/books/${slug}` },
+    openGraph: { title: book.title, url: `${SITE_URL}/books/${slug}`, ...(book.cover && { images: [book.cover] }) },
+  };
+}
+
+/** Stable 0–5 tint for books without a cover (same palette as article thumbnails). */
+function hueOf(key: string) {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return h % 6;
+}
+
+const AUDIENCE: Record<string, { label: string; locked: string } | undefined> = {
+  MEMBERS: { label: 'Dành cho thành viên', locked: 'Đăng nhập để đọc toàn bộ cuốn sách.' },
+  PREMIUM: { label: 'Premium', locked: 'Cuốn sách này dành cho thành viên Premium.' },
+};
+
+export default async function BookLandingPage({ params }: Props) {
   const { slug } = await params;
 
-  notFound(); // tạm thời tắt
-  const book = (await getBookBySlugAction(slug))!;
+  // Books are off unless an admin turns them on in Cài đặt → Tính năng.
+  if (!(await getSiteFeatures()).books) notFound();
+  const book = await getBookBySlugAction(slug);
+  if (!book) notFound();
+
+  const { chapters, author } = book;
+  const read = new Set(book.readChapterIds);
+  const totalMinutes = chapters.reduce((n, c) => n + c.readTime, 0);
+  const percent = book.totalChapters ? Math.round((book.readCount / book.totalChapters) * 100) : 0;
+  const first = chapters[0];
+  const resume = book.lastReadChapter;
+  const audience = AUDIENCE[book.audience];
+  const profileUrl = `/@${author.username ?? author.id}`;
+  const updated = new Intl.DateTimeFormat('vi-VN', { day: 'numeric', month: 'numeric', year: 'numeric' }).format(book.updatedAt);
 
   return (
-    <div className="min-h-screen">
-      <BookHero book={{ ...book, _count: { chapters: book.chapters.length } } as any} />
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-16 md:px-8 animate-in fade-in duration-500">
+      {/* Hero: cover + title, actions */}
+      <section className="grid items-center gap-10 pt-10 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] md:gap-14 md:pt-16">
+        <div className="mx-auto w-52 md:w-full">
+          <div className="ui-glass-card relative aspect-[3/4] overflow-hidden rounded-[1.75rem] !shadow-[0_30px_60px_-30px_rgb(15_23_42/0.45)]">
+            {book.cover ? (
+              <Image src={book.cover} alt={book.title} fill priority unoptimized sizes="(max-width: 768px) 208px, 320px" className="object-cover" />
+            ) : (
+              <div className="ui-thumb-fallback !items-end !p-6" data-hue={hueOf(book.slug)}>
+                <span className="flex flex-col gap-3 text-[1.375rem] leading-tight">
+                  <BookOpen className="h-7 w-7 opacity-70" />
+                  {book.title}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
 
-      <section className="px-5 md:px-12 py-16 md:py-24 max-w-[1600px] mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-start relative">
+        <div className="min-w-0 text-center md:text-left">
+          <nav aria-label="Đường dẫn" className="mb-4 flex items-center justify-center gap-1 text-sm text-muted md:justify-start">
+            <Link href="/books" className="transition-colors hover:text-ink">Sách</Link>
+            <ChevronRight className="h-3.5 w-3.5" />
+            <span className="truncate">{book.totalChapters} chương</span>
+          </nav>
 
-          {/* Main Content: Chapters */}
-          <div className="lg:col-span-8 space-y-12 md:space-y-20">
-            <div>
-               <h2 className="text-3xl md:text-4xl font-semibold text-zinc-800 dark:text-white font-display mb-6 tracking-tight">
-                 Lộ trình học tập
-               </h2>
-               <p className="text-lg md:text-xl text-zinc-500 dark:text-slate-400 max-w-2xl leading-relaxed font-medium">
-                 Chương trình được thiết kế bài bản theo trình tự từ cơ bản đến chuyên sâu, giúp bạn làm chủ Senior Frontend một cách bền vững.
-               </p>
-            </div>
+          {audience && (
+            <p className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-amber-600 dark:text-amber-400">
+              {book.audience === 'PREMIUM' ? <Star className="h-3.5 w-3.5 fill-current" /> : <Lock className="h-3.5 w-3.5" />}
+              {audience.label}
+            </p>
+          )}
 
-            <div className="space-y-0 border-t border-zinc-200 dark:border-white/5">
-               {book.chapters.map((chapter) => (
-                 <Link
-                   key={chapter.id}
-                   href={`/books/${book.slug}/${chapter.slug}`}
-                   className="flex items-center gap-5 md:gap-8 py-7 md:py-8 border-b border-zinc-200 dark:border-white/5 transition-all group px-4 -mx-4 rounded-2xl hover:bg-zinc-50 dark:hover:bg-white/[0.02]"
-                 >
-                   <div className="text-2xl font-semibold text-zinc-200 dark:text-slate-800 w-10 shrink-0 group-hover:text-primary/40 transition-colors tabular-nums">
-                      {chapter.order < 10 ? `0${chapter.order}` : chapter.order}
-                   </div>
+          <h1 className="text-[clamp(2.25rem,5vw,3.5rem)] font-semibold leading-[1.05] tracking-[-0.035em] text-ink">{book.title}</h1>
+          {book.description && <p className="mx-auto mt-5 max-w-xl text-[clamp(1.0625rem,1.6vw,1.25rem)] leading-[1.45] text-muted md:mx-0">{book.description}</p>}
 
-                   <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-1.5">
-                         <h3 className="text-lg md:text-xl font-bold text-zinc-800 dark:text-white group-hover:text-primary transition-colors truncate tracking-tight">
-                           {chapter.title}
-                         </h3>
-                         {chapter.isFree && (
-                           <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 text-[9px] font-semibold uppercase tracking-wider border border-emerald-500/10">FREE</span>
-                         )}
-                      </div>
-                      <div className="flex items-center gap-3 text-[11px] font-bold text-zinc-500 dark:text-slate-500 uppercase tracking-widest">
-                         <span className="flex items-center gap-1.5"><PlayCircle className="w-3.5 h-3.5" /> Video</span>
-                         <span className="w-1 h-1 rounded-full bg-zinc-200 dark:bg-slate-800" />
-                         <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {chapter.readTime}m</span>
-                      </div>
-                   </div>
-
-                   <div className="flex items-center gap-6 shrink-0">
-                      {!chapter.isFree && <Lock className="w-4 h-4 text-zinc-300 dark:text-slate-700" />}
-                      <div className="w-10 h-10 rounded-full bg-zinc-50 dark:bg-white/5 flex items-center justify-center text-zinc-300 group-hover:bg-brand group-hover:text-white transition-all transform group-hover:translate-x-1">
-                        <ChevronRight className="w-5 h-5" />
-                      </div>
-                   </div>
-                 </Link>
-               ))}
-            </div>
-
-            <div className="p-8 md:p-12 bg-gradient-to-br from-indigo-600 via-primary to-blue-500 rounded-3xl md:rounded-3xl flex flex-col md:flex-row items-center gap-8 md:gap-12 relative overflow-hidden group shadow-2xl shadow-primary/20 border-none">
-               <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-white/10 blur-[100px] rounded-full translate-x-1/3 -translate-y-1/3 group-hover:bg-white/20 transition-colors" />
-               <div className="absolute bottom-0 left-0 w-80 h-80 bg-black/10 blur-[80px] rounded-full -translate-x-1/2 translate-y-1/2" />
-
-               <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl md:rounded-3xl bg-white/10 backdrop-blur-xl max-md:backdrop-blur-lg border border-white/20 flex items-center justify-center text-white shrink-0 shadow-2xl relative z-10 group-hover:scale-110 group-hover:rotate-12 transition-all duration-700">
-                  <Star className="w-10 h-10 md:w-12 md:h-12 fill-current" />
-               </div>
-               <div className="flex-1 text-center md:text-left relative z-10 space-y-3 md:space-y-4">
-                  <h4 className="text-2xl md:text-3xl font-semibold text-white font-display tracking-tight leading-tight">Bạn đã sẵn sàng nâng tầm kỹ năng?</h4>
-                  <p className="text-base md:text-lg text-white/80 leading-relaxed max-w-xl font-medium">
-                     Tham gia cùng hơn 2,500 học viên khác. Mở khóa toàn bộ nội dung chuyên sâu và nhận hỗ trợ trực tiếp từ tác giả.
-                  </p>
-               </div>
-               <button className="w-full md:w-auto px-10 md:px-12 py-4 md:py-5 bg-white text-primary rounded-2xl md:rounded-3xl text-xs md:text-sm font-semibold uppercase tracking-[0.2em] shadow-2xl shadow-black/10 hover:scale-[1.05] active:scale-95 transition-all whitespace-nowrap relative z-10">
-                  Gia nhập ngay
-               </button>
-            </div>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-[15px] text-muted md:justify-start">
+            <Link href={profileUrl} className="group inline-flex items-center gap-2">
+              <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-ink/[0.06] ring-1 ring-black/[0.05]">
+                {author.image
+                  ? <Image src={author.image} alt="" fill unoptimized sizes="28px" className="object-cover" />
+                  : <span className="flex h-full w-full items-center justify-center text-xs font-semibold">{author.name.slice(0, 1).toUpperCase()}</span>}
+              </span>
+              <span className="font-medium text-ink transition-colors group-hover:text-primary">{author.name}</span>
+            </Link>
+            <span className="inline-flex items-center gap-1.5"><Layers className="h-4 w-4" />{book.totalChapters} chương</span>
+            <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4" />{totalMinutes} phút đọc</span>
+            <span>Cập nhật {updated}</span>
           </div>
 
-          {/* Sidebar */}
-          <div className="lg:col-span-4 lg:sticky lg:top-32 space-y-10">
-            {/* Author Card */}
-            <div className="p-10 bg-white dark:bg-white/[0.02] border border-zinc-300/60 dark:border-white/5 rounded-3xl shadow-sm flex flex-col items-center text-center group hover:border-primary/20 transition-all duration-700 backdrop-blur-xl max-md:backdrop-blur-lg">
-               <div className="relative mb-8">
-                 <div className="w-28 h-28 rounded-full p-1.5 bg-gradient-to-tr from-primary via-blue-500 to-indigo-600 group-hover:rotate-12 transition-transform duration-700 ring-4 ring-primary/5">
-                    <div className="relative w-full h-full rounded-full border-4 border-white dark:border-slate-950 overflow-hidden shadow-2xl">
-                       <Image src={book.author.image || '/placeholder-avatar.jpg'} alt={book.author.name} fill sizes="112px" className="object-cover group-hover:scale-110 transition-transform duration-700" />
-                    </div>
-                 </div>
-                 <div className="absolute bottom-0 right-0 w-10 h-10 bg-emerald-500 border-4 border-white dark:border-slate-950 rounded-full flex items-center justify-center text-white shadow-xl transform translate-x-1 translate-y-1">
-                    <CheckCircle2 className="w-6 h-6" />
-                 </div>
-               </div>
-
-               <h3 className="text-2xl font-semibold text-zinc-800 dark:text-white font-display mb-1.5 tracking-tight">{book.author.name}</h3>
-
-               {book.author.bio && (
-                 <p className="text-base text-zinc-500 dark:text-slate-400 leading-relaxed mb-10 px-4 font-medium italic">
-                    &ldquo;{book.author.bio}&rdquo;
-                 </p>
-               )}
-
-               <button className="w-full py-5 bg-zinc-900 dark:bg-white text-white dark:text-slate-950 rounded-[1.5rem] text-xs font-semibold uppercase tracking-[0.25em] hover:bg-brand dark:hover:bg-brand dark:hover:text-white transition-all shadow-[0_20px_40px_-10px_rgba(0,0,0,0.1)] dark:shadow-none flex items-center justify-center gap-3 active:scale-95">
-                 <MessageSquare className="w-5 h-5" /> Liên hệ tác giả
-               </button>
+          {book.readCount > 0 && (
+            <div className="mx-auto mt-7 max-w-sm md:mx-0">
+              <div className="mb-1.5 flex justify-between text-sm text-muted">
+                <span>Đã đọc {book.readCount}/{book.totalChapters} chương</span>
+                <span className="tabular-nums">{percent}%</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-ink/[0.08]" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${percent}%` }} />
+              </div>
             </div>
+          )}
 
-            {/* Quick Stats */}
-            <div className="grid grid-cols-2 gap-5">
-               <div className="p-8 bg-white dark:bg-white/[0.02] border border-zinc-300/60 dark:border-white/5 rounded-3xl text-center hover:border-primary/20 transition-all group shadow-sm active:scale-95">
-                  <div className="text-3xl font-semibold text-zinc-800 dark:text-white mb-1 group-hover:text-primary transition-colors tracking-tighter">2.4k</div>
-                  <div className="text-[10px] font-semibold text-zinc-500 uppercase tracking-[0.2em] flex items-center justify-center gap-2">
-                    <Users className="w-4 h-4" /> Students
-                  </div>
-               </div>
-               <div className="p-8 bg-white dark:bg-white/[0.02] border border-zinc-300/60 dark:border-white/5 rounded-3xl text-center hover:border-primary/20 transition-all group shadow-sm active:scale-95">
-                  <div className="text-3xl font-semibold text-zinc-800 dark:text-white mb-1 group-hover:text-primary transition-colors tracking-tighter">4.9/5</div>
-                  <div className="text-[10px] font-semibold text-zinc-500 uppercase tracking-[0.2em] flex items-center justify-center gap-2">
-                    <Star className="w-4 h-4 fill-current" /> Rating
-                  </div>
-               </div>
-            </div>
-
-            {/* Support Box */}
-            <div className="p-10 bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-white/5 rounded-3xl relative overflow-hidden group shadow-sm hover:shadow-md transition-all">
-               <div className="absolute top-0 right-0 w-48 h-48 bg-primary/10 blur-[60px] rounded-full -translate-y-1/2 translate-x-1/2 group-hover:bg-primary/20 transition-colors duration-700" />
-
-               <div className="relative z-10">
-                 <div className="w-14 h-14 bg-white dark:bg-white/5 rounded-2xl flex items-center justify-center mb-8 border border-zinc-200 dark:border-white/5 shadow-sm">
-                   <Info className="w-7 h-7 text-primary" />
-                 </div>
-                 <h4 className="text-2xl font-semibold text-zinc-800 dark:text-white mb-4 font-display tracking-tight">Tư vấn hỗ trợ</h4>
-                 <p className="text-base text-zinc-500 dark:text-slate-400 leading-relaxed mb-10 font-medium">
-                   Nếu bạn cần hỗ trợ về lộ trình học tập, đừng ngần ngại chat với đội ngũ chuyên gia của chúng tôi.
-                 </p>
-                 <button className="w-full py-5 bg-zinc-800 dark:bg-white text-white dark:text-slate-900 rounded-[1.5rem] text-xs font-semibold uppercase tracking-[0.3em] shadow-xl shadow-zinc-800/10 dark:shadow-none hover:scale-[1.02] active:scale-95 transition-all">
-                   Chat với Support
-                 </button>
-               </div>
-            </div>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+            {first ? (
+              <Link href={`/books/${book.slug}/${(resume ?? first).slug}`} className="ui-pill ui-pill-primary">
+                <BookOpen className="h-4 w-4" /> {resume ? 'Đọc tiếp' : 'Bắt đầu đọc'}
+              </Link>
+            ) : (
+              <span className="text-[15px] text-muted">Sách chưa có chương nào.</span>
+            )}
+            <a href="#muc-luc" className="ui-pill ui-pill-glass">Xem mục lục</a>
           </div>
+          {resume && <p className="mt-3 text-sm text-muted">Lần trước bạn đọc tới: {resume.title}</p>}
+          {!book.canAccess && audience && <p className="mt-3 text-sm text-muted">{audience.locked} Các chương miễn phí vẫn đọc được.</p>}
         </div>
       </section>
 
-      {/* Social Proof (Testimonials) Section */}
-      <TestimonialsCarousel />
+      {/* Table of contents + author */}
+      <div className="mt-20 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section id="muc-luc" aria-labelledby="toc-heading" className="scroll-mt-28">
+          <div className="ui-section-head">
+            <h2 id="toc-heading">Mục lục</h2>
+            <span className="text-sm text-muted">{book.totalChapters} chương · {totalMinutes} phút</span>
+          </div>
+          {chapters.length === 0 ? (
+            <p className="text-[15px] text-muted">Tác giả đang viết những chương đầu tiên.</p>
+          ) : (
+            <ol className="ui-glass-card overflow-hidden rounded-3xl !p-0 hover:!translate-y-0">
+              {chapters.map((c, i) => {
+                const done = read.has(c.id);
+                const locked = !book.canAccess && !c.isFree;
+                return (
+                  <li key={c.id} className={i > 0 ? 'border-t border-line' : undefined}>
+                    <Link href={`/books/${book.slug}/${c.slug}`}
+                      className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-ink/[0.03] md:px-6">
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${done ? 'bg-brand text-white' : 'bg-ink/[0.05] text-muted dark:bg-white/[0.08]'}`}>
+                        {done ? <Check className="h-4 w-4" /> : i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[17px] font-medium tracking-tight text-ink transition-colors group-hover:text-primary">{c.title}</span>
+                        <span className="mt-0.5 flex items-center gap-2 text-[13px] text-muted">
+                          <span>{c.readTime} phút đọc</span>
+                          {c.isFree && !book.canAccess && <span className="rounded-full bg-emerald-500/10 px-2 py-px text-xs font-medium text-emerald-600 dark:text-emerald-400">Miễn phí</span>}
+                          {done && <span>Đã đọc</span>}
+                        </span>
+                      </span>
+                      {locked
+                        ? <Lock className="h-4 w-4 shrink-0 text-muted" aria-label="Cần mở khoá" />
+                        : <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+
+        <aside className="lg:sticky lg:top-28">
+          <div className="ui-glass-card ui-author-card rounded-3xl">
+            <Link href={profileUrl} className="absolute inset-0 z-[1] rounded-[inherit]" aria-label={`Hồ sơ của ${author.name}`} />
+            <p className="mb-4 text-sm text-muted">Tác giả</p>
+            <div className="flex items-center gap-3">
+              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-ink/[0.06] ring-1 ring-black/[0.05]">
+                {author.image
+                  ? <Image src={author.image} alt="" fill unoptimized sizes="56px" className="object-cover" />
+                  : <span className="flex h-full w-full items-center justify-center text-lg font-semibold text-muted">{author.name.slice(0, 1).toUpperCase()}</span>}
+              </div>
+              <div className="min-w-0">
+                <h2 className="truncate text-[17px] font-semibold leading-tight tracking-tight text-ink">{author.name}</h2>
+                {author.username && <p className="truncate text-sm text-muted">@{author.username}</p>}
+              </div>
+            </div>
+            {author.bio && <p className="mt-4 text-[15px] leading-snug text-muted line-clamp-4">{author.bio}</p>}
+            <p className="mt-4 text-sm font-medium text-primary">Xem hồ sơ ›</p>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

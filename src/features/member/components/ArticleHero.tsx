@@ -1,9 +1,10 @@
 'use client';
 
-import { Clock, UserPlus, UserCheck, Heart, Bookmark, Share2 } from 'lucide-react';
+import { Clock, Heart, Bookmark, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import Avatar from '@/components/shared/Avatar';
+import FollowPill from './FollowPill';
 import type { ArticleFull } from '@/features/articles/actions/article';
 import { useInteractionOptional } from '@/features/articles/context/ArticleInteractionContext';
 import ShareMenu from '@/components/shared/ShareMenu';
@@ -57,29 +58,7 @@ export default function ArticleHero({ article }: { article: ArticleFull }) {
             </Link>
 
             {interaction?.author?.id && (
-              <button
-                onClick={interaction.handleFollow}
-                disabled={interaction.followPending}
-                className={`group/follow inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors border disabled:opacity-60 ${
-                  interaction.isFollowing
-                    ? 'text-zinc-500 border-zinc-300 dark:border-white/10 hover:text-red-500 hover:border-red-300'
-                    : 'text-zinc-900 dark:text-white border-zinc-900 dark:border-white hover:bg-zinc-900 hover:text-white dark:hover:bg-white dark:hover:text-zinc-900'
-                }`}
-              >
-                {interaction.isFollowing ? (
-                  <>
-                    <UserCheck className="w-3.5 h-3.5 group-hover/follow:hidden" />
-                    <UserPlus className="w-3.5 h-3.5 hidden group-hover/follow:block rotate-45" />
-                    <span className="group-hover/follow:hidden">Đang theo dõi</span>
-                    <span className="hidden group-hover/follow:inline">Hủy theo dõi</span>
-                  </>
-                ) : (
-                  <>
-                    <UserPlus className="w-3.5 h-3.5" />
-                    <span>Theo dõi</span>
-                  </>
-                )}
-              </button>
+              <FollowPill following={interaction.isFollowing} pending={interaction.followPending} onClick={interaction.handleFollow} size="xs" />
             )}
           </div>
 

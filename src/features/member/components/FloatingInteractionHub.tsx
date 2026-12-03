@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Heart, Bookmark, Share2, UserPlus, UserCheck } from 'lucide-react';
+import { Heart, Bookmark, Share2 } from 'lucide-react';
 import { useInteractionOptional } from '@/features/articles/context/ArticleInteractionContext';
 import Avatar from '@/components/shared/Avatar';
+import FollowPill from './FollowPill';
 import Link from 'next/link';
 import ShareMenu from '@/components/shared/ShareMenu';
 
@@ -99,29 +100,7 @@ export default function FloatingInteractionHub({
             </div>
           )}
 
-          <button
-            onClick={handleFollow}
-            disabled={followPending}
-            className={`group/follow flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-xl text-[13px] font-semibold transition-all duration-300 border shadow-sm ${
-              isFollowing
-                ? 'bg-zinc-100 dark:bg-white/10 text-zinc-500 border-zinc-200 dark:border-white/5 hover:bg-red-50 dark:hover:bg-red-500/10 hover:text-red-500 hover:border-red-200 dark:hover:border-red-500/20'
-                : 'bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 border-transparent hover:translate-y-[-1px] active:scale-95'
-            }`}
-          >
-            {isFollowing ? (
-              <>
-                <UserCheck className="w-3.5 h-3.5 group-hover/follow:hidden" />
-                <UserPlus className="w-3.5 h-3.5 hidden group-hover/follow:block rotate-45" />
-                <span className="group-hover/follow:hidden">Đang theo dõi</span>
-                <span className="hidden group-hover/follow:inline">Hủy theo dõi</span>
-              </>
-            ) : (
-              <>
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Theo dõi</span>
-              </>
-            )}
-          </button>
+          <FollowPill following={isFollowing} pending={followPending} onClick={handleFollow} size="xs" />
         </div>
       )}
 

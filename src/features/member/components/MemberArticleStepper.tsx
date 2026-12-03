@@ -8,7 +8,8 @@ import MemberStep2 from './MemberStep2';
 import MemberStep3 from './MemberStep3';
 import { createMemberArticleAction, updateMemberArticleAction, submitMemberArticleAction } from '@/features/member/actions/write';
 import type { TopicItem } from '@/features/admin/actions/topic';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle, Search } from 'lucide-react';
+import ArticleSeoSheet from './ArticleSeoSheet';
 import { toast } from 'sonner';
 
 interface EditData {
@@ -40,6 +41,8 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
   const { data: session } = useSession();
   const [isPending, startTransition] = useTransition();
   const [step, setStep] = useState(1);
+  const [seoOpen, setSeoOpen] = useState(false);
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === 'ADMIN';
   const [error, setError] = useState<string | null>(null);
 
   // Autosave status
@@ -247,6 +250,16 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
 
         <div className="flex items-center gap-6">
            <div className="flex items-center gap-2">
+             {/* SEO is set by admins only. It lives on the saved article, so it needs the draft to exist first (autosave creates it). */}
+             {isAdmin && <button
+               type="button"
+               onClick={() => setSeoOpen(true)}
+               disabled={!currentId}
+               title={currentId ? 'Tiêu đề, mô tả và ảnh chia sẻ cho Google và mạng xã hội' : 'Nhập tiêu đề để lưu nháp trước'}
+               className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-600 dark:text-slate-300 rounded-xl border border-zinc-300 dark:border-white/10 hover:border-primary/40 hover:text-primary transition-colors disabled:opacity-40 disabled:pointer-events-none"
+             >
+               <Search className="w-3.5 h-3.5" /> SEO
+             </button>}
              <button 
                onClick={() => router.back()}
                className="px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400 hover:text-rose-500 transition-colors mr-2"
@@ -382,6 +395,15 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
           )}
         </div>
       </div>
+
+      {isAdmin && currentId && (
+        <ArticleSeoSheet
+          open={seoOpen}
+          onClose={() => setSeoOpen(false)}
+          articleId={currentId}
+          article={{ title, slug, summary, content, tags, cover, thumbnail }}
+        />
+      )}
 
       {/* Floating Autosave Indicator - Fixed corner position */}
       <div className="fixed bottom-6 right-6 z-[100] pointer-events-none">

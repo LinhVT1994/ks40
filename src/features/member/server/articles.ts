@@ -231,18 +231,16 @@ export async function publishOwnArticle(user: Writer, id: string, audience?: Art
 }
 
 /**
- * Change only the SEO fields of one of the user's articles. Published ones too, but only for admins
- * (their posts skip review anyway); the caller passes whether the user is one.
+ * Change only the SEO fields of one of the user's articles, published ones included.
+ * Admins only: SEO is set by admins, never by authors. The caller passes whether the user is one.
  */
 export async function updateArticleSeo(
   user: Writer & { isAdmin: boolean }, id: string,
   data: Pick<DraftInput, 'seoTitle' | 'seoDescription' | 'canonicalUrl' | 'ogImage'> & { summary?: string },
 ): Promise<DraftResult> {
+  if (!user.isAdmin) return { success: false, error: 'Chỉ quản trị viên mới đặt được SEO.' };
   const article = await db.article.findUnique({ where: { id }, select: { authorId: true, status: true, slug: true } });
   if (!article || article.authorId !== user.id) return { success: false, error: 'Bài viết không tồn tại.' };
-  if ((article.status === 'PUBLISHED' || article.status === 'SCHEDULED') && !user.isAdmin) {
-    return { success: false, error: 'Bài đã được duyệt: chỉ quản trị viên sửa SEO trực tiếp được. Liên hệ admin.' };
-  }
   await db.article.update({ where: { id }, data });
   revalidatePath(`/article/${article.slug}`);
   revalidatePath(profilePath(user));
