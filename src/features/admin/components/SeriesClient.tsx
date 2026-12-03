@@ -246,7 +246,10 @@ export default function SeriesClient({ series: initial }: { series: SeriesSummar
                           <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
                             <BookOpen className="w-4 h-4" />
                           </div>
-                          <span className="font-semibold text-zinc-800 dark:text-white truncate max-w-[200px]">{s.title}</span>
+                          <div className="min-w-0">
+                            <span className="block font-semibold text-zinc-800 dark:text-white truncate max-w-[240px]">{s.title}</span>
+                            <span className="text-xs text-zinc-500">{s.author ? `của ${s.author.name ?? 'tác giả'}` : 'Series của Lenote'}</span>
+                          </div>
                         </div>
                       </td>
                       <td className="px-5 py-4 hidden md:table-cell">

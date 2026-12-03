@@ -20,6 +20,8 @@ export type SeriesSummary = {
   audience: ArticleAudience;
   thumbnail: string | null;
   _count: { articles: number };
+  /** Writer who owns it; null for site series. */
+  author?: { name: string | null } | null;
 };
 
 type ActionResult = { success: true; id: string } | { success: false; error: string };
@@ -42,6 +44,7 @@ export async function getAllSeriesAction(): Promise<SeriesSummary[]> {
       audience: true,
       thumbnail: true,
       _count: { select: { articles: true } },
+      author: { select: { name: true } },
     },
   });
 }

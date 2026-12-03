@@ -24,6 +24,7 @@ export type MemberArticleFormData = {
   topicId: string;
   tags?: string[];
   readTime?: number;
+  seriesId?: string | null;
 };
 
 async function requireWriter() {

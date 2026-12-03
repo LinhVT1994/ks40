@@ -25,6 +25,7 @@ interface EditData {
   thumbnailPosition: string;
   topicId: string;
   tags: string[];
+  seriesId?: string | null;
   status?: string;
   rejectionReason?: string | null;
 }
@@ -64,6 +65,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
   const [slug, setSlug] = useState(editArticle?.slug ?? '');
   const [topicId, setTopicId] = useState(editArticle?.topicId ?? '');
   const [tags, setTags] = useState<string[]>(editArticle?.tags ?? []);
+  const [seriesId, setSeriesId] = useState<string | null>(editArticle?.seriesId ?? null);
   const [summary, setSummary] = useState(editArticle?.summary ?? '');
   const [cover, setCover] = useState(editArticle?.cover ?? '');
   const [coverPosition, setCoverPosition] = useState(editArticle?.coverPosition ?? '50% 50%');
@@ -94,7 +96,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
         title, slug, summary, overview, objectives,
         content, cover: cover || undefined, coverPosition,
         thumbnail: thumbnail || undefined, thumbnailPosition,
-        topicId, tags, readTime
+        topicId, tags, readTime, seriesId
       };
 
       try {
@@ -134,7 +136,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
     }, 2000);
 
     return () => clearTimeout(timer);
-  }, [title, slug, topicId, content, summary, overview, objectives, tags, cover, thumbnail]);
+  }, [title, slug, topicId, content, summary, overview, objectives, tags, cover, thumbnail, seriesId]);
 
   const handlePublish = () => {
     setError(null);
@@ -154,6 +156,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
       topicId,
       tags,
       readTime,
+      seriesId,
     };
 
     startTransition(async () => {
@@ -194,7 +197,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
       title, slug, summary, overview, objectives, 
       content, cover: cover || undefined, coverPosition,
       thumbnail: thumbnail || undefined, thumbnailPosition,
-      topicId, tags, readTime,
+      topicId, tags, readTime, seriesId,
     };
 
     startTransition(async () => {
@@ -321,6 +324,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
               slug={slug} setSlug={setSlug}
               topicId={topicId} setTopicId={setTopicId}
               tags={tags} setTags={setTags}
+              seriesId={seriesId} setSeriesId={setSeriesId}
               summary={summary} setSummary={setSummary}
               cover={cover} setCover={setCover}
               coverPosition={coverPosition} setCoverPosition={setCoverPosition}

@@ -8,6 +8,7 @@ import { getTagsAction } from '@/features/admin/actions/article';
 import { uploadImage } from '@/lib/compress-image';
 import type { TopicItem } from '@/features/admin/actions/topic';
 import TopicSelector from '@/components/shared/editor/TopicSelector';
+import SeriesPicker from './SeriesPicker';
 
 interface Step1Props {
   title: string; setTitle: (v: string) => void;
@@ -19,6 +20,7 @@ interface Step1Props {
   coverPosition: string; setCoverPosition: (v: string) => void;
   thumbnail: string; setThumbnail: (v: string) => void;
   thumbnailPosition: string; setThumbnailPosition: (v: string) => void;
+  seriesId: string | null; setSeriesId: (v: string | null) => void;
   topics: TopicItem[];
   onNext: () => void;
 }
@@ -26,7 +28,7 @@ interface Step1Props {
 export default function MemberStep1({
   title, setTitle, slug, setSlug, topicId, setTopicId, tags, setTags, summary, setSummary,
   cover, setCover, coverPosition, setCoverPosition, thumbnail, setThumbnail, thumbnailPosition, setThumbnailPosition, 
-  topics, onNext
+  seriesId, setSeriesId, topics, onNext
 }: Step1Props) {
   const coverRef = useRef<HTMLInputElement>(null);
   const thumbRef = useRef<HTMLInputElement>(null);
@@ -294,6 +296,8 @@ export default function MemberStep1({
               )}
             </div>
           </div>
+
+          <SeriesPicker value={seriesId} onChange={setSeriesId} />
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">

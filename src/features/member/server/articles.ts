@@ -28,6 +28,8 @@ export type DraftInput = {
   seoDescription?: string | null;
   canonicalUrl?: string | null;
   ogImage?: string | null;
+  /** One of the writer's own series, or null to take the article out of its series. */
+  seriesId?: string | null;
 };
 export type DraftResult = { success: true; id: string } | { success: false; error: string };
 
@@ -47,12 +49,28 @@ export async function upsertTags(tagNames: string[]): Promise<string[]> {
 
 const profilePath = (u: Writer) => `/@${u.username || u.id}`;
 
+/**
+ * Where the article goes in a series: checks the writer owns it and puts a newly added article last.
+ * Returns null when nothing changes, or an error message.
+ */
+async function seriesPlacement(user: Writer, seriesId: string | null | undefined, current?: { id: string; seriesId: string | null }) {
+  if (seriesId === undefined || seriesId === (current?.seriesId ?? null)) return null;
+  if (seriesId === null) return { data: { seriesId: null, seriesOrder: null } };
+  const series = await db.series.findUnique({ where: { id: seriesId }, select: { authorId: true } });
+  if (!series || series.authorId !== user.id) return { error: 'Bạn chỉ có thể thêm bài vào series của mình.' };
+  const last = await db.article.aggregate({ where: { seriesId, ...(current && { id: { not: current.id } }) }, _max: { seriesOrder: true } });
+  return { data: { seriesId, seriesOrder: (last._max.seriesOrder ?? 0) + 1 } };
+}
+
 export async function createDraft(user: Writer, data: DraftInput): Promise<DraftResult> {
   const existing = await db.article.findUnique({ where: { slug: data.slug } });
   if (existing) return { success: false, error: 'Slug đã tồn tại.' };
 
   const topic = await db.topic.findUnique({ where: { id: data.topicId } });
   if (!topic) return { success: false, error: 'Chủ đề không hợp lệ hoặc không tồn tại.' };
+
+  const placement = await seriesPlacement(user, data.seriesId);
+  if (placement && 'error' in placement) return { success: false, error: placement.error! };
 
   const tagIds = await upsertTags(data.tags ?? []);
 
@@ -77,6 +95,7 @@ export async function createDraft(user: Writer, data: DraftInput): Promise<Draft
       canonicalUrl: data.canonicalUrl ?? null,
       ogImage: data.ogImage ?? null,
       authorId: user.id,
+      ...placement?.data,
       tags: { create: tagIds.map(tagId => ({ tagId })) },
     },
   });
@@ -90,6 +109,9 @@ export async function updateDraft(user: Writer, id: string, data: Partial<DraftI
   if (!article) return { success: false, error: 'Bài viết không tồn tại.' };
   if (article.authorId !== user.id) return { success: false, error: 'Bạn chỉ có thể sửa bài viết của mình.' };
   if (article.status === 'PUBLISHED') return { success: false, error: 'Không thể sửa bài đã được duyệt. Liên hệ admin.' };
+
+  const placement = await seriesPlacement(user, data.seriesId, article);
+  if (placement && 'error' in placement) return { success: false, error: placement.error! };
 
   if (data.tags !== undefined) {
     const tagIds = await upsertTags(data.tags);
@@ -116,6 +138,7 @@ export async function updateDraft(user: Writer, id: string, data: Partial<DraftI
       ...(data.seoDescription !== undefined && { seoDescription: data.seoDescription }),
       ...(data.canonicalUrl !== undefined && { canonicalUrl: data.canonicalUrl }),
       ...(data.ogImage !== undefined && { ogImage: data.ogImage }),
+      ...placement?.data,
     },
   });
 

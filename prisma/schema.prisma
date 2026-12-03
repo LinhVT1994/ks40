@@ -34,6 +34,7 @@ model User {
   accounts          Account[]
   activities        Activity[]
   articles          Article[]
+  series            Series[]          @relation("SeriesAuthor")
   books             Book[]
   bookReadHistories BookReadHistory[]
   bookmarks         Bookmark[]
@@ -149,11 +150,15 @@ model Series {
   description String?
   thumbnail   String?
   audience    ArticleAudience @default(PUBLIC)
+  /// Writer who owns the series; null for series the site (admins) curates.
+  authorId    String?
+  author      User?           @relation("SeriesAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
   articles    Article[]
 
   @@index([slug])
+  @@index([authorId])
 }
 
 model Topic {
