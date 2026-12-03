@@ -168,6 +168,7 @@ export async function upsertRatingAction(
           ? `"${trimmedReview.slice(0, 80)}${trimmedReview.length > 80 ? '...' : ''}"`
           : undefined,
         link: `/article/${article.slug}`,
+        email: 'reviews',
       },
     );
   }

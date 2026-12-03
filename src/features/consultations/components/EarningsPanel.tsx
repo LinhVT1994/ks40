@@ -2,11 +2,12 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Landmark, Loader2, Pencil } from 'lucide-react';
+import { CalendarClock, Check, Landmark, Loader2, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { savePayoutAccountAction, type EarningSession, type MyEarnings } from '../actions/earnings';
 import { BANKS, bankOf, formatVnd, normalizeAccountName, type PaymentAccount } from '../lib/payment';
 import type { EarningState } from '../lib/earnings';
+import { monthLabel, type PayoutPlan } from '../lib/payouts';
 import EarningsChart from './EarningsChart';
 import { Select, fieldClass } from './dialog-ui';
 import { cn } from '@/lib/utils';
@@ -31,7 +32,10 @@ const STATE: Record<EarningState, [string, string]> = {
 };
 
 function StateBadge({ s }: { s: EarningSession }) {
-  const [label, cls] = STATE[s.state];
+  // An earned item is either waiting for the next monthly payout, or already paid out.
+  const [label, cls] = s.state === 'earned'
+    ? (s.settled ? ['Đã trả', STATE.earned[1]] : ['Chờ trả', 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'])
+    : STATE[s.state];
   return <span className={cn('inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md whitespace-nowrap', cls)}>{s.state === 'refund' && s.refunded ? 'Đã hoàn tiền' : label}</span>;
 }
 
@@ -100,9 +104,37 @@ function PayoutAccountCard({ account }: { account: PaymentAccount | null }) {
   );
 }
 
+/** When the next monthly payout comes and how much; what this month has earned so far. */
+function NextPayoutCard({ plan, hasAccount }: { plan: PayoutPlan; hasAccount: boolean }) {
+  const { next, accruing, schedule } = plan;
+  return (
+    <section className="ui-panel p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-white"><CalendarClock className="w-4 h-4 text-primary" /> Kỳ trả tiếp theo</h2>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-800 dark:text-white">{next.belowMinimum && next.amount === 0 ? '—' : formatVnd(next.amount)}</p>
+          <p className="mt-0.5 text-xs text-zinc-500">
+            Thu nhập tháng {monthLabel(next.period)}, chuyển {next.overdue ? <>trong vài ngày tới (lịch là ngày {next.date})</> : <>vào ngày <span className="font-semibold text-zinc-700 dark:text-slate-200">{next.date}</span></>}
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-[11px] text-zinc-500">Đang tích luỹ tháng này</p>
+          <p className="mt-0.5 text-base font-semibold tabular-nums text-zinc-800 dark:text-white">{formatVnd(accruing)}</p>
+        </div>
+      </div>
+      <p className="mt-3 text-[11px] leading-relaxed text-zinc-500">
+        Lenote trả thu nhập mỗi tháng một lần: thu nhập của tháng nào được chuyển vào ngày {schedule.day} tháng sau.
+        {schedule.minimum > 0 && <> Dưới {formatVnd(schedule.minimum)} sẽ được cộng dồn sang kỳ sau.</>}
+        {next.belowMinimum && next.amount > 0 && <span className="text-amber-600"> Hiện chưa đủ mức tối thiểu.</span>}
+        {!hasAccount && <span className="text-amber-600"> Bạn cần thêm tài khoản nhận tiền bên dưới để nhận thu nhập.</span>}
+      </p>
+    </section>
+  );
+}
+
 /** Host earnings: balance, payouts, monthly chart and per-session breakdown. */
 export default function EarningsPanel({ data }: { data: MyEarnings }) {
-  const { summary, months, sessions, payouts, payoutAccount, feePercent } = data;
+  const { summary, months, sessions, payouts, payoutAccount, feePercent, plan } = data;
   return (
     <div className="space-y-4">
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
@@ -111,6 +143,8 @@ export default function EarningsPanel({ data }: { data: MyEarnings }) {
         <StatTile label="Tổng thu nhập" value={formatVnd(summary.earned)} hint={`${summary.sessions} buổi tư vấn và sản phẩm đã bán`} />
         <StatTile label="Sắp tới" value={formatVnd(summary.upcoming)} hint="Buổi tư vấn đã trả tiền, chưa diễn ra" />
       </div>
+
+      <NextPayoutCard plan={plan} hasAccount={!!payoutAccount} />
 
       <PayoutAccountCard account={payoutAccount} />
 

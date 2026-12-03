@@ -79,7 +79,7 @@ export async function confirmOrderPaymentAction(id: string): Promise<Result> {
   void createNotificationAction(o.buyerId, 'SYSTEM', 'Đơn hàng đã được thanh toán', { message: `${o.paymentCode} · sản phẩm đã sẵn sàng`, link: '/orders' });
   if (o.buyer.email) void sendConsultationEmail({
     to: o.buyer.email, subject: `Đơn hàng ${o.paymentCode} đã được xác nhận`, heading: 'Sản phẩm đã sẵn sàng',
-    lines: [`Chúng tôi đã nhận ${formatVnd(o.total)} cho đơn ${o.paymentCode}.`, 'Bạn có thể tải file và xem hướng dẫn cài đặt trong trang Đơn hàng.'],
+    lines: [`Chúng tôi đã nhận **${formatVnd(o.total)}** cho đơn **${o.paymentCode}**.`, 'Bạn có thể tải file và xem hướng dẫn cài đặt trong trang **Đơn hàng**.'],
     ctaUrl: `${SITE_URL}/orders`, ctaLabel: 'Xem đơn hàng',
   });
   void notifySellers(id);

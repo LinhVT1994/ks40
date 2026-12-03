@@ -5,6 +5,7 @@ import { createNotificationAction } from '@/lib/notifications';
 import { sendConsultationEmail } from '@/lib/email';
 import { SITE_URL } from '@/lib/seo';
 import { formatInZone } from '../lib/when';
+import { DEFAULT_PAYOUT_SCHEDULE, PAYOUT_CONFIG_KEY, parsePayoutSchedule, type PayoutSchedule } from '../lib/payouts';
 import { FEE_CONFIG_KEY, PAYMENT_CONFIG_KEY, PAYMENT_HOLD_MINUTES, parseFeePercent, parsePaymentAccount, type PaymentAccount } from '../lib/payment';
 
 /* Server-only helpers shared by the consultation and admin payment actions (not callable from the client). */
@@ -26,6 +27,12 @@ export async function getPaymentAccount(): Promise<PaymentAccount | null> {
   return parsed.ok ? parsed.account : null;
 }
 
+/** When monthly payouts go out and the smallest amount paid (defaults until an admin changes them). */
+export async function getPayoutSchedule(): Promise<PayoutSchedule> {
+  const row = await db.siteConfig.findUnique({ where: { key: PAYOUT_CONFIG_KEY } }).catch(() => null);
+  return parsePayoutSchedule(row?.value) ?? DEFAULT_PAYOUT_SCHEDULE;
+}
+
 /** Platform fee in percent for new paid bookings (0 until an admin sets it). */
 export async function getFeePercent(): Promise<number> {
   const row = await db.siteConfig.findUnique({ where: { key: FEE_CONFIG_KEY } }).catch(() => null);
@@ -43,7 +50,7 @@ export async function notifyHostOfRequest({ host, guestName, startAt, topic, tim
       to: host.email,
       subject: `Yêu cầu tư vấn mới từ ${guestName}`,
       heading: 'Bạn có một yêu cầu tư vấn mới',
-      lines: [`${guestName} muốn trò chuyện với bạn vào ${when}.`, ...(packageName ? [`Gói: ${packageName}`] : []), `Câu hỏi: ${topic}`],
+      lines: [`**${guestName}** muốn trò chuyện với bạn vào **${when}**.`, ...(packageName ? [`Gói: **${packageName}**`] : []), `Câu hỏi: ${topic}`],
       ctaUrl: `${SITE_URL}/consultations`,
       ctaLabel: 'Xem và phản hồi',
     });

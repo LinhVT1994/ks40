@@ -7,6 +7,7 @@ import { getFollowersAction, getFollowingAction } from '@/features/member/action
 import { getProfileArticlesAction, getPublicProfileAction } from '@/features/member/actions/profile';
 import { getArticleRatingsAction } from '@/features/articles/actions/rating';
 import { getMyProductsAction } from '@/features/shop/actions/products';
+import { getMemberReviewsSafe } from '@/features/member/server/reviews';
 import ProfileClient from '../profile/[id]/ProfileClient';
 import ProfileCover from '@/features/member/components/ProfileCover';
 import JsonLd from '@/components/shared/JsonLd';
@@ -33,7 +34,7 @@ export default async function PersonalDashboardPage() {
 
   const [
     bookmarks, history, drafts, followersData, followingData,
-    articlesData, ratingsData, shop
+    articlesData, ratingsData, shop, reviews
   ] = await Promise.all([
     getBookmarksAction(),
     getReadHistoryAction(),
@@ -43,6 +44,7 @@ export default async function PersonalDashboardPage() {
     getProfileArticlesAction(user.id),
     canWrite ? getArticleRatingsAction({ authorId: user.id, limit: 20, includeHidden: true }) : Promise.resolve(null),
     getMyProductsAction(),
+    getMemberReviewsSafe(user.id, user.id),
   ]);
 
   const profileUrl = `${SITE_URL}/me`;
@@ -105,6 +107,7 @@ export default async function PersonalDashboardPage() {
           canWrite={canWrite}
           ratingsData={ratingsData}
           shop={shop && (shop.canSell || shop.products.length > 0) ? shop : null}
+          reviews={reviews}
         />
       </div>
     </div>

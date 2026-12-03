@@ -13,6 +13,8 @@ export type EarningRow = {
   endAt: Date;
   paidAt: Date | null;
   refundedAt: Date | null;
+  /** The payout that settled it, once paid to the creator. */
+  payoutId?: string | null;
 };
 
 /**

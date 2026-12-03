@@ -170,6 +170,7 @@ export async function createCommentAction(
             ? `"${trimmed.slice(0, 80)}${trimmed.length > 80 ? '...' : ''}"`
             : `[đã gửi ${cleanImages.length} ảnh]`,
           link:    `/article/${article.slug}`,
+          email:   'replies',
         },
       );
     }
@@ -190,6 +191,7 @@ export async function createCommentAction(
             ? `"${trimmed.slice(0, 80)}${trimmed.length > 80 ? '...' : ''}"`
             : `[đã gửi ${cleanImages.length} ảnh]`,
             link:    `/article/${article.slug}`,
+            email:   'replies',
           },
         );
       }

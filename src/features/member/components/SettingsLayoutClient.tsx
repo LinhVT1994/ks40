@@ -11,6 +11,7 @@ import SettingsNotifications from './SettingsNotifications';
 import type { TopicItem } from '@/features/admin/actions/topic';
 import SettingsApiKeys from '@/features/mcp/components/SettingsApiKeys';
 import type { ApiKeyRow } from '@/features/mcp/actions/keys';
+import type { EmailPrefs } from '@/features/notifications/actions/prefs';
 
 function SettingsLayoutContent({
   user,
@@ -19,6 +20,7 @@ function SettingsLayoutContent({
   initialTopics,
   availableTopics,
   apiKeys,
+  emailPrefs,
 }: {
   user: User;
   initialOccupation: string | null;
@@ -26,6 +28,7 @@ function SettingsLayoutContent({
   initialTopics: string[];
   availableTopics: TopicItem[];
   apiKeys: { keys: ApiKeyRow[]; isWriter: boolean; endpoint: string } | null;
+  emailPrefs: EmailPrefs | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -114,10 +117,10 @@ function SettingsLayoutContent({
         {activeTab === 'notifications' && (
           <div className="ui-panel p-6 sm:p-8">
             <div className="mb-10 pb-6 border-b border-zinc-200 dark:border-white/5">
-              <h2 className="text-xl font-display font-bold text-zinc-800 dark:text-white">Tùy chọn Thông báo</h2>
-              <p className="text-sm text-zinc-500 mt-2 max-w-lg leading-relaxed">Kiểm soát hộp thư và thông báo đẩy (Push) từ hệ thống để bạn luôn tập trung vào việc học.</p>
+              <h2 className="text-xl font-display font-bold text-zinc-800 dark:text-white">Thông báo</h2>
+              <p className="text-sm text-zinc-500 mt-2 max-w-lg leading-relaxed">Chọn những gì Lenote gửi vào hộp thư của bạn.</p>
             </div>
-            <SettingsNotifications />
+            {emailPrefs && <SettingsNotifications initial={emailPrefs} />}
           </div>
         )}
 

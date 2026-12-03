@@ -60,6 +60,9 @@ model User {
   products             Product[]
   cartItems            CartItem[]
   orders               Order[]
+  notificationPrefs    NotificationPrefs?
+  reviewsWritten       MemberReview[]       @relation("ReviewAuthor")
+  reviewsReceived      MemberReview[]       @relation("ReviewSubject")
   apiKeys              ApiKey[]
   oauthCodes           OAuthCode[]
 }
@@ -85,6 +88,7 @@ model Follow {
   following   User     @relation("Following", fields: [followingId], references: [id])
 
   @@id([followerId, followingId])
+  @@index([followingId])
 }
 
 model UserOnboarding {
@@ -660,13 +664,21 @@ model Consultation {
   paidAt        DateTime?
   paymentConfirmedById String?
   refundedAt    DateTime?
+  /// Removed from that side's own list (past or cancelled only); the booking stays for the other side and admins.
+  hiddenByHost  Boolean            @default(false)
+  hiddenByGuest Boolean            @default(false)
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
+  reviews       MemberReview[]
+  /// The monthly payout that paid the host for this session; null until then.
+  payoutId      String?
+  payout        ConsultationPayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
   host          User               @relation("ConsultationHost", fields: [hostId], references: [id], onDelete: Cascade)
   guest         User               @relation("ConsultationGuest", fields: [guestId], references: [id], onDelete: Cascade)
 
   @@index([hostId, startAt])
   @@index([guestId, startAt])
+  @@index([payoutId])
 }
 
 enum ConsultationStatus {
@@ -684,12 +696,19 @@ model ConsultationPayout {
   hostId      String
   amount      Int
   note        String?
+  /// Monthly payout this belongs to, as "YYYY-MM" (the month the money was earned); null for one-off payouts.
+  period      String?
   paidAt      DateTime @default(now())
   createdById String?
   createdAt   DateTime @default(now())
   host        User     @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  /// Sessions and sales this payout settled.
+  consultations Consultation[]
+  orderItems    OrderItem[]
 
   @@index([hostId, paidAt])
+  /// At most one monthly payout per host and month.
+  @@unique([hostId, period])
 }
 
 // ── Shop ────────────────────────────────────────────────────────
@@ -840,11 +859,15 @@ model OrderItem {
   /// Standard → Full upgrade; `price` is the difference paid.
   upgrade     Boolean     @default(false)
   order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// The monthly payout that paid the seller for this sale; null until then.
+  payoutId    String?
+  payout      ConsultationPayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
   product     Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
 
   @@unique([orderId, productId])
   @@index([productId])
   @@index([sellerId])
+  @@index([payoutId])
 }
 
 /// Personal key for the MCP server (and other API clients). Only its hash is stored; the key is shown once.
@@ -901,4 +924,44 @@ model OAuthCode {
 
   @@index([clientId])
   @@index([userId])
+}
+
+/// A star rating and comment on a member. With `consultationId` it reviews one finished session and either
+/// side may write it (student about teacher, teacher about student); without it, a buyer reviews a seller.
+model MemberReview {
+  id             String        @id @default(cuid())
+  authorId       String
+  subjectId      String
+  consultationId String?
+  score          Int           @db.SmallInt
+  comment        String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  author         User          @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  subject        User          @relation("ReviewSubject", fields: [subjectId], references: [id], onDelete: Cascade)
+  consultation   Consultation? @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  /// One review per side per session. Buyer reviews are one per author and subject (partial index in the migration).
+  @@unique([authorId, consultationId])
+  @@index([subjectId, createdAt])
+}
+
+enum DigestFrequency {
+  OFF
+  DAILY
+  WEEKLY
+}
+
+/// Which notifications also arrive by email. No row = the defaults below. In-app notifications always show.
+model NotificationPrefs {
+  userId       String          @id
+  emailLikes   Boolean         @default(false)
+  emailReplies Boolean         @default(true)
+  emailReviews Boolean         @default(true)
+  /// Summary email of new articles from authors the user follows.
+  digest       DigestFrequency @default(WEEKLY)
+  /// When the last digest went out (or was skipped for having nothing new); the next covers what came after.
+  lastDigestAt DateTime?
+  updatedAt    DateTime        @updatedAt
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

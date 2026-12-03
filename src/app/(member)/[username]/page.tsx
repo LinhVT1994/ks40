@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getPublicProfileAction, getProfileArticlesAction } from '@/features/member/actions/profile';
 import { getFollowersAction } from '@/features/member/actions/profile-follow';
 import { getAuthorInfoAction } from '@/features/member/actions/follow';
+import { getMemberReviewsSafe } from '@/features/member/server/reviews';
 import { getPublicConsultationInfoAction } from '@/features/consultations/actions/consultation';
 import { getShopProductsAction } from '@/features/shop/actions/products';
 import PublicProfileClient from '../profile/[id]/PublicProfileClient';
@@ -59,13 +60,14 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   }
 
   const [
-    followersData, authorInfo, articlesData, consultation, products
+    followersData, authorInfo, articlesData, consultation, products, reviews
   ] = await Promise.all([
     getFollowersAction(user.id),
     getAuthorInfoAction(user.id),
     getProfileArticlesAction(user.id),
     getPublicConsultationInfoAction(user.id),
     getShopProductsAction({ sellerId: user.id }),
+    getMemberReviewsSafe(user.id, currentUserId),
   ]);
 
   const sameAs = [
@@ -132,6 +134,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           followerCount={authorInfo?.followerCount ?? followersArr.length}
           consultation={consultation}
           products={products}
+          reviews={reviews}
         />
       </div>
     </div>

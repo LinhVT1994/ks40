@@ -8,6 +8,7 @@ import { recordPayoutAction, type AdminEarnings, type HostEarningsRow } from '..
 import { saveFeePercentAction } from '../../actions/payment-admin';
 import { FEE_PERCENT_MAX, bankOf, formatVnd, vietQrUrl } from '../../lib/payment';
 import EarningsChart from '../EarningsChart';
+import MonthlyPayouts from './MonthlyPayouts';
 import { StatTile } from '../EarningsPanel';
 import { Dialog, FieldLabel, GhostButton, PrimaryButton, fieldClass } from '../dialog-ui';
 import { cn } from '@/lib/utils';
@@ -104,7 +105,7 @@ function PayoutDialog({ host, onClose }: { host: HostEarningsRow; onClose: () =>
 /** Platform revenue, what each host is owed, and recording payouts. */
 export default function EarningsAdmin({ data }: { data: AdminEarnings }) {
   const [paying, setPaying] = useState<HostEarningsRow | null>(null);
-  const { totals, hosts, months, payouts, feePercent } = data;
+  const { totals, hosts, months, payouts, feePercent, monthly } = data;
   return (
     <div className="space-y-6">
       <FeeCard percent={feePercent} />
@@ -116,6 +117,8 @@ export default function EarningsAdmin({ data }: { data: AdminEarnings }) {
         <StatTile label="Buổi sắp tới (đã thu)" value={formatVnd(totals.upcoming)} hint="Phần của tác giả" />
         <StatTile label="Cần hoàn tiền" value={formatVnd(totals.refundsDue)} hint={`Đã hoàn ${formatVnd(totals.refunded)}`} />
       </div>
+
+      <MonthlyPayouts data={monthly} />
 
       <EarningsChart months={months} field="fees" title="Phí nền tảng theo tháng" />
 
@@ -153,7 +156,7 @@ export default function EarningsAdmin({ data }: { data: AdminEarnings }) {
                     <td className="px-4 py-3 text-right">
                       {h.summary.balance > 0 && (
                         <button type="button" onClick={() => setPaying(h)} className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-brand text-white text-xs font-semibold whitespace-nowrap">
-                          <Send className="w-3.5 h-3.5" /> Trả tiền
+                          <Send className="w-3.5 h-3.5" /> Trả ngoài kỳ
                         </button>
                       )}
                     </td>

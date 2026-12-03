@@ -7,10 +7,12 @@ import { Prisma, type ConsultationStatus } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { createNotificationAction } from '@/lib/notifications';
 import { sendConsultationEmail } from '@/lib/email';
+import { completedEmail } from '../lib/emails';
 import { SITE_URL } from '@/lib/seo';
 import {
   dateKeyInZone, findBookableSlot, generateSlotStates, minutesInZone, isValidTimeZone, parseDateOverrides, parseWeeklySlots, type DateOverrides, type WeeklySlot,
 } from '../lib/slots';
+import { canHideConsultation } from '../lib/hide';
 import { PAYMENT_HOLD_MINUTES, generatePaymentCode, type PaymentAccount } from '../lib/payment';
 import { parsePackages, platformFee, pruneWindowPackages, resolvePackages, type ConsultationPackage } from '../lib/packages';
 import { EXPIRED_REASON, getFeePercent, getPaymentAccount, notifyHostOfRequest, releaseExpiredHolds } from '../server/core';
@@ -382,19 +384,45 @@ export async function respondConsultationAction(id: string, decision: 'accept' |
     void createNotificationAction(c.guestId, 'CONSULTATION_CONFIRMED', `${c.host.name} đã xác nhận lịch tư vấn`, { message: when, link: '/consultations' });
     if (c.guest.email) void sendConsultationEmail({
       to: c.guest.email, subject: `Lịch tư vấn với ${c.host.name} đã được xác nhận`, heading: 'Lịch tư vấn đã được xác nhận 🎉',
-      lines: [`${c.host.name} đã xác nhận buổi trò chuyện vào ${when}.`, `Link họp: ${link}`, 'File lịch (.ics) có trong trang Lịch hẹn của bạn.'],
+      lines: [`**${c.host.name}** đã xác nhận buổi trò chuyện vào **${when}**.`, `Link họp: **${link}**`, 'File lịch (.ics) có trong trang Lịch hẹn của bạn.'],
       ctaUrl: `${SITE_URL}/consultations`, ctaLabel: 'Xem lịch hẹn',
     });
   } else {
     void createNotificationAction(c.guestId, 'CONSULTATION_DECLINED', `${c.host.name} không thể nhận lịch tư vấn`, { message: declineReason ?? when, link: '/consultations' });
     if (c.guest.email) void sendConsultationEmail({
       to: c.guest.email, subject: `${c.host.name} không thể nhận lịch tư vấn`, heading: 'Lịch tư vấn chưa thể diễn ra',
-      lines: [`${c.host.name} không thể nhận buổi trò chuyện vào ${when}.`, ...(declineReason ? [`Lời nhắn: ${declineReason}`] : []), ...(c.paidAt ? ['Khoản thanh toán của bạn sẽ được hoàn lại.'] : []), 'Bạn có thể chọn một khung giờ khác.'],
+      lines: [`**${c.host.name}** không thể nhận buổi trò chuyện vào **${when}**.`, ...(declineReason ? [`Lời nhắn: ${declineReason}`] : []), ...(c.paidAt ? ['Khoản thanh toán của bạn sẽ được **hoàn lại**.'] : []), 'Bạn có thể chọn một khung giờ khác.'],
       ctaUrl: `${SITE_URL}/consultations`, ctaLabel: 'Xem lịch hẹn',
     });
   }
   revalidatePath('/consultations');
   revalidatePath('/admin/payments');
+  return { success: true };
+}
+
+/**
+ * Host ends a session that is under way (e.g. it finished early). The end time becomes now, so it counts
+ * as taken place everywhere: the list, earnings and reviews. Not before it starts, so a paid session can't
+ * be marked done (and earned) without happening.
+ */
+export async function completeConsultationAction(id: string): Promise<Result> {
+  const user = await currentUser();
+  if (!user) return { success: false, error: 'Bạn cần đăng nhập' };
+  const c = await loadForParticipant(id);
+  if (!c || c.hostId !== user.id) return { success: false, error: 'Không tìm thấy lịch hẹn' };
+  const now = new Date();
+  if (c.status !== 'CONFIRMED') return { success: false, error: 'Chỉ đánh dấu xong được buổi đã xác nhận' };
+  if (c.startAt > now) return { success: false, error: 'Buổi tư vấn chưa bắt đầu' };
+  if (c.endAt <= now) return { success: true };
+
+  const updated = await db.consultation.updateMany({ where: { id, status: 'CONFIRMED', endAt: { gt: now } }, data: { endAt: now } });
+  if (updated.count === 0) return { success: false, error: 'Lịch hẹn này đã thay đổi, hãy tải lại trang' };
+
+  void createNotificationAction(c.guestId, 'CONSULTATION_CONFIRMED', `${user.name} đã đánh dấu buổi tư vấn hoàn thành`, {
+    message: 'Hãy đánh giá buổi học để giúp người tư vấn và những người đến sau.', link: '/consultations',
+  });
+  if (c.guest.email) void sendConsultationEmail(completedEmail({ to: c.guest.email, hostName: user.name ?? 'Người tư vấn', when: formatInZone(c.startAt, bookingZones(c).guest, bookingZones(c).host) }));
+  revalidatePath('/consultations');
   return { success: true };
 }
 
@@ -417,7 +445,7 @@ export async function updateConsultationLinkAction(id: string, meetingUrl: strin
   void createNotificationAction(c.guestId, 'CONSULTATION_CONFIRMED', `${c.host.name} đã cập nhật link họp`, { message: when, link: '/consultations' });
   if (c.guest.email) void sendConsultationEmail({
     to: c.guest.email, subject: `Link họp mới cho buổi tư vấn với ${c.host.name}`, heading: 'Link họp đã được cập nhật',
-    lines: [`Buổi trò chuyện vào ${when} có link họp mới:`, link],
+    lines: [`Buổi trò chuyện vào **${when}** có link họp mới:`, `**${link}**`],
     ctaUrl: `${SITE_URL}/consultations`, ctaLabel: 'Xem lịch hẹn',
   });
   revalidatePath('/consultations');
@@ -450,7 +478,7 @@ export async function cancelConsultationAction(id: string): Promise<Result> {
   void createNotificationAction(other.id, 'CONSULTATION_CANCELLED', `${user.name} đã hủy lịch tư vấn`, { message: when, link: '/consultations' });
   if (other.email) void sendConsultationEmail({
     to: other.email, subject: `${user.name} đã hủy lịch tư vấn`, heading: 'Lịch tư vấn đã bị hủy',
-    lines: [`${user.name} đã hủy buổi trò chuyện vào ${when}.`, ...(c.paidAt && other.id === c.guestId ? ['Khoản thanh toán của bạn sẽ được hoàn lại.'] : [])],
+    lines: [`**${user.name}** đã hủy buổi trò chuyện vào **${when}**.`, ...(c.paidAt && other.id === c.guestId ? ['Khoản thanh toán của bạn sẽ được **hoàn lại**.'] : [])],
     ctaUrl: `${SITE_URL}/consultations`, ctaLabel: 'Xem lịch hẹn',
   });
   revalidatePath('/consultations');
@@ -486,7 +514,16 @@ export type ConsultationListItem = {
   holdUntil: string | null;
   paid: boolean;
   refunded: boolean;
+  /** Past or cancelled with no money still in flight: the viewer may remove it from their list. */
+  hideable: boolean;
+  /** Confirmed and ended: both sides may review the session. */
+  reviewable: boolean;
+  myReview: { score: number; comment: string } | null;
+  /** What the other side wrote about the viewer for this session. */
+  theirReview: { score: number; comment: string } | null;
 };
+
+const pickReview = (v?: { score: number; comment: string }) => (v ? { score: v.score, comment: v.comment } : null);
 
 export async function getMyConsultationsAction(): Promise<ConsultationListItem[]> {
   const user = await currentUser();
@@ -497,15 +534,17 @@ export async function getMyConsultationsAction(): Promise<ConsultationListItem[]
     // Hosts only see paid-flow bookings once the transfer has been confirmed.
     where: {
       startAt: { gte: since },
-      OR: [{ guestId: user.id }, { hostId: user.id, OR: [{ price: 0 }, { paidAt: { not: null } }] }],
+      OR: [{ guestId: user.id, hiddenByGuest: false }, { hostId: user.id, hiddenByHost: false, OR: [{ price: 0 }, { paidAt: { not: null } }] }],
     },
     orderBy: { startAt: 'asc' },
     take: 200,
     include: {
       host: { select: { id: true, name: true, username: true, image: true, consultationSettings: { select: { meetingUrl: true } } } },
       guest: { select: { id: true, name: true, username: true, image: true } },
+      reviews: { select: { authorId: true, score: true, comment: true } },
     },
   });
+  const now = new Date();
   return rows.map(r => {
     const role = r.hostId === user.id ? 'host' : 'guest';
     const other = role === 'host' ? r.guest : r.host;
@@ -530,6 +569,33 @@ export async function getMyConsultationsAction(): Promise<ConsultationListItem[]
       holdUntil: r.status === 'AWAITING_PAYMENT' && !r.paymentReportedAt ? new Date(r.createdAt.getTime() + PAYMENT_HOLD_MINUTES * 60_000).toISOString() : null,
       paid: !!r.paidAt,
       refunded: !!r.refundedAt,
+      hideable: canHideConsultation(r),
+      reviewable: r.status === 'CONFIRMED' && r.endAt <= now,
+      myReview: pickReview(r.reviews.find(v => v.authorId === user.id)),
+      theirReview: pickReview(r.reviews.find(v => v.authorId !== user.id)),
     };
   });
+}
+
+/** Removes past or cancelled bookings from the caller's own list; the other side and admins still see them. */
+export async function hideConsultationsAction(ids: string[]): Promise<Result<{ hidden: number }>> {
+  const user = await currentUser();
+  if (!user) return { success: false, error: 'Bạn cần đăng nhập' };
+  const list = [...new Set((Array.isArray(ids) ? ids : []).map(String))].slice(0, 200);
+  if (list.length === 0) return { success: false, error: 'Chưa chọn lịch hẹn nào' };
+
+  const rows = await db.consultation.findMany({
+    where: { id: { in: list }, OR: [{ hostId: user.id }, { guestId: user.id }] },
+    select: { id: true, hostId: true, status: true, endAt: true, paidAt: true, refundedAt: true, paymentReportedAt: true },
+  });
+  const ok = rows.filter(r => canHideConsultation(r));
+  if (ok.length === 0) return { success: false, error: 'Lịch hẹn này chưa thể xoá' };
+  const asHost = ok.filter(r => r.hostId === user.id).map(r => r.id);
+  const asGuest = ok.filter(r => r.hostId !== user.id).map(r => r.id);
+  await db.$transaction([
+    db.consultation.updateMany({ where: { id: { in: asHost }, hostId: user.id }, data: { hiddenByHost: true } }),
+    db.consultation.updateMany({ where: { id: { in: asGuest }, guestId: user.id }, data: { hiddenByGuest: true } }),
+  ]);
+  revalidatePath('/consultations');
+  return { success: true, hidden: ok.length };
 }

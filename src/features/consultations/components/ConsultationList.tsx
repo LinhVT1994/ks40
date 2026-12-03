@@ -3,14 +3,15 @@
 import { useEffect, useState, useSyncExternalStore, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, CalendarPlus, Check, Link2, Loader2, Pencil, QrCode, Video, Wallet, X } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Check, CheckCircle2, Link2, Loader2, Pencil, QrCode, Trash2, Video, Wallet, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Avatar from '@/components/shared/Avatar';
-import { cancelConsultationAction, getPaymentInstructionsAction, respondConsultationAction, updateConsultationLinkAction, type ConsultationListItem, type PaymentInstructions } from '../actions/consultation';
+import { cancelConsultationAction, completeConsultationAction, getPaymentInstructionsAction, hideConsultationsAction, respondConsultationAction, updateConsultationLinkAction, type ConsultationListItem, type PaymentInstructions } from '../actions/consultation';
 import { formatVnd } from '../lib/payment';
 import { DEFAULT_TIMEZONE } from '../lib/when';
 import { Dialog } from './dialog-ui';
 import PaymentPanel from './PaymentPanel';
+import SessionReview from './SessionReview';
 import { cn } from '@/lib/utils';
 
 /** `timeZone` undefined = the browser's zone (only after hydration; see `useDisplayZone`). */
@@ -105,6 +106,8 @@ function Row({ c, now, defaultMeetingUrl }: { c: ConsultationListItem; now: numb
   const [reason, setReason] = useState('');
   const [link, setLink] = useState('');
   const upcoming = new Date(c.startAt).getTime() > now;
+  // Started but not over: the meeting is on now.
+  const inProgress = c.status === 'CONFIRMED' && !upcoming && new Date(c.endAt).getTime() > now;
   const profileHref = `/@${c.other.username || c.other.id}`;
 
   const run = (fn: () => Promise<{ success: boolean; error?: string }>, ok: string) => startTransition(async () => {
@@ -124,6 +127,13 @@ function Row({ c, now, defaultMeetingUrl }: { c: ConsultationListItem; now: numb
             <Link href={profileHref} className="font-semibold text-zinc-800 dark:text-white hover:text-primary">{c.other.name}</Link>
             <span className="text-[11px] text-zinc-500">{c.role === 'host' ? 'đặt lịch với bạn' : 'là người tư vấn'}</span>
             <StatusBadge c={c} now={now} />
+            {c.hideable && (
+              <button type="button" disabled={isPending} title="Xoá khỏi danh sách của bạn" aria-label="Xoá khỏi danh sách"
+                onClick={() => run(() => hideConsultationsAction([c.id]), 'Đã xoá khỏi danh sách')}
+                className="ml-auto rounded-full p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-rose-600 dark:hover:bg-white/5">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
           </div>
           <p className="mt-1 text-sm text-zinc-600 dark:text-slate-300 flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5 text-primary shrink-0" /> {fmtWhen(c.startAt, c.endAt, zone)}{c.packageName && <span className="text-zinc-500">· {c.packageName}</span>}{c.price > 0 && <span className="text-zinc-500">· {formatVnd(c.price)}</span>}</p>
           {guestTime && <p className="mt-0.5 pl-5 text-[11px] text-zinc-500">{guestTime}</p>}
@@ -136,6 +146,25 @@ function Row({ c, now, defaultMeetingUrl }: { c: ConsultationListItem; now: numb
               : <>Chuyển khoản với nội dung <strong className="text-primary tracking-wider">{c.paymentCode}</strong> trước {c.holdUntil && new Date(c.holdUntil).toLocaleTimeString('vi-VN', { timeZone: zone, hour: '2-digit', minute: '2-digit', hour12: false })} để giữ chỗ.</>}</p>
           )}
           <RefundNote c={c} now={now} />
+          <SessionReview c={c} />
+
+          {inProgress && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> Đang diễn ra
+              </span>
+              {c.meetingUrl && (
+                <a href={c.meetingUrl} target="_blank" rel="noopener noreferrer" className="ui-button !py-2 !px-3.5 !text-xs"><Video className="w-3.5 h-3.5" /> Vào phòng họp</a>
+              )}
+              {c.role === 'host' && (
+                <button type="button" disabled={isPending}
+                  onClick={() => { if (confirm('Đánh dấu buổi tư vấn này đã xong? Người đặt sẽ được mời đánh giá buổi học.')) run(() => completeConsultationAction(c.id), 'Đã đánh dấu buổi tư vấn hoàn thành'); }}
+                  className="ui-button ui-button-secondary !py-2 !px-3.5 !text-xs">
+                  {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />} Đánh dấu đã xong
+                </button>
+              )}
+            </div>
+          )}
 
           {upcoming && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -216,8 +245,21 @@ function Row({ c, now, defaultMeetingUrl }: { c: ConsultationListItem; now: numb
   );
 }
 
-export default function ConsultationList({ items, defaultMeetingUrl = '' }: { items: ConsultationListItem[]; defaultMeetingUrl?: string }) {
+type ListProps = { items: ConsultationListItem[]; defaultMeetingUrl?: string };
+
+/**
+ * Remounts the list whenever the bookings change (e.g. after "Đánh dấu đã xong" refreshes them), so the
+ * clock used to sort them into sections is read again instead of staying at first render.
+ */
+export default function ConsultationList(props: ListProps) {
+  const stamp = props.items.map(c => `${c.id}:${c.status}:${c.endAt}`).join('|');
+  return <Sections key={stamp} {...props} />;
+}
+
+function Sections({ items, defaultMeetingUrl = '' }: ListProps) {
   const [now] = useState(() => Date.now());
+  const router = useRouter();
+  const [clearing, startClearing] = useTransition();
   const groups: Record<Bucket, ConsultationListItem[]> = { action: [], upcoming: [], past: [] };
   for (const c of items) groups[bucketOf(c, now)].push(c);
   groups.past.reverse(); // most recent first
@@ -237,7 +279,25 @@ export default function ConsultationList({ items, defaultMeetingUrl = '' }: { it
     <div className="space-y-10">
       {sections.map(([key, title]) => groups[key].length > 0 && (
         <section key={key}>
-          <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-4">{title} <span className="text-primary">({groups[key].length})</span></h2>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-500">{title} <span className="text-primary">({groups[key].length})</span></h2>
+            {key === 'past' && groups.past.filter(c => c.hideable).length > 1 && (
+              <button type="button" disabled={clearing}
+                onClick={() => {
+                  const ids = groups.past.filter(c => c.hideable).map(c => c.id);
+                  if (!confirm(`Xoá ${ids.length} lịch hẹn đã qua khỏi danh sách của bạn?`)) return;
+                  startClearing(async () => {
+                    const res = await hideConsultationsAction(ids);
+                    if (!res.success) { toast.error(res.error); return; }
+                    toast.success(`Đã xoá ${res.hidden} lịch hẹn`);
+                    router.refresh();
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-rose-600 disabled:opacity-50">
+                {clearing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Xoá tất cả
+              </button>
+            )}
+          </div>
           <ul className="space-y-3">{groups[key].map(c => <Row key={c.id} c={c} now={now} defaultMeetingUrl={defaultMeetingUrl} />)}</ul>
         </section>
       ))}

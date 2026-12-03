@@ -171,7 +171,7 @@ export async function confirmPaymentAction(id: string): Promise<Result> {
     void createNotificationAction(c.guestId, 'CONSULTATION_PAID', 'Đã nhận thanh toán', { message: `Yêu cầu đã được gửi tới ${c.host.name} · ${when}`, link: '/consultations' });
     if (c.guest.email) void sendConsultationEmail({
       to: c.guest.email, subject: `Đã nhận thanh toán ${c.paymentCode}`, heading: 'Đã nhận thanh toán',
-      lines: [`Chúng tôi đã nhận ${c.price.toLocaleString('vi-VN')}đ cho buổi tư vấn với ${c.host.name} vào ${when}.`, 'Yêu cầu đã được gửi tới tác giả. Bạn sẽ nhận thông báo khi tác giả xác nhận.'],
+      lines: [`Chúng tôi đã nhận **${c.price.toLocaleString('vi-VN')}đ** cho buổi tư vấn với **${c.host.name}** vào **${when}**.`, 'Yêu cầu đã được gửi tới tác giả. Bạn sẽ nhận thông báo khi tác giả xác nhận.'],
       ctaUrl: `${SITE_URL}/consultations`, ctaLabel: 'Xem lịch hẹn',
     });
     refresh();
@@ -204,7 +204,7 @@ export async function rejectPaymentAction(id: string, reason?: string): Promise<
   void createNotificationAction(c.guestId, 'CONSULTATION_CANCELLED', 'Chưa nhận được thanh toán', { message: note, link: '/consultations' });
   if (c.guest.email) void sendConsultationEmail({
     to: c.guest.email, subject: `Lịch tư vấn ${c.paymentCode} đã bị hủy`, heading: 'Chưa nhận được thanh toán',
-    lines: [`Chúng tôi chưa tìm thấy khoản chuyển với nội dung ${c.paymentCode}, nên chỗ giữ đã được hủy.`, `Lý do: ${note}`, 'Nếu bạn đã chuyển tiền, hãy trả lời email này kèm ảnh chụp giao dịch.'],
+    lines: [`Chúng tôi chưa tìm thấy khoản chuyển với nội dung **${c.paymentCode}**, nên chỗ giữ **đã được hủy**.`, `Lý do: ${note}`, 'Nếu bạn đã chuyển tiền, hãy trả lời email này kèm ảnh chụp giao dịch.'],
     ctaUrl: `${SITE_URL}/consultations`, ctaLabel: 'Xem lịch hẹn',
   });
   refresh();
@@ -223,7 +223,7 @@ export async function markRefundedAction(id: string): Promise<Result> {
   void createNotificationAction(c.guestId, 'SYSTEM', 'Đã hoàn tiền buổi tư vấn', { message: `${c.price.toLocaleString('vi-VN')}đ · ${c.paymentCode}`, link: '/consultations' });
   if (c.guest.email) void sendConsultationEmail({
     to: c.guest.email, subject: `Đã hoàn tiền ${c.paymentCode}`, heading: 'Đã hoàn tiền',
-    lines: [`Chúng tôi đã hoàn ${c.price.toLocaleString('vi-VN')}đ cho buổi tư vấn với ${c.host.name} (mã ${c.paymentCode}) về tài khoản bạn đã dùng để chuyển.`],
+    lines: [`Chúng tôi đã hoàn **${c.price.toLocaleString('vi-VN')}đ** cho buổi tư vấn với **${c.host.name}** (mã **${c.paymentCode}**) về tài khoản bạn đã dùng để chuyển.`],
     ctaUrl: `${SITE_URL}/consultations`, ctaLabel: 'Xem lịch hẹn',
   });
   refresh();

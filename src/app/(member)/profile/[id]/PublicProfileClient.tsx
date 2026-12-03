@@ -8,12 +8,15 @@ import { useSearchParams } from 'next/navigation';
 import {
   Heart, Eye, Clock, FileText, Store, UserPlus, UserCheck, Calendar, ChevronDown,
   Globe, Facebook, Instagram, Twitter, Linkedin, Github, Youtube, Music,
+  MessageSquareText,
 } from 'lucide-react';
 import { toggleFollowAction } from '@/features/member/actions/follow';
 import { GlanceTrigger } from '@/features/member/components/GlancePreview';
 import ProfileArticleCard from '@/features/member/components/ProfileArticleCard';
 import { cn } from '@/lib/utils';
 import BookConsultationButton from '@/features/consultations/components/BookConsultationButton';
+import MemberReviews, { Stars } from '@/features/member/components/MemberReviews';
+import type { MemberReviewSummary } from '@/features/member/server/reviews';
 import type { PublicPackage } from '@/features/consultations/actions/consultation';
 import ProductCard from '@/features/shop/components/ProductCard';
 import type { ProductCard as ShopProduct } from '@/features/shop/actions/products';
@@ -83,10 +86,13 @@ type Props = {
   consultation?: { intro: string | null; packages: PublicPackage[] } | null;
   /** The author's products on sale. */
   products?: ShopProduct[];
+  reviews: MemberReviewSummary;
 };
 
+type View = 'articles' | 'shop' | 'reviews';
+
 /* ── Main Component ────────────────────────────────────── */
-export default function PublicProfileClient({ user, articles, followers, isFollowing: initialFollowing, followerCount: initialCount, consultation, products = [] }: Props) {
+export default function PublicProfileClient({ user, articles, followers, isFollowing: initialFollowing, followerCount: initialCount, consultation, products = [], reviews }: Props) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const { data: session } = useSession();
@@ -94,10 +100,21 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
   const [followerCount, setFollowerCount] = useState(initialCount);
   const [isPending, startTransition] = useTransition();
   const searchParams = useSearchParams();
-  const view = searchParams.get('tab') === 'shop' && products.length > 0 ? 'shop' : 'articles';
-  const showView = (v: 'articles' | 'shop') => {
+  // Reviews matter for members who offer something: consultations or products (or who already have some).
+  const showReviews = reviews.count > 0 || !!consultation || products.length > 0;
+  const tabs = ([
+    ['articles', FileText, 'Bài viết', user._count.articles],
+    ...(products.length > 0 ? [['shop', Store, 'Cửa hàng', products.length]] : []),
+    ...(showReviews ? [['reviews', MessageSquareText, 'Đánh giá', reviews.count]] : []),
+  ] as [View, typeof FileText, string, number][]);
+  const [view, setView] = useState<View>(() => {
+    const t = searchParams.get('tab');
+    return tabs.some(([v]) => v === t) ? (t as View) : 'articles';
+  });
+  const showView = (v: View) => {
+    setView(v);
     const params = new URLSearchParams(searchParams.toString());
-    if (v === 'shop') params.set('tab', 'shop'); else params.delete('tab');
+    if (v !== 'articles') params.set('tab', v); else params.delete('tab');
     const qs = params.toString();
     window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname);
   };
@@ -123,6 +140,11 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
 
           <h1 className="mt-4 text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-ink">{user.name}</h1>
           {user.username && <p className="mt-0.5 text-[15px] text-muted">@{user.username}</p>}
+          {reviews.count > 0 && (
+            <button type="button" onClick={() => showView('reviews')} className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+              <Stars value={reviews.average} /> <strong className="font-semibold text-ink tabular-nums">{reviews.average.toFixed(1)}</strong> · {reviews.count} đánh giá
+            </button>
+          )}
           {user.bio && <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-ink/80">{user.bio}</p>}
 
           <dl className="ui-profile-stats mt-5">
@@ -170,9 +192,9 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
       {/* Center Column & Social Wrapper */}
       <div className="flex-1 flex flex-col lg:flex-row items-start relative order-3 lg:order-2 h-full min-h-[600px]">
         <main className="w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-150">
-          {products.length > 0 && (
+          {tabs.length > 1 && (
             <div role="tablist" aria-label="Nội dung" className="ui-segmented mb-8">
-              {([['articles', FileText, 'Bài viết', user._count.articles], ['shop', Store, 'Cửa hàng', products.length]] as const).map(([v, Icon, label, n]) => (
+              {tabs.map(([v, Icon, label, n]) => (
                 <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => showView(v)}>
                   <Icon className="h-4 w-4" /> {label} <span className="tabular-nums text-muted">{n}</span>
                 </button>
@@ -180,7 +202,9 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
             </div>
           )}
 
-          {view === 'shop' ? (
+          {view === 'reviews' ? (
+            <MemberReviews subjectId={user.id} subjectName={user.name ?? 'thành viên này'} summary={reviews} viewerId={session?.user?.id} />
+          ) : view === 'shop' ? (
             <section>
               <h2 className="sr-only">Cửa hàng ({products.length})</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">

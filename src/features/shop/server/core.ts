@@ -102,7 +102,7 @@ export async function notifyBuyersOfRelease(product: { id: string; slug: string;
         to: b.email,
         subject: `${product.title} ${version} đã phát hành`,
         heading: `${product.title} có bản ${version}`,
-        lines: ['Sản phẩm bạn đã mua vừa có bản cập nhật. Bạn tải bản mới miễn phí.', ...firstLines],
+        lines: ['Sản phẩm bạn đã mua vừa có bản cập nhật. Bạn tải bản mới **miễn phí**.', ...firstLines],
         ctaUrl: `${SITE_URL}${link}`,
         ctaLabel: 'Tải bản mới',
       });

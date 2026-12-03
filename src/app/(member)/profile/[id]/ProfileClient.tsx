@@ -8,6 +8,7 @@ import {
   Heart, Eye, Clock, Calendar, FileText, Star,
   Bookmark, History, PenLine, Trash2, Settings,
   AlertCircle, UserCheck, UserMinus, Store, Plus, Globe, Facebook, Instagram, Twitter, Linkedin, Github, Youtube, Music,
+  MessageSquareText,
 } from 'lucide-react';
 import { deleteMemberArticleAction } from '@/features/member/actions/write';
 import type { TopicItem } from '@/features/admin/actions/topic';
@@ -17,6 +18,8 @@ import { GlanceTrigger } from '@/features/member/components/GlancePreview';
 import MyProductList from '@/features/shop/components/MyProductList';
 import type { MyProduct } from '@/features/shop/actions/products';
 import EmptyState from '@/components/shared/EmptyState';
+import MemberReviews from '@/features/member/components/MemberReviews';
+import type { MemberReviewSummary } from '@/features/member/server/reviews';
 
 /* ── Shared helpers ─────────────────────────────────────────── */
 type TopicBadge = { label: string; color: string | null };
@@ -76,7 +79,7 @@ type Draft = {
   rejectionReason?: string;
 };
 
-type Tab = 'articles' | 'drafts' | 'bookmarks' | 'history' | 'followers' | 'following' | 'ratings' | 'shop';
+type Tab = 'articles' | 'drafts' | 'bookmarks' | 'history' | 'followers' | 'following' | 'ratings' | 'reviews' | 'shop';
 
 type AuthorRatingStats = {
   ratings: Array<{
@@ -610,12 +613,14 @@ const SOCIAL_LINKS = [
 ] as const;
 
 export default function ProfileClient({
-  user, articles, totalArticles, totalArticlePages, bookmarks, history, drafts, followers, totalFollowers, totalFollowerPages, following, totalFollowing, totalFollowingPages, isOwner, canWrite, ratingsData, shop = null
+  user, articles, totalArticles, totalArticlePages, bookmarks, history, drafts, followers, totalFollowers, totalFollowerPages, following, totalFollowing, totalFollowingPages, isOwner, canWrite, ratingsData, shop = null, reviews = null
 }: {
   user: { id: string; name: string | null; image: string | null; bio: string | null; createdAt: Date; avatarUrl: string; totalViews: number; totalLikes: number; username?: string | null; _count: { articles: number } };
   articles: Article[]; totalArticles: number; totalArticlePages: number; bookmarks: { articles: Bookmark[]; total: number } | null; history: HistoryItem[] | null; drafts: Draft[] | null; followers: any[]; totalFollowers: number; totalFollowerPages: number; following: any[]; totalFollowing: number; totalFollowingPages: number; isOwner: boolean; canWrite: boolean; ratingsData: AuthorRatingStats | null;
   /** The owner's own products, when they sell or have sold. */
   shop?: { canSell: boolean; products: MyProduct[] } | null;
+  /** Reviews others wrote about the owner (sessions and products). */
+  reviews?: MemberReviewSummary | null;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -624,7 +629,7 @@ export default function ProfileClient({
 
   useEffect(() => {
     const t = searchParams.get('tab') as Tab;
-    if (t && ['articles', 'drafts', 'bookmarks', 'history', 'followers', 'following', 'ratings', 'shop'].includes(t)) {
+    if (t && ['articles', 'drafts', 'bookmarks', 'history', 'followers', 'following', 'ratings', 'reviews', 'shop'].includes(t)) {
       setTab(t);
     }
   }, [searchParams]);
@@ -644,6 +649,7 @@ export default function ProfileClient({
     { key: 'followers' as Tab, icon: Heart, label: 'Người theo dõi', count: totalFollowers, show: true },
     { key: 'following' as Tab, icon: UserCheck, label: 'Đang theo dõi', count: totalFollowing, show: true },
     { key: 'ratings' as Tab, icon: Star, label: 'Đánh giá', count: ratingsData?.totalCount ?? 0, show: isOwner && canWrite },
+    { key: 'reviews' as Tab, icon: MessageSquareText, label: 'Nhận xét', count: reviews?.count ?? 0, show: isOwner && !!reviews && reviews.count > 0 },
     { key: 'shop' as Tab, icon: Store, label: 'Cửa hàng', count: shop?.products.length ?? 0, show: isOwner && !!shop },
   ] as const).filter(t => t.show);
 
@@ -675,7 +681,7 @@ export default function ProfileClient({
           {isOwner && (
             <div className="mt-6 flex w-full flex-wrap justify-center gap-2.5 lg:justify-start">
               {canWrite && <Link href="/write" className="ui-pill ui-pill-primary"><PenLine className="h-4 w-4" /> Viết bài mới</Link>}
-              <Link href="/settings" className="ui-pill ui-pill-glass"><Settings className="h-4 w-4" /> Cài đặt</Link>
+              <Link href="/settings" className="ui-pill ui-pill-glass" aria-label="Cài đặt" title="Cài đặt"><Settings className="h-4 w-4" aria-hidden="true" /></Link>
             </div>
           )}
 
@@ -726,6 +732,7 @@ export default function ProfileClient({
           {tab === 'following' && <FollowingList following={following} totalFollowing={totalFollowing} totalPages={totalFollowingPages} userId={user.id} isOwner={isOwner} />}
           {tab === 'ratings' && isOwner && canWrite && <RatingsDashboard data={ratingsData} />}
           {tab === 'shop' && isOwner && shop && <ShopPanel shop={shop} />}
+          {tab === 'reviews' && isOwner && reviews && <MemberReviews subjectId={user.id} subjectName={user.name ?? 'bạn'} summary={reviews} viewerId={user.id} />}
         </div>
       </main>
     </div>
