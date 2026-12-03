@@ -3,9 +3,9 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
-type ImageFolder = 'avatars' | 'covers';
+type ImageFolder = 'avatars' | 'covers' | 'images';
 
-const MAX_BYTES: Record<ImageFolder, number> = { avatars: 2 * 1024 * 1024, covers: 5 * 1024 * 1024 };
+const MAX_BYTES: Record<ImageFolder, number> = { avatars: 2 * 1024 * 1024, covers: 5 * 1024 * 1024, images: 6 * 1024 * 1024 };
 const GOOGLE_GITHUB_HOSTS = ['lh3.googleusercontent.com', 'lh4.googleusercontent.com', 'lh5.googleusercontent.com', 'lh6.googleusercontent.com', 'avatars.githubusercontent.com'];
 
 function allowedImageUrl(raw: string, folder: ImageFolder): URL | null {
@@ -68,9 +68,14 @@ async function loadProfileImage(raw: string | null, folder: ImageFolder, width: 
 }
 
 export function loadProfileAvatar(raw: string | null) {
-  return loadProfileImage(raw, 'avatars', 280, 280);
+  return loadProfileImage(raw, 'avatars', 660, 660);
 }
 
 export function loadProfileCover(raw: string | null) {
   return loadProfileImage(raw, 'covers', 1136, 250);
+}
+
+/** An article's thumbnail or cover (uploaded to /images), cropped for a share card. */
+export function loadArticleImage(raw: string | null, width: number, height: number) {
+  return loadProfileImage(raw, 'images', width, height);
 }

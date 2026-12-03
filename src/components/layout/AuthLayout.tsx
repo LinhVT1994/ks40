@@ -14,7 +14,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <p>Đọc những góc nhìn mới, ghi lại điều tâm đắc và xây dựng kho tri thức của riêng bạn cùng Lenote.</p>
           <blockquote>“Mỗi ngày, thêm một điều đáng nhớ.”</blockquote>
         </aside>
-        <div className="flex w-full justify-center">{children}</div>
+        <div className="flex w-full justify-center">
+          {children}
+        </div>
       </main>
       
       <AuthFooter />

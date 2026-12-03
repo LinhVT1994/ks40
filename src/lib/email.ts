@@ -1,4 +1,6 @@
 import { Resend } from 'resend';
+import { SITE_URL } from '@/lib/seo';
+import { BRAND_LOGO_VERSION } from '@/lib/brand';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -23,7 +25,7 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
                   <!-- Header -->
                   <tr>
                     <td style="padding:32px 32px 16px;">
-                      <div style="font-size:24px;font-weight:800;color:#2563eb;letter-spacing:-0.5px;">Lenote</div>
+                      <div style="font-size:24px;font-weight:800;color:#000000;letter-spacing:-0.5px;"><img src="${SITE_URL}/icon-192.png?v=${BRAND_LOGO_VERSION}" width="40" height="40" alt="" style="vertical-align:middle;margin-right:8px;border:0;">Lenote<span style="color:#0071e3;">.dev</span></div>
                     </td>
                   </tr>
                   
@@ -89,7 +91,7 @@ export async function sendConsultationEmail(opts: { to: string; subject: string;
         <body style="margin:0;padding:0;background:#faf9f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
           <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px;">
             <table width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:20px;border:1px solid #e8cfc1;">
-              <tr><td style="padding:28px 28px 8px;font-size:22px;font-weight:700;color:#ae563b;">lenote.dev</td></tr>
+              <tr><td style="padding:28px 28px 8px;font-size:22px;font-weight:700;color:#000000;"><img src="${SITE_URL}/icon-192.png?v=${BRAND_LOGO_VERSION}" width="40" height="40" alt="" style="vertical-align:middle;margin-right:8px;border:0;">Lenote<span style="color:#0071e3;">.dev</span></td></tr>
               <tr><td style="padding:0 28px 28px;">
                 <h1 style="margin:0 0 16px;font-size:20px;color:#26251f;">${escapeHtml(opts.heading)}</h1>
                 ${body}

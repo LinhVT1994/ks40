@@ -6,6 +6,7 @@ import GlossaryTermCard from './GlossaryTermCard';
 import MemberContainer from '@/components/layout/MemberContainer';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDebounce } from '@/hooks/useDebounce';
+import EmptyState from '@/components/shared/EmptyState';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
@@ -67,14 +68,9 @@ export default function GlossaryClientView({ initialTerms }: GlossaryClientViewP
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="py-20 text-center space-y-4"
+                className="py-16"
               >
-                <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-zinc-50 dark:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-300 dark:text-slate-700">
-                  <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
-                </div>
-                <p className="text-zinc-500 dark:text-slate-400 font-medium italic">Không tìm thấy thuật ngữ nào khớp với yêu cầu của bạn.</p>
+                <EmptyState bare className="py-0" art="search" title="Không tìm thấy thuật ngữ nào" description="Thử từ khoá khác hoặc bỏ bớt bộ lọc." />
               </motion.div>
             ) : (
               <motion.div 

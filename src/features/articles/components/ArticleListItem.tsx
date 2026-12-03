@@ -28,6 +28,13 @@ function formatViews(n: number) {
   return String(n);
 }
 
+/** Stable 0–5 tint per topic for covers without an image. */
+function hueOf(key: string) {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return h % 6;
+}
+
 function formatDate(date: Date | null) {
   if (!date) return '';
   const d = new Date(date);
@@ -60,13 +67,13 @@ export default function ArticleListItem({
   return (
     <article className="group relative ui-article-row">
       <GlanceTrigger article={article}>
-        <div className="relative flex items-start gap-5 py-6 sm:gap-8 cursor-pointer">
+        <div className="relative flex items-center gap-4 p-4 sm:gap-7 sm:p-6 cursor-pointer">
           {/* The whole row opens the article; links inside sit above this. */}
           <Link href={`/article/${article.slug}`} className="absolute inset-0 z-0" aria-label={article.title} />
 
           <div className="relative z-10 min-w-0 flex-1 pointer-events-none">
             <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Link href={`/topic/${article.topic.slug}`} className="ui-kicker relative z-30 pointer-events-auto hover:underline underline-offset-4">
+              <Link href={`/topic/${article.topic.slug}`} className="ui-kicker relative z-30 pointer-events-auto hover:text-primary">
                 {article.topic.label}
               </Link>
               {article.audience === 'PREMIUM' && (
@@ -80,19 +87,19 @@ export default function ArticleListItem({
               ))}
             </div>
 
-            <h3 className="font-display text-xl font-semibold leading-[1.15] tracking-[-0.015em] text-zinc-900 transition-colors group-hover:text-primary dark:text-white sm:text-[1.625rem] line-clamp-3">
+            <h3 className="font-display text-lg font-semibold leading-[1.2] tracking-[-0.02em] text-zinc-900 dark:text-white sm:text-[1.375rem] line-clamp-3">
               {renderText(article.title)}
             </h3>
 
             {article.summary && (
-              <p className="ui-dek mt-2 line-clamp-2 text-[15px] sm:text-base">{renderText(article.summary)}</p>
+              <p className="ui-dek mt-1.5 line-clamp-2 text-sm sm:text-[15px]">{renderText(article.summary)}</p>
             )}
 
             <div className="mt-3.5 flex items-center justify-between gap-3">
-              <div className="ui-byline">
+              <div className="ui-byline min-w-0 flex-nowrap whitespace-nowrap text-xs sm:flex-wrap sm:text-[13px]">
                 <Link href={authorHref} className="relative z-30 pointer-events-auto hover:text-primary"><strong>{article.author.name}</strong></Link>
                 {article.publishedAt && <span className="hidden sm:inline">{formatDate(article.publishedAt)}</span>}
-                <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{article.readTime} phút đọc</span>
+                <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />{article.readTime}<span className="hidden sm:inline">&nbsp;phút đọc</span><span className="sm:hidden">&nbsp;ph</span></span>
                 <span className="hidden sm:inline-flex items-center gap-1"><Heart className="w-3 h-3" />{article._count.likes}</span>
                 <span className="hidden sm:inline-flex items-center gap-1"><MessageCircle className="w-3 h-3" />{article._count.comments}</span>
                 <span className="hidden 2xl:inline-flex items-center gap-1"><Eye className="w-3 h-3" />{formatViews(article.viewCount)}</span>
@@ -102,7 +109,7 @@ export default function ArticleListItem({
             </div>
           </div>
 
-          <div className="relative z-10 aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-sm bg-zinc-100 pointer-events-none sm:w-40 2xl:w-48 dark:bg-white/5">
+          <div className="relative z-10 aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl bg-zinc-100 pointer-events-none sm:w-44 2xl:w-52 dark:bg-white/5">
             {article.thumbnail ? (
               <Image
                 src={article.thumbnail}
@@ -113,8 +120,8 @@ export default function ArticleListItem({
                 style={{ objectPosition: article.thumbnailPosition ?? '50% 50%' }}
               />
             ) : (
-              <div className="absolute inset-0 flex items-center justify-center font-display text-4xl italic text-zinc-300 dark:text-white/15">
-                {article.title[0]}
+              <div className="ui-thumb-fallback text-sm sm:text-base" data-hue={hueOf(article.topic.slug)}>
+                <span className="line-clamp-2">{article.topic.label}</span>
               </div>
             )}
           </div>

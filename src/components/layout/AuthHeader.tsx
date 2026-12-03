@@ -1,21 +1,21 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import BrandLogo from '@/components/shared/BrandLogo';
 
 export default function AuthHeader() {
   return (
-    <header className="flex w-full py-6 px-5 sm:px-10 relative z-10 items-center justify-between">
-      <Link 
-        href="/" 
-        className="group flex items-center gap-2 text-zinc-500 hover:text-primary transition-all duration-300 text-sm font-medium"
-      >
-        <div className="w-8 h-8 rounded-full border border-zinc-300 dark:border-white/10 flex items-center justify-center group-hover:border-primary/30 group-hover:bg-primary/5 transition-all">
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-        </div>
-        <span>
-          Quay lại Trang chủ
-        </span>
+    // Above <main>: the back link sits lower than the header box, over main's top padding.
+    <header className="relative z-20 flex w-full items-center py-6 px-5 sm:px-10">
+      <Link href="/" className="flex items-center gap-2" aria-label="Lenote — Trang chủ">
+        <BrandLogo size={32} /><span className="ui-wordmark hidden sm:inline">Lenote<span>.dev</span></span>
       </Link>
-      <Link href="/" className="ui-wordmark" aria-label="Lenote — Trang chủ">lenote<span>.dev</span></Link>
+      {/* Back to home: centred on the page, just above the form */}
+      <Link href="/" className="group absolute left-1/2 top-[140px] inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap text-sm font-medium text-muted transition-colors hover:text-primary">
+        <span className="ui-glass flex h-8 w-8 items-center justify-center rounded-full transition-colors group-hover:text-primary">
+          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+        </span>
+        Quay lại trang chủ
+      </Link>
     </header>
   );
 }

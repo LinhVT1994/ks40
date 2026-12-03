@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { GlanceTrigger } from '@/features/member/components/GlancePreview';
 import MyProductList from '@/features/shop/components/MyProductList';
 import type { MyProduct } from '@/features/shop/actions/products';
+import EmptyState from '@/components/shared/EmptyState';
 
 /* ── Shared helpers ─────────────────────────────────────────── */
 type TopicBadge = { label: string; color: string | null };
@@ -124,16 +125,13 @@ function ArticleList({ articles: initialArticles, totalArticles, totalPages: ini
 
   if (totalArticles === 0)
     return (
-      <div className="w-full py-20 text-center rounded-2xl border-2 border-dashed border-zinc-200 dark:border-white/5">
-        <FileText className="w-10 h-10 text-zinc-200 dark:text-white/10 mx-auto mb-4" />
-        <p className="text-zinc-500 font-medium">Bạn chưa đăng bài viết nào.</p>
-        <Link href="/write" className="mt-4 inline-block text-sm font-bold text-primary hover:underline">Viết bài ngay</Link>
-      </div>
+      <EmptyState art="articles" title="Bạn chưa đăng bài viết nào" description="Chia sẻ điều bạn biết, bài đầu tiên sẽ hiện ở đây."
+        action={<Link href="/write" className="ui-pill ui-pill-primary">Viết bài mới</Link>} />
     );
 
   return (
     <div>
-      <div className={cn("grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 transition-opacity duration-500", loading ? "opacity-50" : "opacity-100")}>
+      <div className={cn("grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 transition-opacity duration-500", loading ? "opacity-50" : "opacity-100")}>
         {articles.map((a, i) => (
           <ProfileArticleCard key={a.id} article={a as any} index={i} />
         ))}
@@ -154,8 +152,8 @@ function ArticleList({ articles: initialArticles, totalArticles, totalPages: ini
               onClick={() => goToPage(p)}
               disabled={loading}
               className={cn(
-                "w-8 h-8 rounded-lg text-xs font-bold transition-colors",
-                p === page ? "bg-brand text-white" : "text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5"
+                "w-8 h-8 rounded-full text-sm font-medium transition-colors",
+                p === page ? "bg-ink text-[var(--ui-canvas)]" : "text-muted hover:bg-ink/[0.06]"
               )}
             >
               {p}
@@ -177,14 +175,11 @@ function ArticleList({ articles: initialArticles, totalArticles, totalPages: ini
 function BookmarkList({ bookmarks }: { bookmarks: Bookmark[] }) {
   if (bookmarks.length === 0)
     return (
-      <div className="w-full py-20 text-center rounded-2xl border-2 border-dashed border-zinc-200 dark:border-white/5">
-        <Bookmark className="w-10 h-10 text-zinc-200 dark:text-white/10 mx-auto mb-4" />
-        <p className="text-zinc-500 font-medium">Danh sách lưu của bạn đang trống.</p>
-      </div>
+      <EmptyState art="bookmark" title="Chưa lưu bài viết nào" description="Bấm biểu tượng lưu trên bài viết để đọc lại sau." />
     );
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
       {bookmarks.map((b, i) => (
         <ProfileArticleCard key={b.id} article={b as any} index={i} />
       ))}
@@ -198,10 +193,7 @@ function HistoryList({ history }: { history: HistoryItem[] }) {
 
   if (history.length === 0)
     return (
-      <div className="w-full py-16 text-center rounded-2xl border-2 border-dashed border-zinc-200 dark:border-white/5">
-        <History className="w-10 h-10 text-zinc-200 dark:text-white/10 mx-auto mb-3" />
-        <p className="text-zinc-500 text-sm font-medium">Chưa có lịch sử đọc.</p>
-      </div>
+      <EmptyState art="history" title="Chưa có lịch sử đọc" description="Bài bạn đã đọc sẽ hiện ở đây để dễ tìm lại." />
     );
   return (
     <div className="space-y-4">
@@ -210,16 +202,12 @@ function HistoryList({ history }: { history: HistoryItem[] }) {
           <Link 
             href={`/article/${article.slug}`} 
             style={{ animationDelay: `${i * 70}ms` }}
-            className="group relative flex items-center gap-3 md:gap-5 p-3 md:p-4 bg-white/40 dark:bg-white/[0.02] backdrop-blur-md border border-zinc-200 dark:border-white/5 rounded-2xl hover:shadow-xl hover:shadow-primary/5 transition-all animate-in fade-in slide-in-from-left-4 fill-mode-both cursor-pointer"
+            className="ui-glass-card group flex items-center gap-4 p-3 md:p-4 rounded-2xl animate-in fade-in slide-in-from-bottom-2 fill-mode-both"
           >
             <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl overflow-hidden shrink-0 relative">
-              <Image 
-                src={article.thumbnail || '/placeholder.jpg'} 
-                fill
-                sizes="64px"
-                className="object-cover grayscale group-hover:grayscale-0 transition-all duration-500" 
-                alt={article.title} 
-              />
+              {article.thumbnail
+                ? <Image src={article.thumbnail} fill sizes="64px" className="object-cover" alt="" />
+                : <div className="ui-thumb-fallback !p-2 !text-[10px]" data-hue={article.title.length % 6} />}
               {progress >= 0.95 && (
                  <div className="absolute inset-0 bg-primary/20 backdrop-blur-[2px] max-md:backdrop-blur-none flex items-center justify-center">
                     <Heart className="w-6 h-6 text-white animate-pulse" />
@@ -227,20 +215,20 @@ function HistoryList({ history }: { history: HistoryItem[] }) {
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <h3 className="text-xs md:text-sm font-bold text-zinc-800 dark:text-white group-hover:text-primary transition-colors line-clamp-1 mb-1">{article.title}</h3>
+              <h3 className="text-[15px] font-semibold text-ink line-clamp-1 mb-0.5">{article.title}</h3>
               {article.summary && (
-                <p className="text-[10px] md:text-xs text-zinc-500 dark:text-slate-400 line-clamp-1 mb-1.5 md:mb-2 leading-relaxed">
+                <p className="text-xs md:text-xs text-zinc-500 dark:text-slate-400 line-clamp-1 mb-1.5 md:mb-2 leading-relaxed">
                   {article.summary}
                 </p>
               )}
               <div className="mt-2.5 flex items-end gap-6">
                 <div className="flex-1 space-y-2">
-                   <div className="flex items-center justify-between text-xs font-semibold tracking-wide text-zinc-500">
+                   <div className="flex items-center justify-between text-xs text-muted">
                       <span>Tiến độ đọc</span>
                       <span className="text-primary font-bold">{Math.round(progress * 100)}%</span>
                    </div>
-                   <div className="h-1 w-full bg-zinc-100 dark:bg-white/5 rounded-full overflow-hidden">
-                      <div className="h-full bg-gradient-to-r from-primary to-accent-purple transition-all duration-1000" style={{ width: `${progress * 100}%` }} />
+                   <div className="h-1 w-full bg-ink/[0.08] rounded-full overflow-hidden">
+                      <div className="h-full bg-brand rounded-full transition-all duration-1000" style={{ width: `${progress * 100}%` }} />
                    </div>
                 </div>
               </div>
@@ -295,13 +283,8 @@ function DraftList({ drafts }: { drafts: Draft[] }) {
 
   if (items.length === 0)
     return (
-      <div className="w-full py-20 text-center rounded-2xl border-2 border-dashed border-zinc-200 dark:border-white/5">
-        <PenLine className="w-10 h-10 text-zinc-200 dark:text-white/10 mx-auto mb-4" />
-        <p className="text-zinc-500 text-sm font-bold tracking-tight">Cảm hứng đang chờ đợi bạn.</p>
-        <Link href="/write" className="mt-8 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary hover:opacity-70 transition-all">
-          <span>Khởi tạo bản thảo mới</span>
-        </Link>
-      </div>
+      <EmptyState art="drafts" title="Chưa có bản nháp nào" description="Bài đang viết dở sẽ được lưu ở đây."
+        action={<Link href="/write" className="ui-pill ui-pill-primary">Bắt đầu viết</Link>} />
     );
 
   return (
@@ -318,31 +301,31 @@ function DraftList({ drafts }: { drafts: Draft[] }) {
             href={d.status === 'PENDING' ? '#' : `/write/${d.id}`}
             style={{ animationDelay: `${index * 80}ms` }}
             className={cn(
-              "group relative w-full cursor-pointer bg-white/60 dark:bg-white/[0.02] backdrop-blur-xl border border-zinc-200 dark:border-white/5 rounded-2xl md:rounded-3xl p-0 md:p-4 flex flex-col md:flex-row gap-0 md:gap-6 hover:shadow-2xl hover:shadow-primary/5 transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 fill-mode-both overflow-hidden",
+              "ui-glass-card group w-full rounded-3xl p-2 md:p-3 flex flex-col md:flex-row gap-0 md:gap-5 animate-in fade-in slide-in-from-bottom-4 fill-mode-both",
               d.status === 'PENDING' && "pointer-events-none opacity-80"
             )}
           >
-            <div className="w-full md:w-[240px] aspect-[16/9] md:aspect-square lg:aspect-[16/10] rounded-none md:rounded-2xl overflow-hidden relative shrink-0">
+            <div className="w-full md:w-[240px] aspect-[16/9] md:aspect-square lg:aspect-[16/10] rounded-[1.25rem] overflow-hidden relative shrink-0">
                {d.thumbnail ? (
                   <Image src={d.thumbnail} fill sizes="240px" className="object-cover transition-transform duration-700 group-hover:scale-110" alt={d.title || 'Draft'} />
                ) : (
-                  <div className="w-full h-full opacity-20" style={{ background: `linear-gradient(135deg, ${d.topic.color ?? '#3b82f6'}, transparent)` }} />
+                  <div className="ui-thumb-fallback" data-hue={d.topic.label.length % 6} />
                )}
                <div className="absolute inset-x-0 top-3 px-3 flex justify-between items-start">
-                  <span className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[9px] font-semibold uppercase tracking-widest backdrop-blur-md border", s.color)}>
+                  <span className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium backdrop-blur-md border bg-surface/80", s.color)}>
                      <StatusIcon className="w-3 h-3" />
                      {s.label}
                   </span>
                </div>
                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-900/60 to-transparent flex items-end p-4">
-                  <span className="text-[9px] font-semibold text-white px-2.5 py-1 rounded-lg bg-white/20 backdrop-blur-md border border-white/20 uppercase tracking-widest">
+                  <span className="text-xs font-semibold text-white px-2.5 py-1 rounded-lg bg-white/20 backdrop-blur-md border border-white/20">
                     {d.topic.label}
                   </span>
                </div>
             </div>
 
             <div className="flex-1 flex flex-col p-4 md:p-0 md:py-2">
-              <h3 className="text-base md:text-lg font-semibold text-zinc-800 dark:text-white group-hover:text-primary transition-colors leading-tight line-clamp-1 mb-2 md:mb-3">
+              <h3 className="text-lg font-semibold tracking-tight text-ink leading-snug line-clamp-1 mb-1.5">
                 {d.title || 'Draft: Chưa có tiêu đề'}
               </h3>
               <p className="text-[11px] md:text-xs text-zinc-500 dark:text-slate-400 line-clamp-2 leading-relaxed mb-4 md:mb-6">
@@ -351,10 +334,10 @@ function DraftList({ drafts }: { drafts: Draft[] }) {
 
               {d.status === 'REJECTED' && d.rejectionReason && (
                 <div className="mb-4 md:mb-6 p-3 md:p-4 bg-rose-50/50 dark:bg-rose-500/5 border border-rose-100 dark:border-rose-500/10 rounded-xl md:rounded-2xl">
-                  <div className="flex items-center gap-2 mb-1.5 text-[10px] font-semibold text-rose-500 uppercase tracking-widest">
+                  <div className="flex items-center gap-2 mb-1.5 text-xs font-semibold text-rose-500">
                     <AlertCircle className="w-3 md:w-3.5 h-3 md:h-3.5" /> Phản hồi từ Admin
                   </div>
-                  <p className="text-[10px] md:text-[11px] font-semibold text-rose-600 dark:text-rose-400 leading-normal italic line-clamp-2">
+                  <p className="text-xs font-semibold text-rose-600 dark:text-rose-400 leading-normal italic line-clamp-2">
                     &ldquo;{d.rejectionReason}&rdquo;
                   </p>
                 </div>
@@ -363,13 +346,13 @@ function DraftList({ drafts }: { drafts: Draft[] }) {
               <div className="mt-auto flex flex-wrap items-center gap-4">
                 <div className="flex items-center gap-1.5 bg-zinc-100 dark:bg-white/5 px-2.5 py-1 rounded-lg">
                   <FileText className="w-3 h-3 text-zinc-400" />
-                  <span className="text-[10px] font-semibold text-zinc-500 uppercase tabular-nums">{words} từ</span>
+                  <span className="text-xs font-semibold text-zinc-500 tabular-nums">{words} từ</span>
                 </div>
                 <div className="flex items-center gap-1.5 bg-zinc-100 dark:bg-white/5 px-2.5 py-1 rounded-lg">
                   <Clock className="w-3 h-3 text-zinc-400" />
-                  <span className="text-[10px] font-semibold text-zinc-500 uppercase tabular-nums">{readTime}m đọc</span>
+                  <span className="text-xs font-semibold text-zinc-500 tabular-nums">{readTime}m đọc</span>
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400 ml-auto uppercase tracking-tighter">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-400 ml-auto">
                   <Calendar className="w-3 h-3 opacity-60" />
                   <span>{mounted ? timeAgo(d.updatedAt) : ''}</span>
                 </div>
@@ -378,11 +361,11 @@ function DraftList({ drafts }: { drafts: Draft[] }) {
 
             <div className="flex flex-row md:flex-col items-center justify-center gap-2 p-4 pt-0 md:p-0 md:pl-2">
                <div className={cn(
-                 "flex-1 md:flex-none flex items-center justify-center gap-2 px-6 md:px-4 py-3 rounded-[1.25rem] transition-all duration-300",
+                 "flex-1 md:flex-none flex items-center justify-center gap-2 px-6 md:px-4 py-3 rounded-full transition-all duration-300",
                  d.status === 'PENDING' ? "bg-zinc-100 dark:bg-white/5 text-zinc-400 cursor-not-allowed" : "bg-primary/10 hover:bg-brand text-primary hover:text-white"
                )}>
                   <PenLine className="w-4 h-4" />
-                  <span className="text-[10px] font-semibold uppercase tracking-widest">{d.status === 'PENDING' ? 'Đang duyệt' : 'Viết tiếp'}</span>
+                  <span className="text-sm font-medium">{d.status === 'PENDING' ? 'Đang duyệt' : 'Viết tiếp'}</span>
                </div>
                {d.status !== 'PENDING' && (
                  <button onClick={(e) => handleDelete(d.id, e)} disabled={deleting === d.id} className="p-3 text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-[1.25rem] transition-all disabled:opacity-30 relative z-10">
@@ -424,25 +407,22 @@ function FollowerList({ followers, totalFollowers, totalPages, userId }: {
 
   if (totalFollowers === 0)
     return (
-      <div className="w-full py-20 text-center rounded-2xl border-2 border-dashed border-zinc-200 dark:border-white/5">
-        <Heart className="w-10 h-10 text-zinc-200 dark:text-white/10 mx-auto mb-4" />
-        <p className="text-zinc-500 font-medium tracking-tight">Bạn chưa có người theo dõi nào.</p>
-      </div>
+      <EmptyState art="people" title="Chưa có người theo dõi" description="Viết đều tay và chia sẻ trang của bạn để mọi người tìm thấy." />
     );
 
   return (
     <div>
-      <div className={cn("space-y-2 transition-opacity duration-500", loading ? "opacity-50" : "opacity-100")}>
+      <div className={cn("ui-glass rounded-3xl p-1.5 transition-opacity duration-500", loading ? "opacity-50" : "opacity-100")}>
         {items.map((f, i) => (
-          <Link key={f.id} href={`/@${f.username ?? f.id}`} style={{ animationDelay: `${i * 50}ms` }} className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-2 md:py-3 rounded-2xl hover:bg-zinc-50 dark:hover:bg-white/5 transition-all animate-in fade-in slide-in-from-left-2 fill-mode-both cursor-pointer">
+          <Link key={f.id} href={`/@${f.username ?? f.id}`} style={{ animationDelay: `${i * 50}ms` }} className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-2 md:py-3 rounded-[1.125rem] hover:bg-ink/[0.04] transition-colors animate-in fade-in slide-in-from-left-2 fill-mode-both cursor-pointer">
             <div className="relative w-8 h-8 md:w-10 md:h-10 shrink-0">
              <Image src={f.image ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(f.name ?? 'User')}&background=e2e8f0&color=0f172a`} fill unoptimized sizes="40px" className="rounded-full object-cover border border-zinc-200 dark:border-white/10" alt={f.name ?? ''} />
             </div>
             <div className="flex-1 min-w-0">
-              <h3 className="text-sm font-bold text-zinc-800 dark:text-white truncate">{f.name}</h3>
-              {f.bio && <p className="text-xs text-zinc-500 truncate mt-0.5">{f.bio}</p>}
+              <h3 className="text-[15px] font-medium text-ink truncate">{f.name}</h3>
+              {f.bio && <p className="text-[13px] text-muted truncate mt-0.5">{f.bio}</p>}
             </div>
-            <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-tighter shrink-0">{f.articleCount} bài</span>
+            <span className="text-[13px] text-muted shrink-0">{f.articleCount} bài</span>
           </Link>
         ))}
       </div>
@@ -500,24 +480,23 @@ function FollowingList({ following, totalFollowing, totalPages, userId, isOwner 
 
   if (totalFollowing === 0)
     return (
-      <div className="w-full py-20 text-center rounded-2xl border-2 border-dashed border-zinc-200 dark:border-white/5">
-        <UserCheck className="w-10 h-10 text-zinc-200 dark:text-white/10 mx-auto mb-4" />
-        <p className="text-zinc-500 font-medium tracking-tight">{isOwner ? 'Bạn chưa theo dõi tác giả nào.' : 'Chưa theo dõi ai.'}</p>
-      </div>
+      <EmptyState art="people" title={isOwner ? 'Bạn chưa theo dõi ai' : 'Chưa theo dõi ai'}
+        description={isOwner ? 'Theo dõi người viết bạn thích để thấy bài mới của họ trên trang chủ.' : undefined}
+        action={isOwner ? <Link href="/authors" className="ui-pill ui-pill-glass">Khám phá cộng đồng</Link> : undefined} />
     );
 
   return (
     <div>
-      <div className={cn("space-y-2 transition-opacity duration-500", loading ? "opacity-50" : "opacity-100")}>
+      <div className={cn("ui-glass rounded-3xl p-1.5 transition-opacity duration-500", loading ? "opacity-50" : "opacity-100")}>
         {items.map((f, i) => (
-          <Link key={f.id} href={`/@${f.username ?? f.id}`} style={{ animationDelay: `${i * 50}ms` }} className="group flex items-center justify-between gap-3 md:gap-4 px-3 md:px-4 py-2 md:py-3 rounded-2xl hover:bg-zinc-50 dark:hover:bg-white/5 transition-all animate-in fade-in slide-in-from-left-2 fill-mode-both cursor-pointer">
+          <Link key={f.id} href={`/@${f.username ?? f.id}`} style={{ animationDelay: `${i * 50}ms` }} className="group flex items-center justify-between gap-3 md:gap-4 px-3 md:px-4 py-2 md:py-3 rounded-[1.125rem] hover:bg-ink/[0.04] transition-colors animate-in fade-in slide-in-from-left-2 fill-mode-both cursor-pointer">
             <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
               <div className="relative w-8 h-8 md:w-10 md:h-10 shrink-0">
                <Image src={f.image ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(f.name ?? 'User')}&background=e2e8f0&color=0f172a`} fill unoptimized sizes="40px" className="rounded-full object-cover border border-zinc-200 dark:border-white/10" alt={f.name ?? ''} />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-bold text-zinc-800 dark:text-white truncate">{f.name}</h3>
-                {f.bio && <p className="text-xs text-zinc-500 truncate mt-0.5">{f.bio}</p>}
+                <h3 className="text-[15px] font-medium text-ink truncate">{f.name}</h3>
+                {f.bio && <p className="text-[13px] text-muted truncate mt-0.5">{f.bio}</p>}
               </div>
             </div>
             <div className="flex items-center gap-4 shrink-0">
@@ -545,38 +524,35 @@ function RatingsDashboard({ data: initialData }: { data: AuthorRatingStats | nul
   useEffect(() => setMounted(true), []);
   if (!initialData || initialData.totalCount === 0)
     return (
-      <div className="w-full py-20 text-center rounded-2xl border-2 border-dashed border-zinc-200 dark:border-white/5">
-        <Star className="w-10 h-10 text-zinc-200 dark:text-white/10 mx-auto mb-4" />
-        <p className="text-zinc-500 font-medium tracking-tight">Chưa có đánh giá nào.</p>
-      </div>
+      <EmptyState art="comment" title="Chưa có đánh giá nào" description="Đánh giá của người đọc cho bài viết của bạn sẽ hiện ở đây." />
     );
 
   return (
     <div className="space-y-6 md:space-y-8">
       <div className="grid grid-cols-3 gap-2 md:gap-4">
-        <div className="bg-white dark:bg-white/[0.02] border border-zinc-200 dark:border-white/10 rounded-xl md:rounded-2xl p-3 md:p-5 text-center transition-all hover:border-primary/20">
-          <p className="text-xl md:text-3xl font-semibold text-zinc-800 dark:text-white tracking-tighter">{initialData.averageScore.toFixed(1)}</p>
+        <div className="ui-glass rounded-2xl md:rounded-3xl p-3 md:p-5 text-center">
+          <p className="text-xl md:text-3xl font-semibold text-zinc-800 dark:text-white">{initialData.averageScore.toFixed(1)}</p>
           <div className="flex items-center justify-center md:gap-0.5 mt-1 md:mt-2">
             {[1, 2, 3, 4, 5].map(i => (
               <Star key={i} className={cn("w-2.5 h-2.5 md:w-3.5 md:h-3.5", i <= Math.round(initialData.averageScore) ? "text-yellow-400 fill-yellow-400" : "text-zinc-300 dark:text-zinc-800")} />
             ))}
           </div>
-          <p className="text-[8px] md:text-[10px] text-zinc-400 uppercase tracking-widest font-semibold mt-2 md:mt-3">Điểm TB</p>
+          <p className="text-[13px] text-muted mt-2 md:mt-3">Điểm TB</p>
         </div>
-        <div className="bg-white dark:bg-white/[0.02] border border-zinc-200 dark:border-white/10 rounded-xl md:rounded-2xl p-3 md:p-5 text-center">
-          <p className="text-xl md:text-3xl font-semibold text-zinc-800 dark:text-white tracking-tighter">{initialData.totalCount}</p>
-          <p className="text-[8px] md:text-[10px] text-zinc-400 uppercase tracking-widest font-semibold mt-2 md:mt-3">Đánh giá</p>
+        <div className="ui-glass rounded-2xl md:rounded-3xl p-3 md:p-5 text-center">
+          <p className="text-xl md:text-3xl font-semibold text-zinc-800 dark:text-white">{initialData.totalCount}</p>
+          <p className="text-[13px] text-muted mt-2 md:mt-3">Đánh giá</p>
         </div>
-        <div className="bg-white dark:bg-white/[0.02] border border-zinc-200 dark:border-white/10 rounded-xl md:rounded-2xl p-3 md:p-5 text-center">
-          <p className="text-xl md:text-3xl font-semibold text-zinc-800 dark:text-white tracking-tighter">{initialData.totalRatedArticles}</p>
-          <p className="text-[8px] md:text-[10px] text-zinc-400 uppercase tracking-widest font-semibold mt-2 md:mt-3">Bài viết</p>
+        <div className="ui-glass rounded-2xl md:rounded-3xl p-3 md:p-5 text-center">
+          <p className="text-xl md:text-3xl font-semibold text-zinc-800 dark:text-white">{initialData.totalRatedArticles}</p>
+          <p className="text-[13px] text-muted mt-2 md:mt-3">Bài viết</p>
         </div>
       </div>
 
       <div className="space-y-4">
-        <h4 className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">Nhận xét mới nhất</h4>
+        <h4 className="text-lg font-semibold text-ink">Nhận xét mới nhất</h4>
         {initialData.ratings.filter(r => r.review).slice(0, 10).map(r => (
-          <div key={`${r.userId}-${r.createdAt}`} className="flex gap-4 p-5 rounded-3xl bg-surface/40 border border-zinc-100 dark:border-white/5 transition-all hover:bg-zinc-50 dark:hover:bg-white/[0.02]">
+          <div key={`${r.userId}-${r.createdAt}`} className="ui-glass flex gap-4 p-5 rounded-3xl">
             <div className="relative w-10 h-10 shrink-0">
                <Image src={r.user.image ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(r.user.name)}&size=32`} alt={r.user.name} fill unoptimized sizes="40px" className="rounded-full object-cover" />
             </div>
@@ -590,7 +566,7 @@ function RatingsDashboard({ data: initialData }: { data: AuthorRatingStats | nul
                 </div>
               </div>
               <p className="text-sm text-zinc-600 dark:text-slate-400 leading-relaxed font-medium italic">&ldquo;{r.review}&rdquo;</p>
-              <p className="mt-3 text-[10px] font-bold text-zinc-400 tabular-nums uppercase">{mounted ? new Date(r.createdAt).toLocaleDateString('vi-VN') : ''}</p>
+              <p className="mt-3 text-xs font-bold text-zinc-400 tabular-nums">{mounted ? new Date(r.createdAt).toLocaleDateString('vi-VN') : ''}</p>
             </div>
           </div>
         ))}
@@ -616,10 +592,7 @@ function ShopPanel({ shop }: { shop: { canSell: boolean; products: MyProduct[] }
       </div>
       {!shop.canSell && <p className="text-[11px] rounded-lg px-3 py-2 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">Quyền bán sản phẩm của bạn đã bị tắt; sản phẩm đang ẩn khỏi cửa hàng. Người đã mua vẫn tải được.</p>}
       {shop.products.length === 0 ? (
-        <div className="py-16 text-center rounded-3xl border-2 border-dashed border-zinc-200 dark:border-white/5">
-          <Store className="w-10 h-10 text-zinc-200 dark:text-white/10 mx-auto mb-4" />
-          <p className="text-sm text-zinc-500">Bạn chưa có sản phẩm nào. Sản phẩm đang bán sẽ hiện trên trang cá nhân của bạn.</p>
-        </div>
+        <EmptyState art="shop" title="Bạn chưa có sản phẩm nào" description="Sản phẩm đang bán sẽ hiện trên trang cá nhân của bạn." />
       ) : <MyProductList products={shop.products} />}
     </div>
   );
@@ -649,28 +622,6 @@ export default function ProfileClient({
   const initialTab = (searchParams.get('tab') as Tab) || 'articles';
   const [tab, setTab] = useState<Tab>(initialTab);
 
-  const [isHeaderHidden, setIsHeaderHidden] = useState(false);
-  const lastScrollYRef = useRef(0);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      const isMobile = window.innerWidth < 1024;
-      if (isMobile) {
-        if (currentScrollY > lastScrollYRef.current && currentScrollY > 50) {
-          setIsHeaderHidden(true);
-        } else if (currentScrollY < lastScrollYRef.current) {
-          setIsHeaderHidden(false);
-        }
-      } else {
-        setIsHeaderHidden(false);
-      }
-      lastScrollYRef.current = currentScrollY;
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
   useEffect(() => {
     const t = searchParams.get('tab') as Tab;
     if (t && ['articles', 'drafts', 'bookmarks', 'history', 'followers', 'following', 'ratings', 'shop'].includes(t)) {
@@ -690,164 +641,93 @@ export default function ProfileClient({
     { key: 'drafts' as Tab, icon: PenLine, label: 'Bản nháp', count: drafts?.length ?? 0, show: isOwner && canWrite },
     { key: 'bookmarks' as Tab, icon: Bookmark, label: 'Đã lưu', count: bookmarks?.total ?? 0, show: isOwner },
     { key: 'history' as Tab, icon: History, label: 'Lịch sử', count: history?.length ?? 0, show: isOwner },
-    { key: 'followers' as Tab, icon: Heart, label: 'Followers', count: totalFollowers, show: true },
-    { key: 'following' as Tab, icon: UserCheck, label: 'Following', count: totalFollowing, show: true },
+    { key: 'followers' as Tab, icon: Heart, label: 'Người theo dõi', count: totalFollowers, show: true },
+    { key: 'following' as Tab, icon: UserCheck, label: 'Đang theo dõi', count: totalFollowing, show: true },
     { key: 'ratings' as Tab, icon: Star, label: 'Đánh giá', count: ratingsData?.totalCount ?? 0, show: isOwner && canWrite },
     { key: 'shop' as Tab, icon: Store, label: 'Cửa hàng', count: shop?.products.length ?? 0, show: isOwner && !!shop },
   ] as const).filter(t => t.show);
 
+  const socials = SOCIAL_LINKS.filter(({ key }) => !!(user as any)[key]);
+  const current = tabDefs.find(t => t.key === tab);
+
   return (
-    <div className="flex flex-col lg:flex-row gap-0 lg:gap-8 2xl:gap-16 items-start">
-      {/* 1. Sidebar */}
-      <aside className="w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-24 space-y-4 lg:space-y-12 order-1">
-        <div className="relative px-2 flex flex-col items-center lg:items-start gap-4">
-          <div className="relative shrink-0 -mt-[68px] sm:-mt-[76px]">
-            <div className="relative w-20 h-20 sm:w-24 sm:h-24 shadow-xl rounded-full overflow-hidden border-[1.5px] border-primary ring-[3px] ring-background-light dark:ring-background-dark bg-surface group">
-              <Image src={user.avatarUrl} alt={user.name ?? ''} fill unoptimized priority sizes="96px" className="object-cover rounded-full transition-transform duration-500 group-hover:scale-110" />
-            </div>
+    <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
+      <aside className="w-full lg:w-[260px] flex-shrink-0 lg:sticky lg:top-24 order-1">
+        <div className="flex flex-col items-center lg:items-start text-center lg:text-left lg:pl-5">
+          <div className="relative -mt-[76px] lg:-mt-[84px] h-24 w-24 lg:h-28 lg:w-28 overflow-hidden rounded-full bg-surface ring-4 ring-[var(--ui-canvas)] shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]">
+            <Image src={user.avatarUrl} alt={user.name ?? ''} fill unoptimized priority sizes="112px" className="object-cover" />
           </div>
 
-          {/* Identity Info */}
-          <div className="w-full flex flex-col items-center lg:items-start text-center lg:text-left py-1">
-            <h1 className="text-xl sm:text-2xl font-semibold text-zinc-800 dark:text-white tracking-tight leading-tight">{user.name}</h1>
-            {user.username && <p className="text-[10px] font-bold text-primary tracking-widest uppercase opacity-80 mt-1">@{user.username}</p>}
-            
-            <div className="mt-4 flex flex-col gap-5 w-full">
-              <div className="flex flex-wrap justify-center lg:justify-start items-center gap-6 text-zinc-500">
-                {[
-                  { label: 'Views', value: fmtViews(user.totalViews) },
-                  { label: 'Likes', value: fmtViews(user.totalLikes) },
-                  { label: 'Fans', value: fmtViews(totalFollowers) },
-                ].map(s => (
-                  <div key={s.label} className="flex flex-col items-center lg:items-start min-w-[40px]">
-                    <span className="text-sm font-semibold text-zinc-800 dark:text-white leading-none tracking-tight">{s.value}</span>
-                    <span className="text-[7px] font-bold text-zinc-500 uppercase tracking-tighter mt-1">{s.label}</span>
-                  </div>
-                ))}
-              </div>
+          <h1 className="mt-4 text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-ink">{user.name}</h1>
+          {user.username && <p className="mt-0.5 text-[15px] text-muted">@{user.username}</p>}
+          {user.bio && <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-ink/80">{user.bio}</p>}
 
-              {user.bio && (
-                <div className="relative group">
-                  <p className="text-xs sm:text-sm text-zinc-800 dark:text-slate-200 leading-relaxed font-medium">&ldquo;{user.bio}&rdquo;</p>
-                  <div className="mt-1.5 h-0.5 w-6 bg-primary/30 rounded-full mx-auto lg:mx-0" />
-                </div>
-              )}
+          <dl className="ui-profile-stats mt-5">
+            {[
+              { label: 'lượt xem', value: fmtViews(user.totalViews) },
+              { label: 'lượt thích', value: fmtViews(user.totalLikes) },
+              { label: 'người theo dõi', value: fmtViews(totalFollowers) },
+            ].map(s => (
+              <div key={s.label}><dd>{s.value}</dd><dt>{s.label}</dt></div>
+            ))}
+          </dl>
 
-              {isOwner && (
-                <div className="mt-2 w-full flex flex-col gap-2">
-                  {canWrite && (
-                    <Link href="/write" className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand text-white text-[10px] font-semibold tracking-widest uppercase hover:bg-brand/90 transition-all shadow-md shadow-primary/20 hover:-translate-y-0.5">
-                      <PenLine className="w-3.5 h-3.5" />
-                      Viết bài mới
-                    </Link>
-                  )}
-                  <Link href="/settings" className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-zinc-200 dark:border-white/10 text-[10px] font-semibold tracking-widest uppercase text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-white/5 transition-all">
-                    <Settings className="w-3.5 h-3.5" />
-                    Cài đặt hồ sơ
-                  </Link>
-                </div>
-              )}
+          {isOwner && (
+            <div className="mt-6 flex w-full flex-wrap justify-center gap-2.5 lg:justify-start">
+              {canWrite && <Link href="/write" className="ui-pill ui-pill-primary"><PenLine className="h-4 w-4" /> Viết bài mới</Link>}
+              <Link href="/settings" className="ui-pill ui-pill-glass"><Settings className="h-4 w-4" /> Cài đặt</Link>
             </div>
-          </div>
+          )}
+
+          {socials.length > 0 && (
+            <div className="mt-5 flex flex-wrap justify-center gap-2 lg:justify-start">
+              {socials.map(({ key, icon: Icon, label }) => (
+                <a key={key} href={(user as any)[key]} target="_blank" rel="noopener noreferrer" title={label} aria-label={label}
+                  className="ui-glass flex h-9 w-9 items-center justify-center rounded-full text-muted transition-colors hover:text-ink">
+                  <Icon className="h-4 w-4" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Tab Navigation - Desktop */}
-        <nav className="hidden lg:flex flex-col gap-1 w-full">
+        {/* Sections: a vertical list on desktop */}
+        <nav aria-label="Mục" className="ui-side-nav mt-8 hidden lg:flex">
           {tabDefs.map(({ key, icon: Icon, label, count }) => (
-            <button 
-              key={key} 
-              onClick={() => handleTabChange(key)} 
-              className={cn(
-                "relative flex items-center justify-between px-4 py-3 rounded-xl text-[11px] w-full font-semibold uppercase tracking-wider transition-all duration-300 group",
-                tab === key 
-                  ? "bg-primary/5 text-primary" 
-                  : "text-zinc-400 hover:text-zinc-800 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-white/5"
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <Icon className={cn("w-3.5 h-3.5 transition-all duration-300", tab === key ? "scale-110 drop-shadow-md" : "opacity-30 group-hover:scale-110")} />
-                <span>{label}</span>
-              </div>
+            <button key={key} type="button" onClick={() => handleTabChange(key)} aria-current={tab === key ? 'page' : undefined}>
+              <Icon className="h-4 w-4" />
+              <span className="flex-1 text-left">{label}</span>
+              {count > 0 && <span className="tabular-nums text-muted">{count}</span>}
             </button>
           ))}
         </nav>
       </aside>
 
-      {/* 2. Main Content & Social Dock Wrapper */}
-      <div className="flex-1 w-full flex flex-col lg:flex-row items-start relative order-3 lg:order-2 h-full min-h-[600px]">
-        
-        {/* Tab Navigation - Mobile (Horizontal Scrollable) */}
-        <div className={cn(
-          "lg:hidden sticky z-[40] w-[calc(100%+3rem)] -mx-6 bg-white/95 dark:bg-background-dark/95 backdrop-blur-xl border-b border-zinc-200 dark:border-white/5 mb-8 shadow-sm transition-[top] duration-300",
-          isHeaderHidden ? "top-0" : "top-[64px]"
-        )}>
-          <nav className="flex items-center gap-6 overflow-x-auto no-scrollbar px-6 py-4 touch-pan-x">
-            {tabDefs.map(({ key, icon: Icon, label }) => (
-              <button 
-                key={key} 
-                onClick={() => handleTabChange(key)} 
-                className={cn(
-                  "relative flex flex-col items-center gap-1.5 min-w-max transition-all duration-300 group",
-                  tab === key ? "text-primary" : "text-zinc-400 hover:text-zinc-800 dark:hover:text-white"
-                )}
-              >
-                <div className="relative">
-                  <Icon className={cn("w-5 h-5 transition-transform duration-300", tab === key ? "scale-110 drop-shadow-md" : "group-hover:scale-110 opacity-70")} />
-                </div>
-                <span className="text-[9px] font-semibold uppercase tracking-widest mt-0.5">{label}</span>
-              </button>
-            ))}
-          </nav>
+      <main className="w-full min-w-0 flex-1 order-2 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        {/* Sections: a scrollable segmented control on phones and tablets */}
+        <div className="mb-6 lg:hidden">
+        <nav aria-label="Mục" className="ui-segmented">
+          {tabDefs.map(({ key, icon: Icon, label }) => (
+            <button key={key} type="button" onClick={() => handleTabChange(key)} aria-current={tab === key ? 'page' : undefined}>
+              <Icon className="h-4 w-4" /> {label}
+            </button>
+          ))}
+        </nav>
         </div>
 
-        <main className="w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-150">
-          <div className="hidden lg:flex mb-10 items-center gap-6">
-            <h2 className="text-lg font-semibold text-zinc-800 dark:text-white uppercase tracking-tight">{tabDefs.find(t => t.key === tab)?.label}</h2>
-            <div className="h-[1px] flex-1 bg-gradient-to-r from-zinc-200 via-zinc-100 to-transparent dark:from-white/5 dark:via-white/[0.02]" />
-          </div>
-          
-          <div className="pb-20">
-            {tab === 'articles' && <ArticleList articles={articles} totalArticles={totalArticles} totalPages={totalArticlePages} userId={user.id} />}
-            {tab === 'drafts' && <DraftList drafts={drafts ?? []} />}
-            {tab === 'bookmarks' && <BookmarkList bookmarks={bookmarks?.articles ?? []} />}
-            {tab === 'history' && <HistoryList history={history ?? []} />}
-            {tab === 'followers' && <FollowerList followers={followers} totalFollowers={totalFollowers} totalPages={totalFollowerPages} userId={user.id} />}
-            {tab === 'following' && <FollowingList following={following} totalFollowing={totalFollowing} totalPages={totalFollowingPages} userId={user.id} isOwner={isOwner} />}
-            {tab === 'ratings' && isOwner && canWrite && <RatingsDashboard data={ratingsData} />}
-            {tab === 'shop' && isOwner && shop && <ShopPanel shop={shop} />}
-          </div>
-        </main>
+        <h2 className="mb-6 hidden text-[1.75rem] font-semibold tracking-[-0.025em] text-ink lg:block">{current?.label}</h2>
 
-        {/* Right Column: Social Dock (Sticky centered on Desktop) */}
-        {SOCIAL_LINKS.some(({ key }) => !!(user as any)[key]) && (
-          <div className="hidden lg:block lg:sticky lg:top-1/2 lg:-translate-y-1/2 lg:ml-[50px] flex-shrink-0 w-[48px] h-fit order-3">
-            <div className="flex flex-col items-center gap-4 animate-in fade-in slide-in-from-right-10 duration-1000 delay-300">
-              {SOCIAL_LINKS.map(({ key, icon: Icon, label }) => {
-                const url = (user as any)[key];
-                if (!url) return null;
-                return (
-                  <a key={key} href={url} target="_blank" rel="noopener noreferrer" title={label} className="group p-3 rounded-full text-zinc-400 bg-surface/60 backdrop-blur-md border border-zinc-100 dark:border-white/5 transition-all hover:-translate-x-1 hover:text-primary hover:border-primary/20 shadow-sm">
-                    <Icon className="w-4 h-4 transition-transform group-hover:scale-110" />
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Mobile Horizontal Version (keep at bottom of main wrapper) */}
-        {SOCIAL_LINKS.some(({ key }) => !!(user as any)[key]) && (
-          <div className="lg:hidden w-full order-2 border-y border-zinc-100 dark:border-white/5 py-8 mt-12">
-            <div className="flex items-center justify-center gap-4">
-              {SOCIAL_LINKS.map(({ key, icon: Icon }) => {
-                const url = (user as any)[key];
-                if (!url) return null;
-                return <a key={key} href={url} target="_blank" rel="noopener noreferrer" className="p-3 rounded-full bg-zinc-100 dark:bg-white/5 text-zinc-500"><Icon className="w-4 h-4" /></a>;
-              })}
-            </div>
-          </div>
-        )}
-      </div>
+        <div className="pb-20">
+          {tab === 'articles' && <ArticleList articles={articles} totalArticles={totalArticles} totalPages={totalArticlePages} userId={user.id} />}
+          {tab === 'drafts' && <DraftList drafts={drafts ?? []} />}
+          {tab === 'bookmarks' && <BookmarkList bookmarks={bookmarks?.articles ?? []} />}
+          {tab === 'history' && <HistoryList history={history ?? []} />}
+          {tab === 'followers' && <FollowerList followers={followers} totalFollowers={totalFollowers} totalPages={totalFollowerPages} userId={user.id} />}
+          {tab === 'following' && <FollowingList following={following} totalFollowing={totalFollowing} totalPages={totalFollowingPages} userId={user.id} isOwner={isOwner} />}
+          {tab === 'ratings' && isOwner && canWrite && <RatingsDashboard data={ratingsData} />}
+          {tab === 'shop' && isOwner && shop && <ShopPanel shop={shop} />}
+        </div>
+      </main>
     </div>
   );
 }

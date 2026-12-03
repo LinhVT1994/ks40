@@ -6,6 +6,7 @@ import MemberContainer from '@/components/layout/MemberContainer';
 import Link from 'next/link';
 import { ChevronRight, Search, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import EmptyState from '@/components/shared/EmptyState';
 
 // Helper component to highlight matching text
 function HighlightText({ text, query }: { text: string, query: string }) {
@@ -228,18 +229,8 @@ export default function TopicsExplorerPage() {
         )}
 
         {filteredTree.length === 0 && !isLoading && (
-          <div className="py-20 text-center flex flex-col items-center gap-4">
-            <div className="p-5 bg-zinc-100 dark:bg-white/5 rounded-full">
-              <Search className="w-10 h-10 text-zinc-400" />
-            </div>
-            <p className="text-zinc-500 font-medium">Không tìm thấy chủ đề nào khớp với "{searchQuery}"</p>
-            <button 
-              onClick={() => setSearchQuery('')}
-              className="text-primary font-bold hover:underline"
-            >
-              Xóa tìm kiếm
-            </button>
-          </div>
+          <EmptyState bare className="py-16" art="search" title={`Không tìm thấy chủ đề nào khớp với “${searchQuery}”`}
+            action={<button type="button" onClick={() => setSearchQuery('')} className="ui-link text-[15px]">Xoá tìm kiếm</button>} />
         )}
 
         <div className="mt-40 pt-16 border-t border-zinc-200 dark:border-white/5 text-center">

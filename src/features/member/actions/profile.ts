@@ -29,6 +29,8 @@ export async function getPublicProfileAction(identifier: string) {
       _count: {
         select: {
           articles: { where: { status: ArticleStatus.PUBLISHED } },
+          products: { where: { status: 'PUBLISHED' } },
+          followers: true,
         },
       },
     },
@@ -57,6 +59,8 @@ export async function getPublicProfileAction(identifier: string) {
         _count: {
           select: {
             articles: { where: { status: ArticleStatus.PUBLISHED } },
+            products: { where: { status: 'PUBLISHED' } },
+            followers: true,
           },
         },
       },

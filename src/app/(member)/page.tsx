@@ -9,11 +9,12 @@ import { getEnabledTopicsAction } from '@/features/admin/actions/topic';
 import MemberContainer from '@/components/layout/MemberContainer';
 import { db } from '@/lib/db';
 import LandingPage from '@/features/landing/components/LandingPage';
-import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_KEYWORDS } from '@/lib/seo';
+import FeaturedArticles from '@/features/articles/components/FeaturedArticles';
+import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_TAGLINE, SITE_KEYWORDS, ogCardUrl } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title:       { 
-    absolute: `${SITE_NAME} — Chia sẻ tri thức và kinh nghiệm đa góc nhìn` 
+    absolute: `${SITE_NAME} — ${SITE_TAGLINE}` 
   },
   description: SITE_DESCRIPTION,
   keywords:    SITE_KEYWORDS,
@@ -22,15 +23,15 @@ export const metadata: Metadata = {
     type:        'website',
     url:         SITE_URL,
     siteName:    SITE_NAME,
-    title:       `${SITE_NAME} — Lan tỏa tri thức và giá trị mỗi ngày`,
+    title:       `${SITE_NAME} — ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
-    images:      [{ url: '/logo.png', width: 1200, height: 1200, alt: SITE_NAME }],
+    images:      [{ url: ogCardUrl({ title: SITE_TAGLINE, desc: 'Bài viết, thuật ngữ và công cụ cho kỹ sư.' }), width: 1200, height: 630, alt: SITE_NAME }],
   },
   twitter: {
     card:        'summary_large_image',
-    title:       `${SITE_NAME} — Lan tỏa tri thức và giá trị mỗi ngày`,
+    title:       `${SITE_NAME} — ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
-    images:      ['/logo.png'],
+    images:      [ogCardUrl({ title: SITE_TAGLINE, desc: 'Bài viết, thuật ngữ và công cụ cho kỹ sư.' })],
   },
 };
 
@@ -88,6 +89,11 @@ export default async function MemberDashboardPage() {
     <MemberContainer>
       {/* Shell renders immediately — user sees welcome section right away */}
       <WelcomeSection name={user?.name} />
+
+      {/* Featured strip streams in on its own so it never holds up the greeting. */}
+      <Suspense fallback={null}>
+        <FeaturedArticles />
+      </Suspense>
 
       {/* Heavy article fetches stream in via Suspense — TTFB is not blocked */}
       <Suspense fallback={<FeedSkeleton />}>

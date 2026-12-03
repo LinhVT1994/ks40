@@ -35,6 +35,7 @@ import {
   okaidia,
   synthwave84,
   nord,
+  oneLight,
 } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 const MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
@@ -75,12 +76,29 @@ function useCodeTheme() {
   return CODE_THEME_MAP[themeId] ?? CODE_THEME_MAP[DEFAULT_CODE_THEME];
 }
 
+/** Tracks the site's light/dark class on <html> so code blocks follow the page theme. */
+function useIsDark() {
+  const [isDark, setIsDark] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => setIsDark(root.classList.contains('dark'));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+  return isDark;
+}
+
 const CodeBlock = React.memo(({ inline, className, children, ...props }: any) => {
   const content = Array.isArray(children) ? children.join('') : String(children);
   const match = /language-(\w+)/.exec(className || '');
   const [copied, setCopied] = useState(false);
   const lang = match ? match[1] : 'text';
-  const codeTheme = useCodeTheme();
+  // Light pages get a light palette; in dark mode the reader's chosen palette applies.
+  const darkTheme = useCodeTheme();
+  const isDark = useIsDark();
+  const codeTheme = isDark ? darkTheme : oneLight;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(content.replace(/\n$/, ''));
@@ -92,7 +110,7 @@ const CodeBlock = React.memo(({ inline, className, children, ...props }: any) =>
 
   if (!isInline) {
     return (
-      <div className="relative my-10 rounded-xl overflow-hidden group not-prose border border-zinc-200 dark:border-white/10 w-full transform-gpu isolate max-w-[720px] xl:max-w-[600px] 2xl:max-w-[720px] mx-auto">
+      <div className="relative my-10 rounded-xl overflow-hidden group not-prose ui-glass w-full transform-gpu isolate max-w-[720px] xl:max-w-[600px] 2xl:max-w-[720px] mx-auto">
         <div className="absolute top-3 right-3 flex items-center gap-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
           <button
             onClick={handleCopy}
@@ -119,6 +137,7 @@ const CodeBlock = React.memo(({ inline, className, children, ...props }: any) =>
               customStyle={{
                 margin: 0,
                 padding: '1.25rem 1.5rem',
+                background: 'transparent',
                 fontSize: 'inherit',
                 lineHeight: 'inherit',
                 fontFamily: MONO_FONT,
@@ -130,7 +149,7 @@ const CodeBlock = React.memo(({ inline, className, children, ...props }: any) =>
               {content.replace(/\n$/, '')}
             </SyntaxHighlighter>
           ) : (
-            <pre style={{ fontFamily: MONO_FONT }} className="px-6 py-5 text-sm leading-relaxed whitespace-pre text-zinc-700 bg-zinc-50/50 dark:bg-black/40 dark:text-slate-400">
+            <pre style={{ fontFamily: MONO_FONT }} className="px-6 py-5 text-sm leading-relaxed whitespace-pre text-zinc-700 bg-transparent dark:text-slate-400">
               {content}
             </pre>
           )}
@@ -156,7 +175,8 @@ interface MarkdownViewerProps {
 }
 
 const PROSE_WIDTH_BASE = 'max-w-[720px] xl:max-w-[600px] 2xl:max-w-[720px]';
-const WIDE_WIDTH  = 'max-w-[960px] mx-auto';
+// Media and tables line up with the text column.
+const WIDE_WIDTH  = `${PROSE_WIDTH_BASE} mx-auto`;
 
 function DropCap({ text, className }: { text: string; className?: string }) {
   const firstChar = text.trim().charAt(0);
@@ -166,7 +186,7 @@ function DropCap({ text, className }: { text: string; className?: string }) {
       <span className="float-left text-7xl font-medium mr-3 mt-2 text-primary leading-[0.8] drop-shadow-sm select-none font-display">
         {firstChar}
       </span>
-      <p className="text-xl leading-[1.85] text-zinc-700 dark:text-slate-400 font-normal italic !text-justify">
+      <p className="text-xl leading-[1.85] text-zinc-700 dark:text-slate-400 font-normal italic text-left">
         <AutoGlossaryHighlight>{restText}</AutoGlossaryHighlight>
       </p>
       <div className="clear-both" />
@@ -190,7 +210,7 @@ function ImageCarousel({ images, onImageClick }: { images: { src: string; alt: s
   if (!images.length) return null;
 
   return (
-    <div className={cn("group/carousel not-prose relative my-10 overflow-hidden rounded-2xl border border-zinc-200 dark:border-white/10 shadow-2xl h-[400px] sm:h-[550px] lg:h-[650px] w-full mx-auto")}>
+    <div className={cn("group/carousel not-prose relative my-10 overflow-hidden rounded-2xl border border-zinc-200 dark:border-white/10 shadow-2xl h-[300px] sm:h-[420px] w-full", WIDE_WIDTH)}>
       <AnimatePresence mode="popLayout" initial={false} custom={direction}>
         <motion.div
           key={index}
@@ -363,7 +383,7 @@ export default function MarkdownViewer({ content, className, compact = false, le
   const memoizedComponents = useMemo(() => ({
     iframe: ({ src }: { src?: string }) => {
       if (!src || !/^https:\/\/(?:www\.youtube(?:-nocookie)?\.com\/embed\/[\w-]{11}|player\.vimeo\.com\/video\/\d+)(?:\?[^\s]*)?$/.test(src)) return null;
-      return <iframe src={src} title="Video" loading="lazy" allowFullScreen sandbox="allow-scripts allow-same-origin allow-presentation" referrerPolicy="strict-origin-when-cross-origin" className="w-full aspect-video rounded-xl border-0" />;
+      return <iframe src={src} title="Video" loading="lazy" allowFullScreen sandbox="allow-scripts allow-same-origin allow-presentation" referrerPolicy="strict-origin-when-cross-origin" className={cn("my-6 block w-full aspect-video rounded-2xl border-0 ui-glass", WIDE_WIDTH)} />;
     },
     h1: ({ children }: any) => <h1 id={slugify(flatten(children))} data-annotation-target className={cn("text-3xl sm:text-4xl font-medium tracking-tight text-zinc-900 dark:text-slate-200 mb-8 mt-16", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></h1>,
     h2: ({ children }: any) => <h2 id={slugify(flatten(children))} data-annotation-target className={cn("text-2xl sm:text-3xl font-medium tracking-tight text-zinc-900 dark:text-slate-200 mb-6 mt-12", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></h2>,
@@ -373,7 +393,7 @@ export default function MarkdownViewer({ content, className, compact = false, le
     h6: ({ children }: any) => <h6 id={slugify(flatten(children))} data-annotation-target className={cn("text-base font-medium tracking-tight text-zinc-900 dark:text-slate-200 mb-4 mt-6", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></h6>,
     ul: ({ children }: any) => <ul className={cn("my-6 space-y-4", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></ul>,
     ol: ({ children }: any) => <ol className={cn("my-6 space-y-4", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></ol>,
-    li: ({ children }: any) => <li data-annotation-target className="ml-4 text-xl leading-relaxed text-zinc-700 dark:text-slate-400 !text-justify"><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></li>,
+    li: ({ children }: any) => <li data-annotation-target className="ml-4 text-xl leading-relaxed text-zinc-700 dark:text-slate-400 text-left"><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></li>,
     a: ({ href, children, ...props }: any) => {
       if (href?.startsWith('glossary:')) {
         const slug = href.slice('glossary:'.length);
@@ -401,7 +421,7 @@ export default function MarkdownViewer({ content, className, compact = false, le
         const actualText = textContent.replace(/^\[!DROP-CAP\]\s*/i, '');
         return <DropCap text={actualText} className={PROSE_WIDTH} />;
       }
-      return <p data-annotation-target className={cn("text-xl leading-[1.75] mb-8 text-zinc-700 dark:text-slate-400 font-normal !text-justify", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></p>;
+      return <p data-annotation-target className={cn("text-xl leading-[1.75] mb-8 text-zinc-700 dark:text-slate-400 font-normal text-left", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></p>;
     },
     blockquote: ({ children }: any) => {
       const textContent = flatten(children).trim();
@@ -502,7 +522,7 @@ export default function MarkdownViewer({ content, className, compact = false, le
               <Icon className="w-3.5 h-3.5" />
               <span>{config.label}</span>
             </div>
-            <div data-annotation-target className="text-zinc-700 dark:text-slate-300 text-xl leading-relaxed font-normal !text-justify">
+            <div data-annotation-target className="text-zinc-700 dark:text-slate-300 text-xl leading-relaxed font-normal text-left">
               <AutoGlossaryHighlight>
                 {(() => {
                   let tagStripped = false;
@@ -528,7 +548,7 @@ export default function MarkdownViewer({ content, className, compact = false, le
         );
       }
 
-      return <blockquote data-annotation-target className={cn("not-prose border-l-4 border-primary pl-6 pr-10 py-4 my-10 italic text-zinc-600 dark:text-slate-400 bg-zinc-50 dark:bg-zinc-900/50 rounded-r-xl text-xl leading-[1.75] [&_p]:mb-0 !text-justify", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></blockquote>;
+      return <blockquote data-annotation-target className={cn("not-prose border-l-4 border-primary pl-6 pr-10 py-4 my-10 italic text-zinc-600 dark:text-slate-400 bg-zinc-50 dark:bg-zinc-900/50 rounded-r-xl text-xl leading-[1.75] [&_p]:mb-0 text-left", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></blockquote>;
     },
     img: ({ src, alt, ...props }: any) => {
       const isGif = src?.toLowerCase().split(/[#?]/)[0].endsWith('.gif');
@@ -586,7 +606,7 @@ export default function MarkdownViewer({ content, className, compact = false, le
       ) : null;
     },
     table: ({ children }: any) => (
-      <div className="w-full not-prose my-8 overflow-x-auto rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900/50 shadow-sm mx-auto" style={{ maxWidth: '960px' }}>
+      <div className={cn("w-full not-prose my-8 overflow-x-auto rounded-2xl ui-glass", WIDE_WIDTH)}>
         <table className="w-full min-w-max text-base text-left border-collapse">{children}</table>
       </div>
     ),
@@ -603,7 +623,7 @@ export default function MarkdownViewer({ content, className, compact = false, le
     <GlossaryProvider>
       <div className={cn("markdown-viewer-root relative", className)}>
         <div className="max-w-[960px] mx-auto">
-          <div className="markdown-content prose dark:prose-invert max-w-none !text-justify prose-pre:bg-zinc-950 prose-pre:border prose-pre:border-zinc-800 prose-pre:rounded-xl">
+          <div className="markdown-content prose dark:prose-invert max-w-none text-left prose-pre:bg-zinc-950 prose-pre:border prose-pre:border-zinc-800 prose-pre:rounded-xl">
             <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, [rehypeSanitize, {
               ...defaultSchema,
               tagNames: [...(defaultSchema.tagNames ?? []), 'iframe'],

@@ -11,7 +11,7 @@ import { getArticlesAction, getForYouArticlesAction } from '@/features/articles/
 import { toggleBookmarkAction, getBookmarksAction } from '@/features/articles/actions/bookmark';
 import type { TopicItem } from '@/features/admin/actions/topic';
 import ArticleListItem from '@/features/articles/components/ArticleListItem';
-import BookBuddy from '@/components/shared/BookBuddy';
+import { EmptyIllustration } from '@/components/shared/EmptyState';
 
 function formatViews(n: number) {
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
@@ -35,6 +35,7 @@ export default function FeatureCards({
   currentUsername,
   initialHistory,
   initialFeed = 'followed',
+  excludeIds = [],
 }: {
   initialFollowedArticles: ArticleCard[];
   initialFollowedTotalPages: number;
@@ -49,6 +50,8 @@ export default function FeatureCards({
   currentUsername?: string;
   initialHistory?: any[];
   initialFeed?: 'followed' | 'discovery' | 'saved';
+  /** Articles already shown in the "Nổi bật" strip above; left out of the browse feeds. */
+  excludeIds?: string[];
 }) {
   const [activeFeed, setActiveFeed] = useState<'followed' | 'discovery' | 'saved'>(
     !isLoggedIn ? 'discovery' : initialFeed
@@ -73,11 +76,15 @@ export default function FeatureCards({
   const [isPending, startTransition] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
 
+  const excludeKey = excludeIds.join(',');
   const currentArticles = useMemo(() => {
-    if (activeFeed === 'followed') return followedArticles;
-    if (activeFeed === 'discovery') return discoveryArticles;
-    return savedArticles;
-  }, [activeFeed, followedArticles, discoveryArticles, savedArticles]);
+    if (activeFeed === 'saved') return savedArticles;
+    const list = activeFeed === 'followed' ? followedArticles : discoveryArticles;
+    // Featured picks are skipped only in the unfiltered browse; a timeframe filter shows everything that matches.
+    if (!excludeKey || activeTimeframe !== 'all') return list;
+    const skip = new Set(excludeKey.split(','));
+    return list.filter(a => !skip.has(a.id));
+  }, [activeFeed, followedArticles, discoveryArticles, savedArticles, excludeKey, activeTimeframe]);
 
   const currentTotalPages = useMemo(() => {
     if (activeFeed === 'followed') return followedTotalPages;
@@ -217,7 +224,7 @@ export default function FeatureCards({
 
             <div className="flex items-center gap-2 mb-3 lg:mb-4 px-2">
               <LayoutGrid className="w-4 h-4 text-primary" />
-              <h3 className="font-display font-bold text-sm uppercase tracking-wider text-zinc-800 dark:text-white">Chủ đề của bạn</h3>
+              <h3 className="font-display text-[17px] font-semibold tracking-tight text-zinc-900 dark:text-white">Chủ đề của bạn</h3>
             </div>
 
             {/* Mobile: wrap chips — giống phần Thẻ phổ biến bên dưới */}
@@ -320,7 +327,7 @@ export default function FeatureCards({
                   <button
                     key={tab.id}
                     onClick={() => handleFeedChange(tab.id as any)}
-                    className={`pb-4 text-[13px] font-bold uppercase tracking-widest transition-all relative ${
+                    className={`pb-4 text-[15px] font-semibold transition-all relative ${
                       activeFeed === tab.id 
                         ? 'text-primary' 
                         : 'text-zinc-500 hover:text-zinc-600 dark:hover:text-slate-300'
@@ -389,7 +396,7 @@ export default function FeatureCards({
               ))
             ) : (
               <div className="py-24 flex flex-col items-center justify-center text-center px-6 animate-in fade-in duration-700">
-                <BookBuddy mood={activeFeed === 'followed' ? 'grow' : 'search'} className="mb-6 w-32" />
+                <EmptyIllustration art={activeFeed === 'followed' ? 'people' : 'articles'} className="mb-6 w-36" />
                 <h3 className="text-base font-bold text-zinc-500 dark:text-slate-500 mb-2">
                   {activeTimeframe !== 'all' 
                     ? `Không có bài viết nào trong ${activeTimeframeLabel.toLowerCase()}` 
@@ -490,7 +497,7 @@ function TrendingHorizontal({ articles, discoveryArticles, topicIds }: { article
     <div>
       <div className="flex items-center gap-2 mb-3">
         <Eye className="w-4 h-4 text-primary" />
-        <h3 className="font-display font-bold text-sm uppercase tracking-wider text-zinc-800 dark:text-white">Thịnh hành</h3>
+        <h3 className="font-display text-[17px] font-semibold tracking-tight text-zinc-900 dark:text-white">Thịnh hành</h3>
       </div>
       <div className="flex flex-col">
         {trending.map((article, idx) => (
@@ -517,7 +524,7 @@ function TrendingHorizontal({ articles, discoveryArticles, topicIds }: { article
                   </div>
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col justify-center ml-4 relative z-10">
-                  <span className="text-[10px] uppercase tracking-widest text-primary font-bold mb-1 opacity-80">{article.topic.label}</span>
+                  <span className="text-xs text-muted font-semibold mb-1">{article.topic.label}</span>
                   <h4 className="text-sm sm:text-[15px] font-bold text-zinc-800 dark:text-white group-hover:text-primary transition-colors line-clamp-2 leading-tight mb-2">
                     {article.title}
                   </h4>
@@ -568,7 +575,7 @@ function TrendingSidebar({ articles, discoveryArticles, topicIds }: { articles: 
     <div className="w-full">
       <div className="flex items-center gap-2 mb-4 px-2">
         <Eye className="w-4 h-4 text-primary" />
-        <h3 className="font-display font-bold text-sm uppercase tracking-wider text-zinc-800 dark:text-white">Thịnh hành</h3>
+        <h3 className="font-display text-[17px] font-semibold tracking-tight text-zinc-900 dark:text-white">Thịnh hành</h3>
       </div>
       <div className="flex flex-col gap-1">
         {trending.map(article => (
@@ -638,11 +645,11 @@ function RecentHistory({ history, currentUserId }: { history: any[]; currentUser
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-primary" />
-          <h3 className="font-display font-bold text-sm uppercase tracking-wider text-zinc-800 dark:text-white">Lịch sử gần đây</h3>
+          <h3 className="font-display text-[17px] font-semibold tracking-tight text-zinc-900 dark:text-white">Lịch sử gần đây</h3>
         </div>
         <Link 
           href={`/@${currentUserId}?tab=history`}
-          className="text-[10px] font-bold text-zinc-500 hover:text-primary transition-colors uppercase tracking-widest"
+          className="text-sm text-[color:var(--ui-link)] hover:underline"
         >
           Tất cả
         </Link>

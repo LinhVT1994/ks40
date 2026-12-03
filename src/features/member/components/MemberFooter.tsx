@@ -36,7 +36,7 @@ export default function MemberFooter() {
               <div className="transition-transform group-hover:scale-110">
                 <BrandLogo size={40} />
               </div>
-              <span className="ui-wordmark">lenote<span>.dev</span></span>
+              <span className="ui-wordmark">Lenote<span>.dev</span></span>
             </Link>
             <p className="text-zinc-500 dark:text-slate-400 text-sm leading-relaxed max-w-sm">
               Nền tảng chia sẻ tri thức và kinh nghiệm đa góc nhìn. Từ những bài học chuyên môn sâu sắc đến những câu chuyện đời sống, cùng nhau lưu giữ và lan tỏa giá trị mỗi ngày.
@@ -51,7 +51,7 @@ export default function MemberFooter() {
 
           {/* Column 2: Product */}
           <div className="lg:col-span-3 space-y-6">
-            <h4 className="font-bold text-zinc-800 dark:text-slate-200 text-[11px] uppercase tracking-[0.2em]">Sản phẩm</h4>
+            <h4 className="font-semibold text-zinc-900 dark:text-slate-200 text-xs">Sản phẩm</h4>
             <ul className="space-y-4">
               <FooterLink href="/" label="Bài viết mới" />
               <FooterLink href="/search" label="Tìm kiếm bài viết" />
@@ -64,7 +64,7 @@ export default function MemberFooter() {
 
           {/* Column 3: Newsletter & Support */}
           <div className="lg:col-span-4 space-y-6">
-            <h4 className="font-bold text-zinc-800 dark:text-slate-200 text-[11px] uppercase tracking-[0.2em]">Đăng ký nhận tin</h4>
+            <h4 className="font-semibold text-zinc-900 dark:text-slate-200 text-xs">Đăng ký nhận tin</h4>
             <p className="text-zinc-500 dark:text-slate-400 text-sm">
               Cập nhật kiến thức và tài liệu mới nhất mỗi tuần.
             </p>
@@ -124,7 +124,7 @@ function FooterLink({ href, label, isComingSoon = false }: { href: string; label
       >
         <span>{label}</span>
         {isComingSoon && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-white/5 text-zinc-500 font-bold uppercase tracking-widest">Sớm có</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-white/5 text-zinc-500 font-medium">Sớm có</span>
         )}
       </Link>
     </li>

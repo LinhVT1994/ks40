@@ -16,7 +16,7 @@ import ProfileClient from './ProfileClient';
 import PublicProfileClient from './PublicProfileClient';
 import JsonLd from '@/components/shared/JsonLd';
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
-import { profileMetadata } from '@/lib/profile-og';
+import { profileMetadata, topTopics } from '@/lib/profile-og';
 
 function formatViews(n: number) {
   return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await getPublicProfileAction(id);
   if (!data) return {};
 
-  return profileMetadata(data.user);
+  return profileMetadata(data.user, { topics: topTopics(data.articles) });
 }
 
 export default async function PublicProfilePage({ params }: { params: Promise<{ id: string }> }) {

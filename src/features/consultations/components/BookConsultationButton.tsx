@@ -100,12 +100,12 @@ export default function BookConsultationButton({ hostId, hostName, intro, packag
     });
   };
 
-  const buttonClass = 'inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-[10px] font-semibold uppercase tracking-wider border border-primary/30 text-primary bg-primary/5 hover:bg-primary/10 transition-all';
+  const buttonClass = 'ui-pill ui-pill-glass';
 
   if (!session) {
     return (
       <Link href="/login" className={buttonClass}>
-        <CalendarClock className="w-3.5 h-3.5" /> Đặt lịch tư vấn
+        <CalendarClock className="w-4 h-4" /> Đặt lịch tư vấn
       </Link>
     );
   }
@@ -116,7 +116,7 @@ export default function BookConsultationButton({ hostId, hostName, intro, packag
   return (
     <>
       <button type="button" onClick={openDialog} className={buttonClass}>
-        <CalendarClock className="w-3.5 h-3.5" /> Đặt lịch tư vấn
+        <CalendarClock className="w-4 h-4" /> Đặt lịch tư vấn
       </button>
 
       {open && createPortal(

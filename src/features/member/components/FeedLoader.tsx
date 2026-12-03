@@ -2,6 +2,7 @@ import { auth } from '@/auth';
 import { getArticlesAction, getForYouArticlesAction } from '@/features/articles/actions/article';
 import { getReadHistoryAction } from '@/features/articles/actions/read-history';
 import FeatureCards from './FeatureCards';
+import { getFeaturedArticles } from '@/features/articles/server/featured';
 import type { TopicItem } from '@/features/admin/actions/topic';
 
 interface FeedLoaderProps {
@@ -32,10 +33,12 @@ export default async function FeedLoader({
     { articles: followedArticles, totalPages: followedTotalPages },
     { articles: discoveryArticles, totalPages: discoveryTotalPages },
     history,
+    featured,
   ] = await Promise.all([
     getForYouArticlesAction({ limit: 20, userId, role }),
     getArticlesAction({ limit: 20 }),
     getReadHistoryAction().catch(() => []),
+    getFeaturedArticles(4),
   ]);
 
   return (
@@ -52,6 +55,7 @@ export default async function FeedLoader({
       currentUsername={currentUsername}
       initialHistory={history as any}
       initialFeed="discovery"
+      excludeIds={featured.map(a => a.id)}
     />
   );
 }

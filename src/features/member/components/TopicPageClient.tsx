@@ -15,6 +15,7 @@ import { getArticlesAction } from '@/features/articles/actions/article';
 import { toggleBookmarkAction } from '@/features/articles/actions/bookmark';
 import { toggleTopicFollowAction } from '@/features/admin/actions/topic';
 import type { TopicItem } from '@/features/admin/actions/topic';
+import EmptyState from '@/components/shared/EmptyState';
 
 const BADGE_LABELS: Record<string, string> = {
   HOT:      'Hot',
@@ -409,13 +410,7 @@ export default function TopicPageClient({
               </React.Fragment>
               ))
             ) : (
-                <div className="py-24 text-center rounded-3xl border border-dashed border-zinc-300 dark:border-white/10 bg-white/50 dark:bg-white/5">
-                    <div className="w-20 h-20 mx-auto rounded-3xl flex items-center justify-center text-4xl mb-6 shadow-xl shadow-primary/5" style={{ backgroundColor: color + '15' }}>
-                        {topic.emoji ?? '📭'}
-                    </div>
-                    <h3 className="text-xl font-bold text-zinc-800 dark:text-white mb-2">Chưa có bài viết</h3>
-                    <p className="text-zinc-500 dark:text-slate-300 text-sm max-w-xs mx-auto">Chủ đề này đang được đội ngũ biên tập chuẩn bị nội dung. Hãy quay lại sau nhé!</p>
-                </div>
+                <EmptyState art="articles" title="Chủ đề này chưa có bài viết" description="Nội dung đang được chuẩn bị. Theo dõi chủ đề để được báo khi có bài mới." />
             )}
 
             {/* Load More */}

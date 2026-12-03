@@ -80,7 +80,7 @@ export default async function PersonalDashboardPage() {
 
       <ProfileCover cover={user.coverImage} editable />
 
-      <div className="max-w-[1600px] mx-auto px-6 sm:px-8 lg:px-10 pt-[328px] sm:pt-[388px] lg:pt-[448px]">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-[308px] sm:pt-[348px] lg:pt-[388px]">
         <ProfileClient
           user={{
             ...user,

@@ -4,6 +4,7 @@ import React from 'react';
 import BookBuddy from '@/components/shared/BookBuddy';
 import type { ArticleCard } from '@/features/articles/actions/article';
 import ArticleListItem from '@/features/articles/components/ArticleListItem';
+import EmptyState from '@/components/shared/EmptyState';
 
 function highlight(text: string, query: string) {
   if (!query.trim()) return <>{text}</>;
@@ -43,11 +44,7 @@ export default function SearchResults({ articles, query, tag }: { articles: Arti
 
   if (articles.length === 0) {
     return (
-      <div className="py-24 text-center">
-        <BookBuddy mood="search" className="mx-auto mb-5 w-36" />
-        <p className="font-semibold text-zinc-700 dark:text-slate-200 mb-2">Không tìm thấy kết quả</p>
-        <p className="text-sm text-zinc-500">Thử tìm với từ khóa khác hoặc kiểm tra lại chính tả.</p>
-      </div>
+      <EmptyState bare className="py-20" art="search" title="Không tìm thấy kết quả" description="Thử từ khoá khác hoặc kiểm tra lại chính tả." />
     );
   }
 

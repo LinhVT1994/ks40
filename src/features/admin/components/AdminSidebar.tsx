@@ -2,11 +2,12 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import BrandLogo from '@/components/shared/BrandLogo';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, FileText, Users, MessageSquare,
   Settings, ChevronLeft, ChevronRight,
-  GraduationCap, Activity, Bell, Share2, LayoutGrid, BarChart3, BookMarked, Wallet, Store,
+  Activity, Bell, Share2, LayoutGrid, BarChart3, BookMarked, Wallet, Store,
 } from 'lucide-react';
 
 const navItems: { href: string; icon: React.ElementType; label: string; badge?: number }[] = [
@@ -56,12 +57,10 @@ export default function AdminSidebar() {
       `}>
       {/* Logo */}
       <div className="flex items-center gap-3 px-5 py-5 border-b border-zinc-300 dark:border-white/5 shrink-0">
-        <div className="inline-flex items-center justify-center bg-brand rounded-lg p-2 shrink-0">
-          <GraduationCap className="text-white w-5 h-5" />
-        </div>
+        <BrandLogo size={36} />
         {!collapsed && (
           <span className="ui-wordmark whitespace-nowrap">
-            lenote<span>.dev</span> <span className="text-[10px] font-medium tracking-widest uppercase">Studio</span>
+            Lenote<span>.dev</span> <span className="text-[10px] font-medium tracking-widest uppercase">Studio</span>
           </span>
         )}
       </div>

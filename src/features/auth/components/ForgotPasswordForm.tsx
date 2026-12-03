@@ -2,7 +2,7 @@
 
 import React, { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Loader2, ArrowLeft } from 'lucide-react';
+import { Loader2, ArrowLeft, Mail } from 'lucide-react';
 import { forgotPasswordAction } from '@/features/auth/actions/forgot-password';
 
 export default function ForgotPasswordForm() {
@@ -56,35 +56,23 @@ export default function ForgotPasswordForm() {
         </div>
       )}
 
-      <div>
-        <label className="block text-xs font-semibold uppercase tracking-widest mb-2 text-zinc-500 dark:text-slate-500 px-1" htmlFor="email">Địa chỉ Email</label>
-        <p className="text-[11px] font-medium text-zinc-400 dark:text-slate-500 mb-4 px-1 leading-relaxed">
-          Nhập địa chỉ email liên kết với tài khoản của bạn, chúng tôi sẽ gửi liên kết để đặt lại mật khẩu.
-        </p>
-        <input
-          className="w-full bg-zinc-50 dark:bg-black/30 border border-zinc-200 dark:border-white/10 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-zinc-300 dark:placeholder:text-zinc-700 font-medium"
-          id="email"
-          name="email"
-          placeholder="example@gmail.com"
-          type="email"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          required
-          disabled={isPending}
-        />
+      <div className="ui-field">
+        <label className="ui-field-label" htmlFor="email">Email</label>
+        <div className="ui-input-wrap">
+          <Mail className="ui-input-icon" aria-hidden="true" />
+          <input className="ui-input has-icon" id="email" name="email" placeholder="ban@email.com" type="email" autoComplete="email"
+            value={email} onChange={e => setEmail(e.target.value)} required disabled={isPending} />
+        </div>
+        <p className="ui-field-hint">Nhập email của tài khoản, chúng tôi sẽ gửi liên kết để đặt lại mật khẩu.</p>
       </div>
 
-      <button
-        className="w-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-semibold rounded-xl px-4 py-4 text-sm hover:opacity-90 active:scale-[0.98] transition-all mt-6 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shadow-xl shadow-zinc-200 dark:shadow-none"
-        type="submit"
-        disabled={isPending}
-      >
-        {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-        {isPending ? 'Đang khởi tạo...' : 'Gửi liên kết khôi phục'}
+      <button className="ui-submit !mt-6" type="submit" disabled={isPending}>
+        {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+        {isPending ? 'Đang gửi…' : 'Gửi liên kết khôi phục'}
       </button>
 
       <div className="mt-8 text-center">
-        <Link href="/login" className="inline-flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-zinc-400 hover:text-primary transition-colors">
+        <Link href="/login" className="ui-link inline-flex items-center justify-center gap-1.5 text-sm">
           <ArrowLeft className="w-4 h-4" /> Quay lại đăng nhập
         </Link>
       </div>

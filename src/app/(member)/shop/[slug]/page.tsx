@@ -5,7 +5,7 @@ import { ArrowLeft, Download, ExternalLink, FileArchive, History, Lock } from 'l
 import Avatar from '@/components/shared/Avatar';
 import MarkdownViewer from '@/components/shared/MarkdownViewer';
 import { cache } from 'react';
-import { SITE_URL, SITE_NAME } from '@/lib/seo';
+import { SITE_URL, SITE_NAME, ogCardUrl } from '@/lib/seo';
 import JsonLd from '@/components/shared/JsonLd';
 import { getProductBySlugAction } from '@/features/shop/actions/products';
 import BuyBox from '@/features/shop/components/BuyBox';
@@ -22,7 +22,7 @@ const absolute = (src: string) => (src.startsWith('http') ? src : `${SITE_URL}${
 /** The cover, or a generated card like articles get, so shares always have an image. */
 const shareImage = (p: NonNullable<Awaited<ReturnType<typeof loadProduct>>>) =>
   p.coverImage ? absolute(p.coverImage)
-    : `${SITE_URL}/og?title=${encodeURIComponent(p.title)}&author=${encodeURIComponent(p.seller.name ?? '')}&topic=${encodeURIComponent(p.categoryLabel)}`;
+    : ogCardUrl({ title: p.title, topic: p.categoryLabel, author: p.seller.name ?? undefined });
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const p = await loadProduct((await params).slug);
@@ -30,8 +30,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const image = shareImage(p);
   const fullTitle = `${p.title} | ${SITE_NAME}`;
   return {
-    title: p.title,
+    title: `${p.title} – ${p.categoryLabel}`,
     description: p.summary,
+    keywords: [p.title, p.categoryLabel, `${p.title} tải về`, `mua ${p.title}`, p.seller.name ?? '', SITE_NAME].filter(Boolean),
     alternates: { canonical: `/shop/${p.slug}` },
     robots: p.onSale ? undefined : { index: false, follow: false },
     openGraph: { type: 'website', title: fullTitle, description: p.summary, url: `${SITE_URL}/shop/${p.slug}`, images: [{ url: image, width: 1200, height: 630, alt: p.title }] },
@@ -72,23 +73,23 @@ export default async function ProductPage({ params }: Params) {
   ];
 
   return (
-    <div className="mx-auto px-4 md:px-8 py-8 w-full max-w-[1100px] animate-in fade-in duration-500">
+    <div className="mx-auto px-4 md:px-8 pt-8 pb-16 w-full max-w-[1100px] animate-in fade-in duration-500">
       {p.onSale && <JsonLd data={jsonLd} />}
-      <Link href="/shop" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-white"><ArrowLeft className="w-3.5 h-3.5" /> Cửa hàng</Link>
+      <Link href="/shop" className="ui-link inline-flex items-center gap-1.5 text-sm"><ArrowLeft className="w-3.5 h-3.5" /> Cửa hàng</Link>
 
       <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_320px] items-start">
         <div className="min-w-0 space-y-6">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-primary">{p.categoryLabel}{p.version && <span className="text-zinc-400"> · v{p.version.replace(/^v/i, '')}</span>}</span>
-            <h1 className="mt-1.5 text-3xl font-display font-bold text-zinc-800 dark:text-white tracking-tight">{p.title}</h1>
-            <p className="mt-2 text-zinc-600 dark:text-slate-300 leading-relaxed">{p.summary}</p>
+            <span className="ui-kicker">{p.categoryLabel}{p.version && <span className="text-zinc-400"> · v{p.version.replace(/^v/i, '')}</span>}</span>
+            <h1 className="mt-1.5 text-4xl md:text-5xl font-display font-semibold text-ink tracking-[-0.035em] leading-[1.05]">{p.title}</h1>
+            <p className="mt-3 text-lg text-muted leading-relaxed">{p.summary}</p>
             <Link href={p.seller.username ? `/@${p.seller.username}` : '#'} className="mt-4 inline-flex items-center gap-2 text-sm text-zinc-600 dark:text-slate-300 hover:text-primary">
               <Avatar src={p.seller.image} name={p.seller.name} size={28} /> <span>bởi <strong className="font-semibold">{p.seller.name}</strong></span>
             </Link>
           </div>
 
           {p.coverImage && (
-            <div className="aspect-[16/9] overflow-hidden rounded-2xl border border-card-line">
+            <div className="aspect-[16/9] overflow-hidden rounded-[1.75rem] ui-glass">
               <ProductCover src={p.coverImage} label={p.categoryLabel} />
             </div>
           )}
@@ -153,7 +154,7 @@ export default async function ProductPage({ params }: Params) {
                     <span className={`absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-zinc-900 ${i === 0 ? 'bg-brand' : 'bg-zinc-300 dark:bg-white/20'}`} />
                     <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
                       <span className="font-semibold text-zinc-800 dark:text-white">v{r.version}</span>
-                      {i === 0 && <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Mới nhất</span>}
+                      {i === 0 && <span className="text-xs font-semibold text-primary">Mới nhất</span>}
                       <time dateTime={r.createdAt} className="text-xs text-zinc-500 tabular-nums">{new Date(r.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}</time>
                     </p>
                     <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-zinc-600 dark:text-slate-300">{r.notes}</p>

@@ -3,12 +3,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState, useTransition, useMemo, useRef } from 'react';
-import { MessageCircle, Send, User, Reply, Trash2, ArrowDownUp, ThumbsUp, ThumbsDown, ImagePlus, X } from 'lucide-react';
+import { MessageCircle, Send, Reply, Trash2, ArrowDownUp, ThumbsUp, ThumbsDown, ImagePlus, X } from 'lucide-react';
 import { createCommentAction, deleteCommentAction, toggleCommentLikeAction, getRepliesAction, type CommentWithAuthor } from '@/features/articles/actions/comment';
 import { useSession } from 'next-auth/react';
 import AvatarImg from '@/components/shared/Avatar';
 import { toast } from 'sonner';
 import { compressImage } from '@/lib/compress-image';
+import EmptyState from '@/components/shared/EmptyState';
 
 const MAX_IMAGES = 4;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB raw; compressed before upload
@@ -341,7 +342,7 @@ export default function ArticleComments({
               onChange={e => setText(e.target.value)}
               placeholder="Viết bình luận của bạn..."
               disabled={isPending}
-              className="w-full bg-white dark:bg-white/[0.02] border border-zinc-300 dark:border-white/10 rounded-2xl p-4 pr-24 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all min-h-[100px] resize-none text-zinc-800 dark:text-white placeholder:text-zinc-500 disabled:opacity-60"
+              className="w-full ui-glass rounded-2xl p-4 pr-24 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all min-h-[100px] resize-none text-zinc-800 dark:text-white placeholder:text-zinc-500 disabled:opacity-60"
             />
             {previews.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">
@@ -600,17 +601,11 @@ export default function ArticleComments({
       </div>
 
       {filtered.length === 0 && sort === 'mine' && comments.length > 0 && (
-        <div className="py-12 text-center text-zinc-500">
-          <User className="w-8 h-8 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">Bạn chưa có bình luận nào.</p>
-        </div>
+        <EmptyState bare size="sm" art="comment" title="Bạn chưa bình luận bài này" />
       )}
 
       {comments.length === 0 && (
-        <div className="py-16 text-center text-zinc-500">
-          <MessageCircle className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">Chưa có bình luận nào. Hãy là người đầu tiên!</p>
-        </div>
+        <EmptyState bare size="sm" art="comment" title="Chưa có bình luận nào" description="Hãy là người đầu tiên chia sẻ suy nghĩ." />
       )}
     </div>
   );

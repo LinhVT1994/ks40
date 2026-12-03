@@ -1,16 +1,17 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { BookOpen, FileText, KeyRound, LogIn, PenLine, Plug, ShieldCheck, Store, UserRound } from 'lucide-react';
-import { SITE_URL } from '@/lib/seo';
+import { SITE_URL, ogCardUrl } from '@/lib/seo';
 import { PUBLIC_TOOLS } from '@/features/mcp/server/tools';
 import { accountTools } from '@/features/mcp/server/account-tools';
 import CopyCode from '@/features/mcp/components/CopyCode';
 
 export const metadata: Metadata = {
   title: 'MCP server & plugin',
-  description: 'Kết nối Claude, Cursor, VS Code với Lenote qua MCP: tìm và đọc bài viết, tra thuật ngữ, xem sản phẩm ngay trong trợ lý AI.',
+  description: 'Kết nối Claude, Cursor, VS Code với Lenote qua MCP (Model Context Protocol): tìm và đọc bài viết, tra thuật ngữ, soạn nháp ngay trong trợ lý AI. Hướng dẫn cài đặt từng bước.',
+  keywords: ['MCP server', 'Model Context Protocol', 'Claude MCP', 'Cursor MCP', 'VS Code MCP', 'MCP tiếng Việt', 'cài đặt MCP'],
   alternates: { canonical: '/mcp' },
-  openGraph: { title: 'Lenote MCP server & plugin', url: `${SITE_URL}/mcp` },
+  openGraph: { title: 'Lenote MCP server & plugin', url: `${SITE_URL}/mcp`, images: [ogCardUrl({ title: 'Lenote MCP server & plugin', topic: 'MCP', desc: 'Kết nối Claude, Cursor và các AI agent với Lenote.' })] },
 };
 
 const ENDPOINT = `${SITE_URL}/api/mcp`;

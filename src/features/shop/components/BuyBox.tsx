@@ -42,7 +42,7 @@ export default function BuyBox({ p }: { p: ProductDetail }) {
   });
 
   return (
-    <div className="ui-panel p-5 space-y-4 shadow-[0_16px_40px_-24px_rgba(120,60,30,0.35)] dark:shadow-none">
+    <div className="ui-panel p-5 space-y-4 !rounded-[1.75rem]">
       <div className="flex items-baseline justify-between gap-3">
         {p.access === 'buyer' ? <span className="text-sm font-semibold text-zinc-700 dark:text-slate-200">{p.tier === 'STANDARD' ? 'Gói Thường' : tiered ? 'Gói Full' : 'Đã mua'}</span>
           : <span className={`text-2xl font-bold tabular-nums ${price > 0 ? 'text-zinc-800 dark:text-white' : 'text-emerald-700 dark:text-emerald-400'}`}>{priceText(price)}</span>}
@@ -90,8 +90,8 @@ export default function BuyBox({ p }: { p: ProductDetail }) {
             return (
               <button key={t} type="button" role="radio" aria-checked={on} onClick={() => setTier(t)}
                 className={cn('relative text-left rounded-2xl border px-4 pb-3.5 pt-3 transition-all',
-                  on ? 'border-primary bg-primary/[0.04] ring-1 ring-primary/30 shadow-[0_6px_20px_-10px_rgba(120,60,30,0.35)]' : 'border-zinc-200 dark:border-white/10 hover:border-primary/40')}>
-                {full && <span className="absolute -top-2.5 right-3 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">Khuyên dùng</span>}
+                  on ? 'border-primary bg-primary/[0.04] ring-1 ring-primary/30 shadow-[0_6px_20px_-10px_rgba(0,113,227,0.35)]' : 'border-zinc-200 dark:border-white/10 hover:border-primary/40')}>
+                {full && <span className="absolute -top-2.5 right-3 rounded-full bg-brand px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">Khuyên dùng</span>}
                 <span className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-white">
                     <span className={cn('flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors', on ? 'border-primary' : 'border-zinc-300 dark:border-white/20')}>

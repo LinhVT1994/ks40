@@ -687,3 +687,4 @@ export async function getPopularTagsAction(limit = 12) {
   const role = (session?.user as { role?: string })?.role ?? 'GUEST';
   return _getPopularTagsCached(limit, role);
 }
+

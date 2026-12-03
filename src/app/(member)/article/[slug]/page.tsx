@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { createHash } from 'node:crypto';
 import { auth } from '@/auth';
 import { getArticleBySlugStaticAction, getArticleUserInteractionAction, getArticlePreviewAction, getArticlesAction, getArticleNavigationAction, getSeriesContextAction } from '@/features/articles/actions/article';
 import type { ArticleCard } from '@/features/articles/actions/article';
@@ -43,14 +44,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title       = seo?.seoTitle ?? article.title;
   const fullTitle   = `${title} | ${SITE_NAME}`;
   const description = seo?.seoDescription ?? article.summary ?? `Đọc bài viết ${article.title} trên ${SITE_NAME}`;
-  const rawImage    = seo?.ogImage ?? article.thumbnail ?? article.cover;
-  const ogImage     = rawImage
-    ? (rawImage.startsWith('http') ? rawImage : `${SITE_URL}${rawImage}`)
-    : `${SITE_URL}/og?title=${encodeURIComponent(article.title)}&author=${encodeURIComponent(article.author?.name ?? 'Unknown')}&topic=${encodeURIComponent(article.topic?.label ?? '')}&color=${encodeURIComponent(article.topic?.color ?? '#64748b')}`;
+  // An author-set share image wins; otherwise the generated card (title, author, picture) in the site style.
+  // The version changes with the fields drawn on it, so social crawlers refetch after edits.
+  const cardVersion = createHash('sha256').update(JSON.stringify([article.title, article.summary, article.thumbnail, article.cover, article.topic?.label, article.readTime, article.author?.name])).digest('hex').slice(0, 12);
+  const ogImage     = seo?.ogImage
+    ? (seo.ogImage.startsWith('http') ? seo.ogImage : `${SITE_URL}${seo.ogImage}`)
+    : `${SITE_URL}/og/article/${encodeURIComponent(slug)}?v=${cardVersion}`;
+
+  // Tags are what the author says the article is about; topic and author widen it to related searches.
+  const keywords = [...new Set([
+    ...article.tags.map(t => t.tag.name),
+    ...(article.topic?.label ? [article.topic.label] : []),
+    article.author?.name,
+  ].filter((k): k is string => !!k))];
 
   return {
     title,
     description,
+    keywords,
+    authors: [{ name: article.author.name, url: `${SITE_URL}/@${article.author.id}` }],
+    category: article.topic?.label,
     robots: isPrivate
       ? { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } }
       : { index: true,  follow: true },

@@ -46,30 +46,32 @@ export default function ProfileCover({ cover: initialCover, editable = false }: 
 
   return (
     <>
-      {/* The wall: a full-width background behind the header; the profile starts below it */}
-      <div className="absolute top-0 left-0 right-0 h-[300px] sm:h-[360px] lg:h-[420px] -z-10 overflow-hidden" aria-hidden="true">
-        <CoverBackground cover={cover} />
-        {/* Short fade so the wall's bottom edge melts into the page */}
-        <div className="absolute inset-x-0 bottom-0 h-1/5 bg-gradient-to-b from-transparent to-background-light dark:to-background-dark" />
+      {/* The cover: a rounded banner under the top bar, aligned with the profile content */}
+      <div className="absolute top-[84px] left-0 right-0 h-[200px] sm:h-[240px] lg:h-[280px] -z-10" aria-hidden="true">
+        <div className="mx-auto h-full max-w-[1200px] px-4 sm:px-6 lg:px-8">
+          <div className="relative h-full overflow-hidden rounded-[1.75rem] ring-1 ring-inset ring-black/[0.05] dark:ring-white/[0.08]">
+            <CoverBackground cover={cover} />
+          </div>
+        </div>
       </div>
 
       {editable && (
-        <div className="absolute top-[80px] sm:top-[88px] left-0 right-0 z-20 pointer-events-none">
-          <div className="max-w-[1600px] mx-auto px-6 sm:px-8 lg:px-10 flex justify-end">
+        <div className="absolute top-[96px] left-0 right-0 z-20 pointer-events-none">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pr-7 sm:pr-9 lg:pr-11 flex justify-end">
             <div ref={panelRef} className="relative pointer-events-auto">
               <button
                 type="button"
                 onClick={() => setOpen(o => !o)}
                 disabled={busy}
                 aria-expanded={open}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface/85 dark:bg-black/50 backdrop-blur-md border border-zinc-200/80 dark:border-white/10 text-zinc-700 dark:text-slate-200 shadow-sm hover:bg-surface dark:hover:bg-black/70 transition-colors disabled:opacity-60"
+                className="ui-glass inline-flex items-center gap-2 h-9 px-4 rounded-full text-[13px] font-medium text-ink transition-colors disabled:opacity-60"
               >
                 {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />}
                 Ảnh bìa
               </button>
 
               {open && (
-                <div className="absolute right-0 mt-2 w-[min(320px,calc(100vw-48px))] p-4 rounded-2xl bg-surface dark:bg-[#2b2924] border border-zinc-200 dark:border-white/10 shadow-xl">
+                <div className="absolute right-0 mt-2 w-[min(320px,calc(100vw-48px))] p-4 rounded-2xl bg-surface border border-line shadow-xl">
                   <CoverPicker cover={cover} onChange={setCover} onUploaded={() => setOpen(false)} onBusyChange={setBusy} />
                 </div>
               )}

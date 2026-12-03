@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { auth } from '@/auth';
 import { getMyProductsAction } from '@/features/shop/actions/products';
 import MyProductList from '@/features/shop/components/MyProductList';
+import EmptyState from '@/components/shared/EmptyState';
 
 export const metadata: Metadata = { title: 'Cửa hàng của tôi', robots: { index: false, follow: false } };
 
@@ -27,10 +28,8 @@ export default async function ManageShopPage() {
       {!data.canSell && <p className="mb-4 text-[11px] rounded-lg px-3 py-2 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">Quyền bán sản phẩm của bạn đã bị tắt; sản phẩm đang ẩn khỏi cửa hàng. Người đã mua vẫn tải được.</p>}
 
       {data.products.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-white/10 py-16 text-center">
-          <p className="text-sm text-zinc-500">Bạn chưa có sản phẩm nào.</p>
-          <Link href="/shop/manage/new" className="mt-4 inline-flex ui-button"><Plus className="w-4 h-4" /> Tạo sản phẩm đầu tiên</Link>
-        </div>
+        <EmptyState art="shop" title="Bạn chưa có sản phẩm nào" description="Đăng plugin, template hoặc script đầu tiên để bán trên Lenote."
+          action={<Link href="/shop/manage/new" className="ui-pill ui-pill-primary"><Plus className="w-4 h-4" /> Tạo sản phẩm đầu tiên</Link>} />
       ) : (
         <MyProductList products={data.products} />
       )}

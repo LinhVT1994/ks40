@@ -3,13 +3,14 @@
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Loader2, QrCode, Receipt, X } from 'lucide-react';
+import { Loader2, QrCode, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { cancelOrderAction, getOrderPaymentAction, type MyOrder, type OrderPayment } from '../actions/cart';
 import PaymentPanel from '@/features/consultations/components/PaymentPanel';
 import { Dialog } from '@/features/consultations/components/dialog-ui';
 import { formatVnd } from '@/features/consultations/lib/payment';
 import { cn } from '@/lib/utils';
+import EmptyState from '@/components/shared/EmptyState';
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
@@ -56,11 +57,8 @@ export default function OrdersClient({ orders }: { orders: MyOrder[] }) {
 
   if (orders.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-white/10 py-16 text-center">
-        <Receipt className="mx-auto w-8 h-8 text-zinc-300" />
-        <p className="mt-3 text-sm text-zinc-500">Bạn chưa có đơn hàng nào.</p>
-        <Link href="/shop" className="mt-4 inline-flex ui-button">Xem cửa hàng</Link>
-      </div>
+      <EmptyState art="shop" title="Bạn chưa có đơn hàng nào" description="Công cụ và template bạn mua sẽ nằm ở đây để tải lại bất cứ lúc nào."
+        action={<Link href="/shop" className="ui-pill ui-pill-primary">Xem cửa hàng</Link>} />
     );
   }
 
