@@ -659,7 +659,13 @@ export default function ProfileClient({
   return (
     <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
       <aside className="w-full lg:w-[260px] flex-shrink-0 lg:sticky lg:top-24 order-1">
-        <div className="flex flex-col items-center lg:items-start text-center lg:text-left lg:pl-5">
+        <div className="relative flex flex-col items-center lg:items-start text-center lg:text-left lg:pl-5">
+          {isOwner && (
+            <Link href="/settings" aria-label="Cài đặt" title="Cài đặt"
+              className="ui-pill-glass absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-full text-muted transition-colors hover:text-ink">
+              <Settings className="h-[18px] w-[18px]" aria-hidden="true" />
+            </Link>
+          )}
           <div className="relative -mt-[76px] lg:-mt-[84px] h-24 w-24 lg:h-28 lg:w-28 overflow-hidden rounded-full bg-surface ring-4 ring-[var(--ui-canvas)] shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]">
             <Image src={user.avatarUrl} alt={user.name ?? ''} fill unoptimized priority sizes="112px" className="object-cover" />
           </div>
@@ -678,10 +684,9 @@ export default function ProfileClient({
             ))}
           </dl>
 
-          {isOwner && (
+          {isOwner && canWrite && (
             <div className="mt-6 flex w-full flex-wrap justify-center gap-2.5 lg:justify-start">
-              {canWrite && <Link href="/write" className="ui-pill ui-pill-primary"><PenLine className="h-4 w-4" /> Viết bài mới</Link>}
-              <Link href="/settings" className="ui-pill ui-pill-glass" aria-label="Cài đặt" title="Cài đặt"><Settings className="h-4 w-4" aria-hidden="true" /></Link>
+              <Link href="/write" className="ui-pill ui-pill-primary"><PenLine className="h-4 w-4" /> Viết bài mới</Link>
             </div>
           )}
 

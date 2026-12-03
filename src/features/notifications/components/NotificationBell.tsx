@@ -233,13 +233,10 @@ export default function NotificationBell() {
         <BellIcon count={unreadCount} />
       </button>
 
-      <AnimatePresence>
-        {open && (
-          isMobile 
-            ? createPortal(dropdownContent, document.body)
-            : dropdownContent
-        )}
-      </AnimatePresence>
+      {/* AnimatePresence skips portals among its children, so on phones the portal wraps it instead. */}
+      {isMobile
+        ? createPortal(<AnimatePresence>{open && dropdownContent}</AnimatePresence>, document.body)
+        : <AnimatePresence>{open && dropdownContent}</AnimatePresence>}
     </div>
   );
 }

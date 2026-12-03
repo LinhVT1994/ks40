@@ -238,8 +238,8 @@ export default async function ArticleDetailPage({ params }: Props) {
           {!isGated && (
             <>
               <div data-focus-hide className="hidden xl:block absolute right-full top-0 h-full pointer-events-none">
-                <div className="sticky top-28 pr-12 xl:pr-14 2xl:pr-24 transition-all pointer-events-auto">
-                  <aside className="xl:w-60 2xl:w-64">
+                <div className="sticky top-0 h-screen flex flex-col justify-center pr-12 xl:pr-14 2xl:pr-24 transition-all">
+                  <aside className="xl:w-60 2xl:w-64 pointer-events-auto">
                     <FloatingTOC headings={headings} />
                   </aside>
                 </div>
