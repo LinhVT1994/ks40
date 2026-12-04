@@ -1,10 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import SectionLoader from '@/components/shared/SectionLoader';
 import { Suspense } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { User } from 'next-auth';
-import { UserCircle, SlidersHorizontal, Shield, Bell, Plug } from 'lucide-react';
+import { UserCircle, SlidersHorizontal, Shield, Bell, Plug, Landmark } from 'lucide-react';
+import { PayoutAccountCard } from '@/features/consultations/components/EarningsPanel';
+import type { PaymentAccount } from '@/features/consultations/lib/payment';
 import SettingsProfile from './SettingsProfile';
 import SettingsPreferences from './SettingsPreferences';
 import SettingsSecurity from './SettingsSecurity';
@@ -22,6 +25,7 @@ function SettingsLayoutContent({
   availableTopics,
   apiKeys,
   emailPrefs,
+  payout,
 }: {
   user: User;
   initialOccupation: string | null;
@@ -30,13 +34,15 @@ function SettingsLayoutContent({
   availableTopics: TopicItem[];
   apiKeys: { keys: ApiKeyRow[]; isWriter: boolean; endpoint: string } | null;
   emailPrefs: EmailPrefs | null;
+  /** Creators only: the bank account they are paid into. */
+  payout: { account: PaymentAccount | null } | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const tabParam = searchParams.get('tab');
-  const validTabs = ['profile', 'preferences', 'security', 'notifications', 'api'];
+  const validTabs = ['profile', 'preferences', 'security', 'notifications', 'api', ...(payout ? ['payout'] : [])];
   const activeTab = tabParam && validTabs.includes(tabParam) ? tabParam : 'profile';
 
   const handleTabChange = (id: string) => {
@@ -51,7 +57,8 @@ function SettingsLayoutContent({
     { id: 'security', label: 'Bảo mật', icon: Shield, disabled: false },
     { id: 'notifications', label: 'Thông báo', icon: Bell, disabled: false },
     { id: 'api', label: 'MCP & API', icon: Plug, disabled: false },
-  ] as const;
+    ...(payout ? [{ id: 'payout', label: 'Nhận tiền', icon: Landmark, disabled: false }] : []),
+  ];
 
   return (
     <div className="flex flex-col md:flex-row items-start gap-8 md:gap-12 w-full mt-10">
@@ -132,6 +139,16 @@ function SettingsLayoutContent({
               <p className="text-sm text-zinc-500 mt-2 max-w-lg leading-relaxed">Cho trợ lý AI dùng tài khoản Lenote của bạn: đọc bài theo quyền của bạn và (nếu được phép) viết bài. <a href="/mcp" className="text-primary hover:underline">Hướng dẫn kết nối</a>.</p>
             </div>
             <SettingsApiKeys {...apiKeys} />
+          </div>
+        )}
+
+        {activeTab === 'payout' && payout && (
+          <div className="ui-panel p-6 sm:p-8">
+            <div className="mb-8 pb-6 border-b border-zinc-200 dark:border-white/5">
+              <h2 className="text-xl font-display font-bold text-zinc-800 dark:text-white">Nhận tiền</h2>
+              <p className="text-sm text-zinc-500 mt-2 max-w-lg leading-relaxed">Tài khoản ngân hàng nhận thu nhập từ tư vấn, sản phẩm và tiền bạn đọc ủng hộ. Xem số đã nhận trong <Link href="/earnings" className="text-primary hover:underline">Thu nhập</Link>.</p>
+            </div>
+            <PayoutAccountCard account={payout.account} className="" />
           </div>
         )}
       </div>

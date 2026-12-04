@@ -8,6 +8,7 @@ import type { Metadata } from 'next';
 import { getApiKeysAction } from '@/features/mcp/actions/keys';
 import { SITE_URL } from '@/lib/seo';
 import { getEmailPrefsAction } from '@/features/notifications/actions/prefs';
+import { parsePaymentAccount } from '@/features/consultations/lib/payment';
 
 export const metadata: Metadata = {
   title:  'Cài đặt',
@@ -20,7 +21,7 @@ export default async function SettingsPage() {
 
   const [prefs, dbUser, availableTopics, followedTopics, apiKeys, emailPrefs] = await Promise.all([
     getPreferencesAction(),
-    db.user.findUnique({ where: { id: session.user.id }, select: { name: true, bio: true, username: true, coverImage: true, websiteUrl: true, facebookUrl: true, instagramUrl: true, twitterUrl: true, linkedinUrl: true, githubUrl: true, youtubeUrl: true } }),
+    db.user.findUnique({ where: { id: session.user.id }, select: { canWrite: true, canConsult: true, canSell: true, consultationSettings: { select: { payoutAccount: true } }, name: true, bio: true, username: true, coverImage: true, websiteUrl: true, facebookUrl: true, instagramUrl: true, twitterUrl: true, linkedinUrl: true, githubUrl: true, youtubeUrl: true } }),
     getEnabledTopicsAction(),
     db.topicFollow.findMany({ where: { userId: session.user.id }, select: { topicId: true } }),
     getApiKeysAction(),
@@ -43,6 +44,11 @@ export default async function SettingsPage() {
   };
 
   const initialTopics = followedTopics.map(f => f.topicId);
+  // Writers, hosts and sellers get paid (and can receive donations), so they manage the bank account here too.
+  const parsedAccount = parsePaymentAccount(dbUser?.consultationSettings?.payoutAccount);
+  const payout = dbUser && (dbUser.canWrite || dbUser.canConsult || dbUser.canSell)
+    ? { account: parsedAccount.ok ? parsedAccount.account : null }
+    : null;
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 md:px-8 py-10 w-full animate-in fade-in duration-500">
@@ -59,6 +65,7 @@ export default async function SettingsPage() {
         availableTopics={availableTopics}
         apiKeys={apiKeys && { ...apiKeys, endpoint: `${SITE_URL}/api/mcp` }}
         emailPrefs={emailPrefs}
+        payout={payout}
       />
     </div>
   );

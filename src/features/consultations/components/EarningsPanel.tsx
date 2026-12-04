@@ -39,8 +39,8 @@ function StateBadge({ s }: { s: EarningSession }) {
   return <span className={cn('inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md whitespace-nowrap', cls)}>{s.state === 'refund' && s.refunded ? 'Đã hoàn tiền' : label}</span>;
 }
 
-/** Where admins send this host's money. */
-function PayoutAccountCard({ account }: { account: PaymentAccount | null }) {
+/** Where admins send this creator's money (also in Settings, where it sits in that page's own panel). */
+export function PayoutAccountCard({ account, className = 'ui-panel p-4 sm:p-5' }: { account: PaymentAccount | null; className?: string }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<PaymentAccount>(account ?? { bankBin: '', accountNumber: '', accountName: '' });
@@ -56,7 +56,7 @@ function PayoutAccountCard({ account }: { account: PaymentAccount | null }) {
   });
 
   return (
-    <section className="ui-panel p-4 sm:p-5">
+    <section className={className}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-white"><Landmark className="w-4 h-4 text-primary" /> Tài khoản nhận thu nhập</h2>
