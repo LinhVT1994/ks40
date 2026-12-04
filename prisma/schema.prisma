@@ -218,6 +218,8 @@ model Article {
   seriesOrder       Int?
   nextArticleId     String?
   rejectionReason   String?
+  /// Set when the author pins the article to the top of their profile; newest pin first.
+  pinnedAt          DateTime?
   /// SEO overrides; empty = use title, summary, thumbnail/cover and /article/<slug>.
   seoTitle          String?
   seoDescription    String?
@@ -225,6 +227,8 @@ model Article {
   canonicalUrl      String?
   /// Image for social shares (Open Graph / Twitter), if different from the thumbnail.
   ogImage           String?
+  /// The search phrase the article targets; only drives the SEO tab's keyword checks.
+  focusKeyword      String?
   author            User            @relation(fields: [authorId], references: [id])
   nextArticle       Article?        @relation("ArticleNext", fields: [nextArticleId], references: [id])
   prevForArticles   Article[]       @relation("ArticleNext")
@@ -240,6 +244,7 @@ model Article {
 
   @@index([status, publishedAt])
   @@index([authorId])
+  @@index([authorId, pinnedAt])
   @@index([topicId])
   @@index([seriesId, seriesOrder])
 }
