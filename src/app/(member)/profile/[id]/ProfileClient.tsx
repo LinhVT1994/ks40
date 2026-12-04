@@ -7,10 +7,11 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import {
   Heart, Eye, Clock, Calendar, FileText, Star,
   Bookmark, History, PenLine, Trash2, Settings,
-  AlertCircle, UserCheck, UserMinus, Store, Plus, Globe, Facebook, Instagram, Twitter, Linkedin, Github, Youtube, Music,
+  AlertCircle, BarChart3, Pin, PinOff, UserCheck, UserMinus, Store, Plus, Globe, Facebook, Instagram, Twitter, Linkedin, Github, Youtube, Music,
   MessageSquareText,
 } from 'lucide-react';
-import { deleteMemberArticleAction } from '@/features/member/actions/write';
+import { deleteMemberArticleAction, togglePinArticleAction } from '@/features/member/actions/write';
+import type { ProfileArticleSort } from '@/features/member/actions/profile';
 import type { TopicItem } from '@/features/admin/actions/topic';
 import ProfileArticleCard from '@/features/member/components/ProfileArticleCard';
 import { cn } from '@/lib/utils';
@@ -49,7 +50,7 @@ function timeAgo(date: Date) {
 type Article = {
   id: string; title: string; slug: string; summary: string | null;
   thumbnail: string | null; thumbnailPosition: string | null;
-  topic: TopicBadge; readTime: number; viewCount: number; publishedAt: Date | null;
+  topic: TopicBadge; readTime: number; viewCount: number; publishedAt: Date | null; pinnedAt?: Date | null;
   _count: { likes: number; comments: number };
 };
 
@@ -97,46 +98,113 @@ type AuthorRatingStats = {
 };
 
 /* ── Sub-components ─────────────────────────────────────────── */
-function ArticleList({ articles: initialArticles, totalArticles, totalPages: initialTotalPages, userId }: {
+const ARTICLE_SORTS: { value: ProfileArticleSort; label: string }[] = [
+  { value: 'newest', label: 'Mới nhất' },
+  { value: 'oldest', label: 'Cũ nhất' },
+  { value: 'views', label: 'Xem nhiều' },
+  { value: 'likes', label: 'Thích nhiều' },
+];
+
+function ArticleList({ articles: initialArticles, totalArticles: initialTotal, totalPages: initialTotalPages, userId }: {
   articles: Article[];
   totalArticles: number;
   totalPages: number;
   userId: string;
 }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<ProfileArticleSort>('newest');
   const [articles, setArticles] = useState(initialArticles);
+  const [total, setTotal] = useState(initialTotal);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
   const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const goToPage = async (newPage: number) => {
-    if (newPage === page || newPage < 1 || newPage > totalPages) return;
+  const load = async (newPage: number, newSort: ProfileArticleSort) => {
     setLoading(true);
     try {
       const { getProfileArticlesAction } = await import('@/features/member/actions/profile');
-      const result = await getProfileArticlesAction(userId, newPage);
+      const result = await getProfileArticlesAction(userId, newPage, undefined, newSort);
       if (result.success && result.data) {
         setArticles(result.data as Article[]);
         setPage(newPage);
-        setTotalPages(result.totalPages ?? initialTotalPages);
+        setTotal(result.total);
+        setTotalPages(result.totalPages ?? 0);
       }
     } finally {
       setLoading(false);
     }
   };
 
-  if (totalArticles === 0)
+  const goToPage = (newPage: number) => {
+    if (newPage === page || newPage < 1 || newPage > totalPages) return;
+    load(newPage, sort);
+  };
+
+  const changeSort = (next: ProfileArticleSort) => {
+    if (next === sort) return;
+    setSort(next);
+    load(1, next);
+  };
+
+  const togglePin = async (a: Article) => {
+    setBusy(a.id); setError(null);
+    const res = await togglePinArticleAction(a.id);
+    setBusy(null);
+    if (!res.success) { setError(res.error); return; }
+    await load(page, sort); // pinned articles move to the top
+  };
+
+  const remove = async (a: Article) => {
+    const lost = a._count.comments + a._count.likes > 0 ? ` ${a._count.likes} lượt thích và ${a._count.comments} bình luận cũng sẽ mất.` : '';
+    if (!confirm(`Xoá vĩnh viễn bài "${a.title}"?${lost} Không thể hoàn tác.`)) return;
+    setBusy(a.id); setError(null);
+    const res = await deleteMemberArticleAction(a.id);
+    setBusy(null);
+    if (!res.success) { setError(res.error); return; }
+    const lastOnPage = articles.length === 1 && page > 1;
+    await load(lastOnPage ? page - 1 : page, sort);
+  };
+
+  if (total === 0)
     return (
       <EmptyState art="articles" title="Bạn chưa đăng bài viết nào" description="Chia sẻ điều bạn biết, bài đầu tiên sẽ hiện ở đây."
         action={<Link href="/write" className="ui-pill ui-pill-primary">Viết bài mới</Link>} />
     );
 
+  const ownerBtn = 'ui-glass flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors disabled:opacity-50';
+
   return (
     <div>
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <nav aria-label="Sắp xếp" className="ui-segmented">
+          {ARTICLE_SORTS.map(o => (
+            <button key={o.value} type="button" onClick={() => changeSort(o.value)} disabled={loading} aria-pressed={sort === o.value} className={sort === o.value ? 'is-active' : undefined}>
+              {o.label}
+            </button>
+          ))}
+        </nav>
+      </div>
+      {error && <p role="alert" className="mb-4 text-sm text-rose-600">{error}</p>}
+
       <div className={cn("grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 transition-opacity duration-500", loading ? "opacity-50" : "opacity-100")}>
         {articles.map((a, i) => (
-          <ProfileArticleCard key={a.id} article={a as any} index={i} />
+          <ProfileArticleCard key={a.id} article={a as any} index={i} featurePinned
+            actions={<>
+              <Link href={`/analytics?article=${a.id}`} aria-label="Xem hiệu suất" title="Xem hiệu suất"
+                className={cn(ownerBtn, 'hover:text-[var(--color-primary)]')}>
+                <BarChart3 className="h-4 w-4" />
+              </Link>
+              <button type="button" onClick={() => togglePin(a)} disabled={busy === a.id}
+                aria-label={a.pinnedAt ? 'Bỏ ghim' : 'Ghim lên đầu'} title={a.pinnedAt ? 'Bỏ ghim' : 'Ghim lên đầu'}
+                className={cn(ownerBtn, a.pinnedAt ? 'text-[var(--color-primary)]' : 'hover:text-[var(--color-primary)]')}>
+                {a.pinnedAt ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
+              </button>
+              <button type="button" onClick={() => remove(a)} disabled={busy === a.id}
+                aria-label="Xoá bài viết" title="Xoá bài viết" className={cn(ownerBtn, 'hover:text-rose-600')}>
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </>} />
         ))}
       </div>
 
@@ -659,20 +727,23 @@ export default function ProfileClient({
   return (
     <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
       <aside className="w-full lg:w-[260px] flex-shrink-0 lg:sticky lg:top-24 order-1">
-        <div className="relative flex flex-col items-center lg:items-start text-center lg:text-left lg:pl-5">
+        <div className="relative flex flex-col items-start text-left lg:pl-5">
           {isOwner && (
             <Link href="/settings" aria-label="Cài đặt" title="Cài đặt"
-              className="ui-pill-glass absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-full text-muted transition-colors hover:text-ink">
+              className="ui-pill-glass absolute right-0 top-0 z-10 hidden h-10 w-10 lg:flex items-center justify-center rounded-full text-muted transition-colors hover:text-ink">
               <Settings className="h-[18px] w-[18px]" aria-hidden="true" />
             </Link>
           )}
-          <div className="relative -mt-[76px] lg:-mt-[84px] h-24 w-24 lg:h-28 lg:w-28 overflow-hidden rounded-full bg-surface ring-4 ring-[var(--ui-canvas)] shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]">
+          <div className="ui-profile-head">
+            <div className="relative lg:-mt-[84px] h-20 w-20 shrink-0 lg:h-28 lg:w-28 overflow-hidden rounded-full bg-surface ring-4 ring-[var(--ui-canvas)] shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]">
             <Image src={user.avatarUrl} alt={user.name ?? ''} fill unoptimized priority sizes="112px" className="object-cover" />
           </div>
-
-          <h1 className="mt-4 text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-ink">{user.name}</h1>
-          {user.username && <p className="mt-0.5 text-[15px] text-muted">@{user.username}</p>}
-          {user.bio && <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-ink/80">{user.bio}</p>}
+            <div className="ui-profile-name min-w-0">
+              <h1 className="line-clamp-1 lg:line-clamp-2 text-[1.1875rem] lg:mt-4 lg:text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-[var(--color-primary)] lg:text-ink">{user.name}</h1>
+              {user.username && <p className="mt-0.5 text-sm lg:text-[15px] text-muted">@{user.username}</p>}
+            </div>
+          </div>
+          {user.bio && <p className="mt-3 text-[15px] leading-relaxed text-ink/80">{user.bio}</p>}
 
           <dl className="ui-profile-stats mt-5">
             {[
@@ -685,13 +756,14 @@ export default function ProfileClient({
           </dl>
 
           {isOwner && canWrite && (
-            <div className="mt-6 flex w-full flex-wrap justify-center gap-2.5 lg:justify-start">
+            <div className="ui-profile-actions mt-5 lg:mt-6">
               <Link href="/write" className="ui-pill ui-pill-primary"><PenLine className="h-4 w-4" /> Viết bài mới</Link>
+              <Link href="/analytics" className="ui-pill ui-pill-glass"><BarChart3 className="h-4 w-4" /> Phân tích</Link>
             </div>
           )}
 
           {socials.length > 0 && (
-            <div className="mt-5 flex flex-wrap justify-center gap-2 lg:justify-start">
+            <div className="mt-5 flex flex-wrap gap-2">
               {socials.map(({ key, icon: Icon, label }) => (
                 <a key={key} href={(user as any)[key]} target="_blank" rel="noopener noreferrer" title={label} aria-label={label}
                   className="ui-glass flex h-9 w-9 items-center justify-center rounded-full text-muted transition-colors hover:text-ink">

@@ -2,7 +2,7 @@
 
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { ArticleStatus, ArticleAudience, ArticleBadge, NotificationType } from '@prisma/client';
 import { createNotificationAction } from '@/lib/notifications';
 import { eventBus, EVENTS } from '@/lib/events/bus';
@@ -141,18 +141,57 @@ export async function updateMemberArticleAction(id: string, data: Partial<Member
   return updateDraft(user, id, withoutSeoUnlessAdmin(user, data));
 }
 
-export async function deleteMemberArticleAction(id: string): Promise<ActionResult> {
-  const user = await requireWriter();
+/** The signed-in user, for actions on articles they already own (writing rights are not needed to remove or pin their own). */
+async function requireUser() {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) throw new Error('Unauthorized');
+  const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, username: true } });
+  if (!user) throw new Error('Unauthorized');
+  return user;
+}
 
-  const article = await db.article.findUnique({ where: { id } });
+/** Deletes one of the author's own articles, published ones included; its comments, likes, ratings and bookmarks go with it. */
+export async function deleteMemberArticleAction(id: string): Promise<ActionResult> {
+  const user = await requireUser();
+
+  const article = await db.article.findUnique({ where: { id }, select: { authorId: true, status: true, slug: true } });
   if (!article) return { success: false, error: 'Bài viết không tồn tại.' };
   if (article.authorId !== user.id) return { success: false, error: 'Bạn chỉ có thể xoá bài viết của mình.' };
-  if (article.status === 'PUBLISHED') return { success: false, error: 'Không thể xoá bài đã được duyệt. Liên hệ admin.' };
 
   await db.article.delete({ where: { id } });
 
   revalidatePath(`/@${user.username || user.id}`);
+  revalidatePath('/me');
+  if (article.status === 'PUBLISHED') {
+    updateTag('articles');
+    revalidatePath('/');
+    revalidatePath(`/article/${article.slug}`);
+  }
   return { success: true, id };
+}
+
+const MAX_PINNED = 3;
+
+/** Pins or unpins one of the author's published articles at the top of their profile (at most three pinned). */
+export async function togglePinArticleAction(id: string): Promise<{ success: true; pinnedAt: Date | null } | { success: false; error: string }> {
+  const user = await requireUser();
+
+  const article = await db.article.findUnique({ where: { id }, select: { authorId: true, status: true, pinnedAt: true } });
+  if (!article || article.authorId !== user.id) return { success: false, error: 'Bài viết không tồn tại.' };
+  if (article.status !== 'PUBLISHED') return { success: false, error: 'Chỉ ghim được bài đã đăng.' };
+
+  if (!article.pinnedAt) {
+    const pinned = await db.article.count({ where: { authorId: user.id, status: 'PUBLISHED', pinnedAt: { not: null } } });
+    if (pinned >= MAX_PINNED) return { success: false, error: `Chỉ ghim tối đa ${MAX_PINNED} bài. Bỏ ghim một bài trước.` };
+  }
+
+  const pinnedAt = article.pinnedAt ? null : new Date();
+  await db.article.update({ where: { id }, data: { pinnedAt } });
+
+  revalidatePath(`/@${user.username || user.id}`);
+  revalidatePath('/me');
+  return { success: true, pinnedAt };
 }
 
 export async function submitMemberArticleAction(id: string): Promise<ActionResult> {

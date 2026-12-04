@@ -119,7 +119,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
 
       <ProfileCover cover={user.coverImage} />
 
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-[308px] sm:pt-[348px] lg:pt-[388px]">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-[258px] sm:pt-[348px] lg:pt-[388px]">
         <PublicProfileClient
           user={{
             ...user,

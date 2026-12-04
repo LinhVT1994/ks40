@@ -2,7 +2,7 @@
 
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
-import { ArticleStatus } from '@prisma/client';
+import { ArticleStatus, Prisma } from '@prisma/client';
 import { updateTag, revalidatePath } from 'next/cache';
 import { isCoverPresetValue } from '@/lib/profile-covers';
 
@@ -90,20 +90,31 @@ export async function getPublicProfileAction(identifier: string) {
 
 const ARTICLES_PER_PAGE = 9;
 
-export async function getProfileArticlesAction(userId: string, page: number = 1, limit: number = ARTICLES_PER_PAGE) {
+export type ProfileArticleSort = 'newest' | 'oldest' | 'views' | 'likes';
+
+const PROFILE_SORTS: Record<ProfileArticleSort, Prisma.ArticleOrderByWithRelationInput[]> = {
+  newest: [{ publishedAt: 'desc' }],
+  oldest: [{ publishedAt: 'asc' }],
+  views: [{ viewCount: 'desc' }, { publishedAt: 'desc' }],
+  likes: [{ likes: { _count: 'desc' } }, { publishedAt: 'desc' }],
+};
+
+/** An author's published articles: pinned ones first (newest pin first), then the rest in the chosen order. */
+export async function getProfileArticlesAction(userId: string, page: number = 1, limit: number = ARTICLES_PER_PAGE, sort: ProfileArticleSort = 'newest') {
   try {
     const skip = (page - 1) * limit;
+    const order = PROFILE_SORTS[sort] ?? PROFILE_SORTS.newest;
 
     const [articles, total] = await Promise.all([
       db.article.findMany({
         where: { authorId: userId, status: ArticleStatus.PUBLISHED },
-        orderBy: { publishedAt: 'desc' },
+        orderBy: [{ pinnedAt: { sort: 'desc', nulls: 'last' } }, ...order, { id: 'asc' }],
         select: {
           id: true, title: true, slug: true, summary: true,
           thumbnail: true, thumbnailPosition: true,
           topic: { select: { id: true, slug: true, label: true, emoji: true, color: true } },
           badges: true, readTime: true,
-          viewCount: true, publishedAt: true,
+          viewCount: true, publishedAt: true, pinnedAt: true,
           _count: { select: { likes: true, comments: true } },
         },
         skip,

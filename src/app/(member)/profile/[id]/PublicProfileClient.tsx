@@ -133,19 +133,22 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
     <div className="flex flex-col lg:flex-row gap-10 items-start">
       {/* 1. Left Column: Identity & Follow - Fixed Sticky Rail */}
       <aside className="w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-24 order-1">
-        <div className="flex flex-col items-center lg:items-start text-center lg:text-left lg:pl-5">
-          <div className="relative -mt-[76px] lg:-mt-[84px] h-24 w-24 lg:h-28 lg:w-28 overflow-hidden rounded-full bg-surface ring-4 ring-[var(--ui-canvas)] shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]">
+        <div className="flex flex-col items-start text-left lg:pl-5">
+          <div className="ui-profile-head">
+            <div className="relative lg:-mt-[84px] h-20 w-20 shrink-0 lg:h-28 lg:w-28 overflow-hidden rounded-full bg-surface ring-4 ring-[var(--ui-canvas)] shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]">
             <Image src={user.avatarUrl} alt={user.name ?? ''} fill unoptimized priority sizes="112px" className="object-cover" />
           </div>
-
-          <h1 className="mt-4 text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-ink">{user.name}</h1>
-          {user.username && <p className="mt-0.5 text-[15px] text-muted">@{user.username}</p>}
+            <div className="ui-profile-name min-w-0">
+              <h1 className="line-clamp-1 lg:line-clamp-2 text-[1.1875rem] lg:mt-4 lg:text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-[var(--color-primary)] lg:text-ink">{user.name}</h1>
+              {user.username && <p className="mt-0.5 text-sm lg:text-[15px] text-muted">@{user.username}</p>}
+            </div>
+          </div>
           {reviews.count > 0 && (
             <button type="button" onClick={() => showView('reviews')} className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
               <Stars value={reviews.average} /> <strong className="font-semibold text-ink tabular-nums">{reviews.average.toFixed(1)}</strong> · {reviews.count} đánh giá
             </button>
           )}
-          {user.bio && <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-ink/80">{user.bio}</p>}
+          {user.bio && <p className="mt-3 text-[15px] leading-relaxed text-ink/80">{user.bio}</p>}
 
           <dl className="ui-profile-stats mt-5">
             {[
@@ -158,7 +161,7 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
             ))}
           </dl>
 
-          <div className="mt-6 flex w-full flex-wrap justify-center gap-2.5 lg:justify-start">
+          <div className="ui-profile-actions mt-5 lg:mt-6">
             {session ? (
               <button type="button" onClick={handleFollow} disabled={isPending}
                 className={cn('ui-pill', isFollowing ? 'ui-pill-glass' : 'ui-pill-primary')}>
@@ -173,7 +176,7 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
           </div>
 
           {SOCIAL_LINKS.some(({ key }) => !!(user as any)[key]) && (
-            <div className="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
+            <div className="mt-5 flex flex-wrap gap-2">
               {SOCIAL_LINKS.map(({ key, icon: Icon, label }) => {
                 const url = (user as any)[key];
                 if (!url) return null;
@@ -190,7 +193,7 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
       </aside>
 
       {/* Center Column & Social Wrapper */}
-      <div className="flex-1 flex flex-col lg:flex-row items-start relative order-3 lg:order-2 h-full min-h-[600px]">
+      <div className="w-full min-w-0 flex-1 flex flex-col lg:flex-row items-start relative order-3 lg:order-2 h-full min-h-[600px]">
         <main className="w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-150">
           {tabs.length > 1 && (
             <div role="tablist" aria-label="Nội dung" className="ui-segmented mb-8">
@@ -223,8 +226,9 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
                 {articles.map((a, i) => (
                   <ProfileArticleCard 
                     key={a.id} 
-                    article={a as any} 
-                    index={i} 
+                    article={a as any}
+                    index={i}
+                    featurePinned
                   />
                 ))}
               </div>
