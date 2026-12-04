@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { auth } from '@/auth';
 import WelcomeSection from '@/features/member/components/WelcomeSection';
 import FeatureCards from '@/features/member/components/FeatureCards';
+import { getTrendingAuthors } from '@/features/member/server/trending';
 import { getArticlesAction, getPopularTagsAction } from '@/features/articles/actions/article';
 import { getEnabledTopicsAction } from '@/features/admin/actions/topic';
 import { getReadHistoryAction } from '@/features/articles/actions/read-history';
@@ -40,9 +41,10 @@ export default async function ExplorePage() {
     .slice(0, 15);
 
   // Discovery Articles (Strictly newest articles)
-  const [{ articles: discoveryArticles, totalPages: discoveryTotalPages }, featured] = await Promise.all([
+  const [{ articles: discoveryArticles, totalPages: discoveryTotalPages }, featured, trendingAuthors] = await Promise.all([
     getArticlesAction({ limit: 20 }),
     getFeaturedArticles(4),
+    getTrendingAuthors(user?.id),
   ]);
 
   const exploreJsonLd = {
@@ -95,6 +97,7 @@ export default async function ExplorePage() {
         initialHistory={history as any}
         initialFeed="discovery"
         excludeIds={featured.map(a => a.id)}
+        trendingAuthors={trendingAuthors}
       />
     </MemberContainer>
   );

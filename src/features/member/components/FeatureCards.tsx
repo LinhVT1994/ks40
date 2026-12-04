@@ -5,6 +5,8 @@ import { Heart, MessageCircle, LayoutGrid, Clock, Eye, Loader2, Bookmark, Chevro
 import Link from 'next/link';
 import Image from 'next/image';
 import TagList from './TagList';
+import TrendingPanel from './TrendingPanel';
+import type { TrendingAuthor } from '@/features/member/server/trending';
 import { GlanceTrigger } from './GlancePreview';
 import type { ArticleCard } from '@/features/articles/actions/article';
 import { getArticlesAction, getForYouArticlesAction } from '@/features/articles/actions/article';
@@ -36,6 +38,7 @@ export default function FeatureCards({
   initialHistory,
   initialFeed = 'followed',
   excludeIds = [],
+  trendingAuthors = [],
 }: {
   initialFollowedArticles: ArticleCard[];
   initialFollowedTotalPages: number;
@@ -52,6 +55,8 @@ export default function FeatureCards({
   initialFeed?: 'followed' | 'discovery' | 'saved';
   /** Articles already shown in the "Nổi bật" strip above; left out of the browse feeds. */
   excludeIds?: string[];
+  /** Writers for the "Thịnh hành → Tác giả" tab. */
+  trendingAuthors?: TrendingAuthor[];
 }) {
   const [activeFeed, setActiveFeed] = useState<'followed' | 'discovery' | 'saved'>(
     !isLoggedIn ? 'discovery' : initialFeed
@@ -445,7 +450,7 @@ export default function FeatureCards({
 
             <div className="xl:hidden mt-4 pt-6 border-t border-zinc-200 dark:border-white/5 space-y-12">
               <TagList tags={popularTags} />
-              <TrendingHorizontal articles={followedArticles} discoveryArticles={discoveryArticles} topicIds={topicIds} />
+              <TrendingPanel articles={followedArticles} discoveryArticles={discoveryArticles} topicIds={topicIds} authors={trendingAuthors} currentUserId={currentUserId} />
               {isLoggedIn && initialHistory && initialHistory.length > 0 && (
                 <RecentHistory history={initialHistory} currentUserId={currentUsername ?? currentUserId} />
               )}
@@ -456,7 +461,7 @@ export default function FeatureCards({
         <aside className="hidden xl:block xl:col-span-3 2xl:col-span-3 shrink-0 xl:border-l xl:border-zinc-200 dark:xl:border-white/5 xl:pl-4">
           <div className="xl:sticky xl:top-[100px] space-y-14">
             <TagList tags={popularTags} />
-            <TrendingSidebar articles={followedArticles} discoveryArticles={discoveryArticles} topicIds={topicIds} />
+            <TrendingPanel articles={followedArticles} discoveryArticles={discoveryArticles} topicIds={topicIds} authors={trendingAuthors} currentUserId={currentUserId} />
             {isLoggedIn && initialHistory && initialHistory.length > 0 && (
               <RecentHistory history={initialHistory} currentUserId={currentUsername ?? currentUserId} />
             )}
@@ -472,168 +477,6 @@ export default function FeatureCards({
         </div>
       )}
     </section>
-  );
-}
-
-function TrendingHorizontal({ articles, discoveryArticles, topicIds }: { articles: ArticleCard[]; discoveryArticles: ArticleCard[]; topicIds: string[] }) {
-  const trending = useMemo(() => {
-    // 1. Prioritize articles from followed topics
-    let followedTrending = articles.filter(a => topicIds.includes(a.topic.id));
-    
-    // 2. If fewer than 5, backfill from discovery pool
-    if (followedTrending.length < 5) {
-      const followedSet = new Set(followedTrending.map(a => a.id));
-      const fallbacks = [...discoveryArticles]
-        .filter(a => !followedSet.has(a.id))
-        .sort((a, b) => b.viewCount - a.viewCount)
-        .slice(0, 5 - followedTrending.length);
-      followedTrending = [...followedTrending, ...fallbacks];
-    }
-
-    return followedTrending.sort((a, b) => b.viewCount - a.viewCount).slice(0, 5);
-  }, [articles, discoveryArticles, topicIds]);
-
-  return (
-    <div>
-      <div className="flex items-center gap-2 mb-3">
-        <Eye className="w-4 h-4 text-primary" />
-        <h3 className="font-display text-[17px] font-semibold tracking-tight text-zinc-900 dark:text-white">Thịnh hành</h3>
-      </div>
-      <div className="flex flex-col">
-        {trending.map((article, idx) => (
-          <React.Fragment key={article.id}>
-            <GlanceTrigger article={article} className="relative group">
-              <Link 
-                href={`/article/${article.slug}`} 
-                className="absolute inset-0 z-20 cursor-pointer" 
-                aria-label={article.title}
-              />
-              <div className="py-3 hover:bg-zinc-100/80 dark:hover:bg-white/[0.02] transition-all duration-500 ease-[cubic-bezier(0.34,1,0.64,1)] flex flex-row items-stretch min-h-[120px] px-3 -mx-3 rounded-xl relative cursor-pointer group-hover:translate-x-1 group-hover:shadow-2xl group-hover:shadow-primary/5">
-                <div className="absolute -left-1 top-2 text-4xl font-semibold text-zinc-100 dark:text-white/[0.02] italic select-none z-0 group-hover:text-primary/20 transition-colors duration-500">
-                  {String(idx + 1).padStart(2, '0')}
-                </div>
-                <div className="w-24 sm:w-28 h-auto rounded-lg bg-cover bg-center shrink-0 border border-zinc-200 dark:border-white/5 relative z-10 overflow-hidden shadow-sm bg-zinc-100 dark:bg-white/5 flex items-center justify-center text-zinc-300 dark:text-white/20 font-bold text-2xl"
-                  style={article.thumbnail ? { backgroundImage: `url('${article.thumbnail}')`, backgroundPosition: article.thumbnailPosition ?? '50% 50%' } : undefined}
-                >
-                  {!article.thumbnail && article.title[0]}
-                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 pointer-events-none z-10 overflow-hidden">
-                    <div 
-                      className="absolute inset-0 w-full h-full bg-white/20 blur-[20px] -skew-x-[20deg]"
-                      style={{ animation: 'shimmer-sweep 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite' }}
-                    />
-                  </div>
-                </div>
-                <div className="flex-1 min-w-0 flex flex-col justify-center ml-4 relative z-10">
-                  <span className="text-xs text-muted font-semibold mb-1">{article.topic.label}</span>
-                  <h4 className="text-sm sm:text-[15px] font-bold text-zinc-800 dark:text-white group-hover:text-primary transition-colors line-clamp-2 leading-tight mb-2">
-                    {article.title}
-                  </h4>
-                  <div className="flex items-center gap-3 text-zinc-500 dark:text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span className="text-[11px] font-medium">{article.readTime}p</span>
-                    </span>
-                    <span className="flex items-center gap-1 group/stat transition-colors hover:text-rose-500">
-                      <Heart className="w-3.5 h-3.5" />
-                      <span className="text-[11px] font-medium">{article._count.likes}</span>
-                    </span>
-                    <span className="flex items-center gap-1 group/stat transition-colors hover:text-primary">
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span className="text-[11px] font-medium">{article._count.comments}</span>
-                    </span>
-                    <span className="flex items-center gap-1 text-zinc-500">
-                      <Eye className="w-3.5 h-3.5" />
-                      <span className="text-[11px] font-medium">{formatViews(article.viewCount)}</span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </GlanceTrigger>
-            {idx < trending.length - 1 && <div className="h-px bg-zinc-100 dark:bg-white/5 w-full my-1" />}
-          </React.Fragment>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function TrendingSidebar({ articles, discoveryArticles, topicIds }: { articles: ArticleCard[]; discoveryArticles: ArticleCard[]; topicIds: string[] }) {
-  const trending = useMemo(() => {
-    let list = articles.filter(a => topicIds.includes(a.topic.id));
-    if (list.length < 4) {
-      const listSet = new Set(list.map(a => a.id));
-      const fallbacks = [...discoveryArticles]
-        .filter(a => !listSet.has(a.id))
-        .sort((a, b) => b.viewCount - a.viewCount)
-        .slice(0, 4 - list.length);
-      list = [...list, ...fallbacks];
-    }
-    return list.sort((a, b) => b.viewCount - a.viewCount).slice(0, 4);
-  }, [articles, discoveryArticles, topicIds]);
-
-  return (
-    <div className="w-full">
-      <div className="flex items-center gap-2 mb-4 px-2">
-        <Eye className="w-4 h-4 text-primary" />
-        <h3 className="font-display text-[17px] font-semibold tracking-tight text-zinc-900 dark:text-white">Thịnh hành</h3>
-      </div>
-      <div className="flex flex-col gap-1">
-        {trending.map(article => (
-          <GlanceTrigger key={article.id} article={article} className="relative group">
-            <Link 
-              href={`/article/${article.slug}`} 
-              className="absolute inset-0 z-20 cursor-pointer" 
-              aria-label={article.title}
-            />
-            <div className="flex gap-4 p-2.5 hover:bg-zinc-100/80 dark:hover:bg-white/[0.02] transition-all duration-300 rounded-xl relative cursor-pointer group-hover:translate-x-1 group-hover:shadow-lg group-hover:shadow-primary/5">
-               <div className="absolute -left-1 -top-1 w-6 h-6 flex items-center justify-center text-[10px] font-semibold italic text-primary/40 dark:text-white/10 select-none group-hover:text-primary transition-colors duration-300">
-                  {String(trending.indexOf(article) + 1).padStart(2, '0')}
-               </div>
-              <div
-                className="w-14 h-14 rounded-lg bg-cover bg-center shrink-0 border border-zinc-200 dark:border-white/5 overflow-hidden shadow-sm bg-zinc-100 dark:bg-white/5 flex items-center justify-center text-zinc-300 dark:text-white/20 font-bold text-lg relative"
-                style={article.thumbnail ? { backgroundImage: `url('${article.thumbnail}')`, backgroundPosition: article.thumbnailPosition ?? '50% 50%' } : undefined}
-              >
-                {!article.thumbnail && article.title[0]}
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 pointer-events-none z-10 overflow-hidden">
-                  <div 
-                    className="absolute inset-0 w-full h-full bg-white/20 blur-[20px] -skew-x-[20deg]"
-                    style={{ animation: 'shimmer-sweep 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite' }}
-                  />
-                </div>
-              </div>
-              <div className="flex-1 min-w-0 pt-0.5 relative z-10 pointer-events-auto">
-                <h4 className="text-sm font-bold text-zinc-800 dark:text-white line-clamp-2 group-hover:text-primary transition-colors leading-tight mb-1.5">
-                  {article.title}
-                </h4>
-                <div className="flex items-center gap-2 text-zinc-500">
-                  <div className="flex items-center relative z-20">
-                    <Link 
-                      href={`/@${article.author.username || article.author.id}`}
-                      className="text-[10px] font-semibold text-zinc-600 dark:text-slate-400 truncate max-w-[90px] hover:text-primary transition-colors"
-                    >
-                      <span className="font-normal opacity-70">bởi</span> {article.author.name}
-                    </Link>
-                  </div>
-                  <span className="text-[10px] opacity-40">•</span>
-                  <span className="flex items-center gap-1">
-                    <Heart className="w-3 h-3" />
-                    <span className="text-[10px] font-semibold">{article._count.likes}</span>
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <MessageCircle className="w-3 h-3" />
-                    <span className="text-[10px] font-semibold">{article._count.comments}</span>
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Eye className="w-3 h-3" />
-                    <span className="text-[10px] font-semibold">{formatViews(article.viewCount)}</span>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </GlanceTrigger>
-        ))}
-      </div>
-    </div>
   );
 }
 

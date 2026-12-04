@@ -1,5 +1,6 @@
 import { Eye, Monitor, Smartphone, Tablet, Users, Wallet, Store, CalendarClock, Landmark, Clock } from 'lucide-react';
 import type { RevenueAnalytics, TrafficAnalytics } from '@/features/admin/actions/analytics';
+import { sourceLabel } from '@/lib/traffic-source';
 
 const card = 'bg-white dark:bg-slate-950 border border-zinc-200 dark:border-white/5 rounded-3xl p-6 md:p-8 shadow-sm';
 const num = (n: number) => n.toLocaleString('vi-VN');
@@ -103,7 +104,7 @@ export function TrafficSection({ data }: { data: TrafficAnalytics }) {
         <div className="space-y-6">
           <div className={card}>
             <h3 className="mb-4 text-lg font-semibold text-zinc-800 dark:text-white">Nguồn truy cập</h3>
-            <BarList empty="Chưa có lượt nào từ trang khác." rows={data.referrers.map(r => ({ label: r.host, value: r.visits }))} />
+            <BarList empty="Chưa có lượt nào từ trang khác." rows={data.referrers.map(r => ({ label: sourceLabel(r.host), value: r.visits }))} />
           </div>
           <div className={card}>
             <h3 className="mb-4 text-lg font-semibold text-zinc-800 dark:text-white">Thiết bị</h3>

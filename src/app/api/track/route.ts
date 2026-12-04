@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { allowApiRequest } from '@/lib/rate-limit';
+import { sourceOf } from '@/lib/traffic-source';
 
 // Page-view beacon from PageViewTracker. Stores the path, a random per-browser id, the referring
 // host and a device class; never the IP or the full user agent.
@@ -33,7 +34,10 @@ export async function POST(req: NextRequest) {
   const ua = req.headers.get('user-agent') ?? '';
   if (!ua || BOT_RE.test(ua)) return new NextResponse(null, { status: 204 });
 
-  let body: { path?: unknown; visitorId?: unknown; referrer?: unknown };
+  let body: {
+    path?: unknown; visitorId?: unknown; entry?: unknown; referrer?: unknown;
+    tag?: unknown; fbclid?: unknown; ttclid?: unknown; gclid?: unknown;
+  };
   try {
     body = JSON.parse(await req.text());
   } catch {
@@ -52,13 +56,23 @@ export async function POST(req: NextRequest) {
     return new NextResponse(null, { status: 429 });
   }
 
+  // Only the page a visit starts on gets a source; later pages are internal navigation.
+  const source = body.entry === true
+    ? sourceOf({
+        tag: typeof body.tag === 'string' ? body.tag.slice(0, 80) : null,
+        clickIds: { fbclid: body.fbclid === true, ttclid: body.ttclid === true, gclid: body.gclid === true },
+        userAgent: ua,
+        referrerHost: referrerHost(body.referrer, req.headers.get('host')),
+      })
+    : null;
+
   const session = await auth().catch(() => null);
   await db.pageView.create({
     data: {
       path,
       visitorId,
       userId: session?.user?.id ?? null,
-      referrer: referrerHost(body.referrer, req.headers.get('host')),
+      referrer: source,
       device: deviceOf(ua),
     },
   }).catch(() => {});
