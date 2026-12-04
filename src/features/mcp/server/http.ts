@@ -5,6 +5,7 @@ import { allowApiRequest } from '@/lib/rate-limit';
 import { bearerToken } from '../lib/keys';
 import { ERR, SUPPORTED_VERSIONS, handleMessage } from './protocol';
 import { SERVER_INFO, toolsFor } from './tools';
+import { UI_RESOURCES } from './ui';
 import { viewerFromToken } from './auth';
 import { publicOrigin } from './oauth';
 
@@ -62,11 +63,11 @@ export async function handleMcpPost(req: NextRequest, { requireAuth }: { require
   if (Array.isArray(body)) {
     if (body.length === 0 || body.length > 20) return rpcError(400, ERR.invalidRequest, 'Invalid batch');
     const replies = [];
-    for (const m of body) replies.push(await handleMessage(m, tools, SERVER_INFO));
+    for (const m of body) replies.push(await handleMessage(m, tools, SERVER_INFO, UI_RESOURCES));
     const sent = replies.filter(Boolean);
     return sent.length ? json(sent) : new NextResponse(null, { status: 202, headers: CORS });
   }
-  const reply = await handleMessage(body, tools, SERVER_INFO);
+  const reply = await handleMessage(body, tools, SERVER_INFO, UI_RESOURCES);
   return reply ? json(reply) : new NextResponse(null, { status: 202, headers: CORS });
 }
 

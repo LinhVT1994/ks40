@@ -5,6 +5,7 @@ import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { uploadToAzure, isAzureConfigured } from '@/lib/azure-storage';
+import { bearer, verifyEditorToken } from '@/features/mcp/server/editor-token';
 
 const log = logger.child({ module: 'api/upload' });
 
@@ -13,9 +14,16 @@ const MAX_SIZE   = 50 * 1024 * 1024; // 50 MB
 
 export async function POST(req: NextRequest) {
   const session  = await auth();
-  const userId   = session?.user?.id;
-  const role     = (session?.user as { role?: string })?.role;
-  const canWrite = (session?.user as { canWrite?: boolean })?.canWrite;
+  let userId   = session?.user?.id;
+  let role     = (session?.user as { role?: string })?.role;
+  let canWrite = (session?.user as { canWrite?: boolean })?.canWrite;
+
+  // The editor embedded in Claude has no login cookie: it sends its short-lived editor token instead.
+  if (!userId) {
+    const claim = verifyEditorToken(bearer(req));
+    const u = claim && await db.user.findUnique({ where: { id: claim.userId }, select: { id: true, role: true, canWrite: true, status: true } });
+    if (u && u.status === 'ACTIVE') { userId = u.id; role = u.role; canWrite = u.canWrite; }
+  }
 
   // Sellers upload product covers too.
   const canSell = !canWrite && role !== 'ADMIN' && !!userId
@@ -25,7 +33,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const formData = await req.formData();
+  const formData = await req.formData().catch(() => null);
+  if (!formData) return NextResponse.json({ error: 'No file' }, { status: 400 });
   const file = formData.get('file') as File | null;
   if (!file) return NextResponse.json({ error: 'No file' }, { status: 400 });
   if (file.size > MAX_SIZE) {

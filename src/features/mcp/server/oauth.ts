@@ -8,8 +8,19 @@ import { ACCESS_TTL_S, CODE_TTL_MS, REFRESH_TTL_MS, redirectUriMatches, verifyPk
 
 /* OAuth authorization server for MCP clients. Tokens are ApiKey rows tied to the client, so revoking either works the same way. */
 
-/** The site's origin for OAuth metadata: the configured site in production, this server while developing. */
-export const publicOrigin = (req: Request) => (process.env.NODE_ENV === 'production' ? SITE_URL : new URL(req.url).origin);
+/**
+ * The site's origin for OAuth (issuer, endpoints, the `iss` sent back to the app): the configured site in
+ * production; while developing, the address the client used, so a tunnel (e.g. trycloudflare) works too.
+ * Next builds req.url from the local server, so read the forwarded host first. Every OAuth step must use
+ * this one function: clients reject the sign-in when `iss` and the metadata's issuer differ.
+ */
+export function originFromHeaders(h: Headers, fallback?: string) {
+  if (process.env.NODE_ENV === 'production') return SITE_URL;
+  const host = h.get('x-forwarded-host')?.split(',')[0]?.trim() || h.get('host');
+  const proto = h.get('x-forwarded-proto')?.split(',')[0]?.trim() || (fallback ? new URL(fallback).protocol.replace(':', '') : 'http');
+  return host ? `${proto}://${host}` : (fallback ? new URL(fallback).origin : SITE_URL);
+}
+export const publicOrigin = (req: Request) => originFromHeaders(req.headers, req.url);
 
 const token = (prefix: string) => prefix + randomBytes(32).toString('base64url');
 

@@ -3,10 +3,8 @@
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { CommentStatus } from '@prisma/client';
-import { eventBus, EVENTS } from '@/lib/events/bus';
-import { createNotificationAction } from '@/lib/notifications';
+import { postComment } from '@/features/articles/server/comments';
 
-const MAX_COMMENT_IMAGES = 4;
 
 export type CommentWithAuthor = {
   id: string;
@@ -113,90 +111,11 @@ export async function createCommentAction(
   const userId  = session?.user?.id;
   if (!userId) return { success: false, error: 'Bạn cần đăng nhập để bình luận.' };
 
-  const trimmed = content.trim();
-  if (trimmed.length > 1000) return { success: false, error: 'Bình luận tối đa 1000 ký tự.' };
-
-  // Validate images: chặn URL bên ngoài, chỉ cho phép file đã upload qua endpoint comment-image (local hoặc azure)
-  const cleanImages = (Array.isArray(images) ? images : [])
-    .filter(u => 
-      typeof u === 'string' && (
-        u.startsWith('/uploads/comments/') || 
-        (u.includes('.blob.core.windows.net/') && u.includes('/comments/'))
-      )
-    )
-    .slice(0, MAX_COMMENT_IMAGES);
-
-  if (!trimmed && cleanImages.length === 0) {
-    return { success: false, error: 'Bình luận phải có nội dung hoặc ít nhất 1 ảnh.' };
-  }
-
-  const comment = await db.comment.create({
-    data: {
-      content:  trimmed,
-      images:   cleanImages,
-      articleId,
-      authorId: userId,
-      parentId: parentId ?? null,
-    },
-    include: { author: { select: { id: true, name: true, image: true, username: true } } },
-  });
-
-  // Lấy thông tin bài viết để gửi notification
-  const article = await db.article.findUnique({
-    where: { id: articleId },
-    select: { title: true, slug: true, authorId: true },
-  });
-
-  if (article) {
-    const commenterName = (session.user as { name?: string }).name ?? 'Ai đó';
-
-    // Emit event để ghi Activity Log
-    eventBus.emit(EVENTS.COMMENT_POSTED, {
-      commentId:    comment.id,
-      articleTitle: article.title,
-      articleSlug:  article.slug,
-      authorName:   commenterName,
-      actorId:      userId,
-    });
-
-    // Notify tác giả bài viết (nếu không phải chính mình comment) — fire-and-forget
-    if (article.authorId !== userId) {
-      void createNotificationAction(
-        article.authorId,
-        'COMMENT_REPLY',
-        `${commenterName} đã bình luận bài viết của bạn`,
-        {
-          message: trimmed
-            ? `"${trimmed.slice(0, 80)}${trimmed.length > 80 ? '...' : ''}"`
-            : `[đã gửi ${cleanImages.length} ảnh]`,
-          link:    `/article/${article.slug}`,
-          email:   'replies',
-        },
-      );
-    }
-
-    // Notify người bị reply (nếu là comment con và khác commenter)
-    if (parentId) {
-      const parentComment = await db.comment.findUnique({
-        where: { id: parentId },
-        select: { authorId: true },
-      });
-      if (parentComment && parentComment.authorId !== userId && parentComment.authorId !== article.authorId) {
-        void createNotificationAction(
-          parentComment.authorId,
-          'COMMENT_REPLY',
-          `${commenterName} đã trả lời bình luận của bạn`,
-          {
-            message: trimmed
-            ? `"${trimmed.slice(0, 80)}${trimmed.length > 80 ? '...' : ''}"`
-            : `[đã gửi ${cleanImages.length} ảnh]`,
-            link:    `/article/${article.slug}`,
-            email:   'replies',
-          },
-        );
-      }
-    }
-  }
+  // Shared with the MCP connector: same checks, same notifications.
+  const res = await postComment({ id: userId, name: (session.user as { name?: string }).name ?? null }, articleId, content, parentId, images);
+  if (!res.ok) return { success: false, error: res.error };
+  const { comment } = res;
+  const cleanImages = comment.images;
 
   return {
     success: true,

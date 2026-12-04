@@ -2,11 +2,13 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The dev-only "N" badge sat on top of floating controls (the editor dock in Claude); errors still open the overlay.
+  devIndicators: false,
   // Next 16 blocks dev assets/HMR for non-localhost origins; allow loopback IP, LAN IP and our domain.
-  allowedDevOrigins: ['127.0.0.1', '192.168.1.60', 'lenote.dev', '*.lenote.dev'],
+  allowedDevOrigins: ['127.0.0.1', '192.168.1.60', 'lenote.dev', '*.lenote.dev', '*.trycloudflare.com'],
   outputFileTracingIncludes: { '/og/profile/*': ['./src/assets/fonts/*.ttf'], '/og/article/*': ['./src/assets/fonts/*.ttf'], '/og': ['./src/assets/fonts/*.ttf'] },
   async headers() {
-    const csp = [
+    const policy = (frameAncestors: string | null) => [
       "default-src 'self'",
       // Next hydration and the existing analytics snippet currently use inline scripts.
       `script-src 'self' 'unsafe-inline' ${process.env.NODE_ENV === 'development' ? "'unsafe-eval'" : ''} https://www.googletagmanager.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com`,
@@ -17,16 +19,22 @@ const nextConfig: NextConfig = {
       `connect-src 'self' https: ${process.env.NODE_ENV === 'development' ? 'ws: wss:' : ''}`,
       "frame-src 'self' https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
       "media-src 'self' blob: https:",
-      "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+      "object-src 'none'", "base-uri 'self'", "form-action 'self'", ...(frameAncestors ? [`frame-ancestors ${frameAncestors}`] : []),
     ].join('; ');
-    return [{ source: '/:path*', headers: [
-      { key: 'Content-Security-Policy', value: csp },
+    const common = [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
-      { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
       ...(process.env.NODE_ENV === 'production' ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }] : []),
-    ] }];
+    ];
+    return [
+      { source: '/((?!embed/).*)', headers: [{ key: 'Content-Security-Policy', value: policy("'none'") }, { key: 'X-Frame-Options', value: 'DENY' }, ...common] },
+      // The editor opened inside Claude (MCP Apps view → nested frame). Its parent is a sandboxed frame
+      // with an opaque ("null") origin, which no frame-ancestors source matches, so there is none here.
+      // That's safe: the page is useless without the short-lived editor token in its URL fragment,
+      // which only whoever opened it holds.
+      { source: '/embed/:path*', headers: [{ key: 'Content-Security-Policy', value: policy(null) }, ...common] },
+    ];
   },
   output: 'standalone',
   images: {

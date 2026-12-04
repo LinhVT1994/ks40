@@ -9,6 +9,10 @@ import { isValidSlug, parseSeoFields, seoReport, type SeoFields } from '../lib/s
 import { ToolInputError, optInt, optString, reqString, text, type Tool } from './protocol';
 import type { Viewer } from './auth';
 import { articleUrl, day } from './format';
+import { card } from './tools';
+import { signEditorToken } from './editor-token';
+import { analyticsTool } from './analytics-tool';
+import { ARTICLE_UI, ARTICLE_VIEW_SCHEMA, type ArticleCard, type ArticleView } from './ui';
 
 /* Tools for a signed-in caller: their account and their own articles. Writing needs a writer account and a key allowed to write. */
 
@@ -22,16 +26,42 @@ const STATUS_LABEL: Record<ArticleStatus, string> = {
 const editUrl = (id: string) => `${SITE_URL}/write/${id}`;
 const ROLE_LABEL: Record<string, string> = { ADMIN: 'Quản trị viên', PREMIUM: 'Hội viên Premium', MEMBER: 'Hội viên' };
 
+const withView = (view: ArticleView, body: string) => ({ ...text(body), structuredContent: view });
+
 async function ownArticle(viewer: Viewer, id: string) {
   const a = await db.article.findUnique({
     where: { id },
     select: {
       id: true, slug: true, title: true, summary: true, content: true, status: true, audience: true, rejectionReason: true,
-      authorId: true, updatedAt: true, publishedAt: true, topic: { select: { label: true, slug: true } }, tags: { select: { tag: { select: { name: true } } } },
+      authorId: true, updatedAt: true, publishedAt: true, readTime: true, thumbnail: true, cover: true, topic: { select: { label: true, slug: true } }, tags: { select: { tag: { select: { name: true } } } },
     },
   });
   if (!a || a.authorId !== viewer.id) throw new ToolInputError(`Không có bài viết "${id}" của bạn. Dùng list_my_articles để lấy id.`);
   return a;
+}
+
+/** The preview card of one of the viewer's own articles: drafts link to the editor. */
+function mineCard(viewer: Viewer, a: Omit<Parameters<typeof card>[0], 'author'> & {
+  id: string; status: ArticleStatus; rejectionReason: string | null; tags?: { tag: { name: string } }[];
+}): ArticleCard {
+  return {
+    ...card({ ...a, author: { name: viewer.name } }, true),
+    url: a.status === 'PUBLISHED' ? articleUrl(a.slug) : editUrl(a.id),
+    id: a.id, status: STATUS_LABEL[a.status],
+    editable: viewer.isWriter && viewer.keyCanWrite && a.status !== 'PUBLISHED' && a.status !== 'SCHEDULED',
+    // A writer's published article opens its analytics in the view.
+    analytics: viewer.isWriter && a.status === 'PUBLISHED',
+    // The review bar's button: an admin publishes, other writers send for review.
+    publishable: viewer.role === 'ADMIN' && viewer.isWriter && viewer.keyCanWrite && a.status !== 'PUBLISHED' && a.status !== 'SCHEDULED',
+    note: a.status === 'REJECTED' ? a.rejectionReason : null,
+    ...(a.tags && { tags: a.tags.map(t => t.tag.name) }),
+  };
+}
+
+/** One of the viewer's own articles, whatever its status, with its full text: for the view's read_article. */
+export async function readMine(viewer: Viewer, id: string) {
+  const a = await ownArticle(viewer, id);
+  return { card: mineCard(viewer, a), content: a.content };
 }
 
 async function topicId(slug: string) {
@@ -125,42 +155,61 @@ export function accountTools(viewer: Viewer): Tool[] {
   const listMine: Tool = {
     name: 'list_my_articles',
     title: 'Bài viết của tôi',
+    ui: ARTICLE_UI,
+    outputSchema: ARTICLE_VIEW_SCHEMA,
     description: 'Bài viết của tài khoản đang kết nối, gồm cả bản nháp, bài chờ duyệt và bị từ chối (kèm lý do). Trả về id để dùng với get_my_article, update_article_draft, submit_article.',
     inputSchema: {
       type: 'object',
       properties: {
         status: { type: 'string', enum: Object.keys(STATUS_LABEL), description: 'Lọc theo trạng thái.' },
         limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 },
+        page: { type: 'integer', minimum: 1, default: 1, description: 'Trang (mỗi trang `limit` bài).' },
       },
       additionalProperties: false,
     },
     async run(args) {
       const status = optString(args, 'status', 20);
       if (status && !(status in STATUS_LABEL)) throw new ToolInputError(`Trạng thái không hợp lệ: ${status}.`);
+      const limit = optInt(args, 'limit', 1, 50, 20);
+      const page = optInt(args, 'page', 1, 1000, 1);
+      const where = { authorId: viewer.id, ...(status && { status: status as ArticleStatus }) };
+      const total = await db.article.count({ where });
+      const pages = Math.max(1, Math.ceil(total / limit));
       const rows = await db.article.findMany({
-        where: { authorId: viewer.id, ...(status && { status: status as ArticleStatus }) },
+        where,
         orderBy: { updatedAt: 'desc' },
-        take: optInt(args, 'limit', 1, 50, 20),
-        select: { id: true, slug: true, title: true, status: true, updatedAt: true, rejectionReason: true, topic: { select: { label: true } } },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true, slug: true, title: true, status: true, updatedAt: true, rejectionReason: true, topic: { select: { label: true } },
+          summary: true, audience: true, publishedAt: true, readTime: true, thumbnail: true, cover: true,
+        },
       });
-      if (rows.length === 0) return text(status ? `Không có bài nào ở trạng thái ${STATUS_LABEL[status as ArticleStatus]}.` : 'Bạn chưa có bài viết nào.');
-      return text(rows.map((a, i) => [
-        `${i + 1}. ${a.title}`,
+      const view: ArticleView = {
+        kind: 'articles', query: null, heading: 'Bài viết của tôi', articles: rows.map(a => mineCard(viewer, a)),
+        paging: { tool: 'list_my_articles', args: { ...(status && { status }), limit }, page, pages, total },
+      };
+      if (rows.length === 0) return withView(view, status ? `Không có bài nào ở trạng thái ${STATUS_LABEL[status as ArticleStatus]}.` : 'Bạn chưa có bài viết nào.');
+      const more = pages > 1 ? `\n\nTrang ${page}/${pages} (${total} bài)${page < pages ? `. Xem tiếp: page=${page + 1}` : ''}.` : '';
+      return withView(view, rows.map((a, i) => [
+        `${(page - 1) * limit + i + 1}. ${a.title}`,
         `   id: ${a.id} · ${STATUS_LABEL[a.status]} · ${a.topic.label} · sửa lần cuối ${day(a.updatedAt)}`,
         a.status === 'REJECTED' && a.rejectionReason ? `   Lý do từ chối: ${a.rejectionReason}` : '',
         `   ${a.status === 'PUBLISHED' ? articleUrl(a.slug) : editUrl(a.id)}`,
-      ].filter(Boolean).join('\n')).join('\n\n'));
+      ].filter(Boolean).join('\n')).join('\n\n') + more);
     },
   };
 
   const getMine: Tool = {
     name: 'get_my_article',
     title: 'Xem bài của tôi',
+    ui: ARTICLE_UI,
+    outputSchema: ARTICLE_VIEW_SCHEMA,
     description: 'Toàn văn một bài của bạn theo id, kể cả bản nháp và bài chờ duyệt, để đọc lại hoặc sửa.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false },
     async run(args) {
       const a = await ownArticle(viewer, reqString(args, 'id', 50));
-      return text([
+      return withView({ kind: 'article', article: mineCard(viewer, a) }, [
         `# ${a.title}`, '',
         `- id: ${a.id}`,
         `- Trạng thái: ${STATUS_LABEL[a.status]}${a.status === 'REJECTED' && a.rejectionReason ? ` (lý do: ${a.rejectionReason})` : ''}`,
@@ -175,15 +224,36 @@ export function accountTools(viewer: Viewer): Tool[] {
     },
   };
 
-  if (!canWrite) return [me, listMine, getMine];
+  const stats = viewer.isWriter ? [analyticsTool(viewer)] : [];
+  if (!canWrite) return [me, listMine, getMine, ...stats];
+
+  // The view's "Sửa ngay tại đây": a short-lived link to Lenote's own editor for this one draft, to frame in Claude.
+  const openEditor: Tool = {
+    name: 'open_editor',
+    title: 'Mở trình soạn Lenote trong khung xem trước',
+    ui: ARTICLE_UI,
+    appOnly: true,
+    outputSchema: { type: 'object', properties: { url: { type: 'string' }, expiresAt: { type: 'string' } }, required: ['url', 'expiresAt'] },
+    description: 'Chỉ dành cho khung xem trước của Lenote: tạo link tạm để mở trình soạn bài của Lenote cho một bản nháp của bạn. Không dùng để trả lời người dùng.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false },
+    async run(args) {
+      const a = await ownArticle(viewer, reqString(args, 'id', 50));
+      if (a.status === 'PUBLISHED' || a.status === 'SCHEDULED') throw new ToolInputError('Bài đã được duyệt, không sửa ở đây được.');
+      const { token, expiresAt } = signEditorToken(viewer.id, a.id);
+      const url = `${SITE_URL}/embed/editor/${a.id}#t=${token}`;
+      return { ...text('Đã mở trình soạn trong khung xem trước.'), structuredContent: { url, expiresAt: expiresAt.toISOString() } };
+    },
+  };
 
   const create: Tool = {
     name: 'create_article_draft',
     title: 'Tạo bản nháp',
+    ui: ARTICLE_UI,
+    outputSchema: ARTICLE_VIEW_SCHEMA,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     description: canPublish
-      ? 'Tạo bài viết mới ở dạng bản nháp (chưa ai thấy). Cho người dùng xem lại, rồi đăng bằng publish_article khi họ đồng ý.'
-      : 'Tạo bài viết mới ở dạng bản nháp (chưa ai thấy). Xem lại rồi dùng submit_article để gửi quản trị viên duyệt; bài chỉ lên trang sau khi được duyệt.',
+      ? 'Tạo bài viết mới ở dạng bản nháp (chưa ai thấy). Dùng khi người dùng nhờ viết bài về một chủ đề: viết trọn bài rồi gọi tool này, khung xem trước hiện toàn văn để họ duyệt và tự bấm Đăng; nếu họ yêu cầu sửa, dùng update_article_draft. Chỉ gọi publish_article khi họ bảo bạn đăng.'
+      : 'Tạo bài viết mới ở dạng bản nháp (chưa ai thấy). Dùng khi người dùng nhờ viết bài về một chủ đề: viết trọn bài rồi gọi tool này, khung xem trước hiện toàn văn để họ duyệt và tự bấm Gửi duyệt; nếu họ yêu cầu sửa, dùng update_article_draft. Bài chỉ lên trang sau khi quản trị viên duyệt.',
     inputSchema: { type: 'object', properties: draftSchema, required: ['title', 'content', 'topic'], additionalProperties: false },
     async run(args) {
       const parsed = parseArticleFields(args, true);
@@ -196,14 +266,17 @@ export function accountTools(viewer: Viewer): Tool[] {
         topicId: await topicId(f.topic), slug: args.slug ? await chosenSlug(args.slug) : await uniqueSlug(f.title), readTime: readTimeOf(f.content),
       });
       if (!res.success) throw new ToolInputError(res.error);
-      const next = canPublish ? 'Khi người dùng đồng ý, gọi publish_article để đăng.' : 'Khi sẵn sàng, gọi submit_article với id này để gửi duyệt.';
-      return text(`Đã tạo bản nháp "${f.title}".\n- id: ${res.id}\n- Xem và sửa trên web: ${editUrl(res.id)}\n\n${await seoOf(res.id)}\n\n${next}`);
+      const next = `Người dùng đang xem toàn văn trong khung: họ tự bấm ${canPublish ? 'Đăng bài' : 'Gửi duyệt'} khi ổn, hoặc nói cần sửa gì (khi đó gọi update_article_draft với id này). Đừng tự ${canPublish ? 'đăng' : 'gửi duyệt'}.`;
+      return withView({ kind: 'article', article: (await readMine(viewer, res.id)).card },
+        `Đã tạo bản nháp "${f.title}".\n- id: ${res.id}\n- Xem và sửa trên web: ${editUrl(res.id)}\n- Người dùng cũng sửa được ngay trong khung xem trước; nếu họ sửa, bạn sẽ được báo.\n\n${await seoOf(res.id)}\n\n${next}`);
     },
   };
 
   const update: Tool = {
     name: 'update_article_draft',
     title: 'Sửa bản nháp',
+    ui: ARTICLE_UI,
+    outputSchema: ARTICLE_VIEW_SCHEMA,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     description: 'Sửa bài chưa được duyệt của bạn (bản nháp, chờ duyệt hoặc bị từ chối). Chỉ gửi các trường cần đổi; "tags" sẽ thay toàn bộ thẻ cũ.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' }, ...draftSchema }, required: ['id'], additionalProperties: false },
@@ -227,7 +300,7 @@ export function accountTools(viewer: Viewer): Tool[] {
       });
       if (!res.success) throw new ToolInputError(res.error);
       const changed = [...Object.keys(f), ...(newSlug ? ['slug'] : []), ...Object.keys(seo)].join(', ');
-      return text(`Đã cập nhật "${f.title ?? a.title}" (${changed}).${a.status === 'PENDING' ? ' Bài vẫn đang chờ duyệt.' : ''}\n${editUrl(a.id)}\n\n${await seoOf(a.id)}`);
+      return withView({ kind: 'article', article: (await readMine(viewer, a.id)).card }, `Đã cập nhật "${f.title ?? a.title}" (${changed}).${a.status === 'PENDING' ? ' Bài vẫn đang chờ duyệt.' : ''}\n${editUrl(a.id)}\n\n${await seoOf(a.id)}`);
     },
   };
 
@@ -272,7 +345,7 @@ export function accountTools(viewer: Viewer): Tool[] {
     },
   };
 
-  if (!canPublish) return [me, listMine, getMine, create, update, submit];
+  if (!canPublish) return [me, listMine, getMine, ...stats, openEditor, create, update, submit];
 
   const publish: Tool = {
     name: 'publish_article',
@@ -298,5 +371,5 @@ export function accountTools(viewer: Viewer): Tool[] {
     },
   };
 
-  return [me, listMine, getMine, create, update, updateSeo, submit, publish];
+  return [me, listMine, getMine, ...stats, openEditor, create, update, updateSeo, submit, publish];
 }

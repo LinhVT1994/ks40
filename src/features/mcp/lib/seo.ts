@@ -105,3 +105,70 @@ export function parseSeoFields(args: Record<string, unknown>): { ok: true; field
 
 /** A slug the author asked for: lowercase ASCII words joined by "-". */
 export const isValidSlug = (s: string) => s.length >= 3 && s.length <= SEO.slugMax && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);
+
+/* ── Focus keyword ─────────────────────────────────────────────────── */
+
+export type KeywordCheck = { label: string; ok: boolean; hint: string };
+
+/** Lowercase, NFC, single spaces: Vietnamese text compares reliably after this. */
+const norm = (s: string) => s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+/** Accents dropped and words hyphenated, as in a slug ("Kết nối AI" -> "ket-noi-ai"). */
+export const slugifyVi = (s: string) => norm(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Markdown to plain prose: no code, images, link targets or markup. */
+const prose = (md: string) => md.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`]*`/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+  .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, ' ').replace(/[#>*_~|-]+/g, ' ');
+
+/**
+ * Where the focus keyword appears in what search engines weigh: title, description, slug, opening,
+ * section headings, image alt text, and how often in the body (enough, but not stuffed).
+ */
+export function keywordCheck(keyword: string, a: SeoInput): { checks: KeywordCheck[]; count: number; density: number } {
+  const kw = norm(keyword);
+  if (!kw) return { checks: [], count: 0, density: 0 };
+  const has = (s: string | null | undefined) => !!s && norm(s).includes(kw);
+
+  const title = a.seoTitle || a.title;
+  const desc = a.seoDescription || a.summary || '';
+  const body = prose(a.content);
+  const opening = body.split(/\s+/).filter(Boolean).slice(0, 100).join(' ');
+  const headings = [...a.content.replace(/```[\s\S]*?```/g, '').matchAll(/^#{2,3}\s+(.+)$/gm)].map(m => m[1]);
+  const alts = [...a.content.matchAll(/!\[([^\]]*)\]\(/g)].map(m => m[1]);
+  const kwSlug = slugifyVi(kw);
+  const count = (norm(body).match(new RegExp(escape(kw), 'g')) ?? []).length;
+  const n = Math.max(1, words(body));
+  // Share of the body's words that belong to the keyword, in %.
+  const density = Math.round((count * kw.split(' ').length / n) * 1000) / 10;
+  const firstHalf = has(title) && norm(title).indexOf(kw) <= norm(title).length / 2;
+
+  const checks: KeywordCheck[] = [
+    { label: 'Tiêu đề', ok: has(title), hint: firstHalf ? 'Có, ở nửa đầu tiêu đề.' : has(title) ? 'Có, nhưng nên đưa lên gần đầu tiêu đề.' : 'Thêm từ khoá vào tiêu đề (hoặc Tiêu đề SEO), càng gần đầu càng tốt.' },
+    { label: 'Mô tả', ok: has(desc), hint: has(desc) ? 'Có trong đoạn mô tả trên Google.' : 'Thêm từ khoá vào Tóm tắt hoặc Mô tả SEO.' },
+    { label: 'Đường dẫn', ok: !!kwSlug && a.slug.includes(kwSlug), hint: a.slug.includes(kwSlug) ? `Đường dẫn có "${kwSlug}".` : `Nên có "${kwSlug}" trong đường dẫn.` },
+    { label: 'Đoạn mở đầu', ok: has(opening), hint: has(opening) ? 'Có trong 100 chữ đầu.' : 'Nhắc từ khoá trong 100 chữ đầu bài.' },
+    { label: 'Tiêu đề mục', ok: headings.some(has), hint: headings.some(has) ? 'Có trong ít nhất một tiêu đề ## / ###.' : headings.length ? 'Đưa từ khoá vào một tiêu đề ## / ###.' : 'Chia bài bằng ## và đưa từ khoá vào một tiêu đề mục.' },
+    { label: 'Alt ảnh', ok: alts.some(has), hint: alts.some(has) ? 'Có ảnh mô tả bằng từ khoá.' : alts.length ? 'Viết alt cho một ảnh có từ khoá: ![… từ khoá …](url).' : 'Thêm ảnh minh hoạ có alt chứa từ khoá.' },
+    {
+      label: 'Số lần nhắc', ok: count >= 3 && density <= 3,
+      hint: count < 3 ? `Mới ${count} lần trong bài: nên 3–6 lần, rải đều.` : density > 3 ? `${count} lần (${density}%): hơi dày, Google có thể coi là nhồi từ khoá.` : `${count} lần (${density}%): vừa phải.`,
+    },
+  ];
+  return { checks, count, density };
+}
+
+/* ── Score ─────────────────────────────────────────────────────────── */
+
+/**
+ * One 0–100 number for the article's SEO: 60 points from the general checks (an error costs 20 of
+ * 100, a suggestion 8) and 40 from the focus keyword checks. No keyword set means those 40 are missing,
+ * which is the point: a page without a target phrase rarely ranks for anything.
+ */
+export function seoScore(issues: SeoIssue[], keyword: { checks: KeywordCheck[] }) {
+  const errors = issues.filter(i => i.level === 'error').length;
+  const base = Math.max(0, 100 - errors * 20 - (issues.length - errors) * 8);
+  const passed = keyword.checks.filter(c => c.ok).length;
+  const kw = keyword.checks.length ? (passed / keyword.checks.length) * 100 : 0;
+  const score = Math.round(base * 0.6 + kw * 0.4);
+  const grade = score >= 80 ? 'good' : score >= 50 ? 'fair' : 'poor';
+  return { score, base, keywordPassed: passed, keywordTotal: keyword.checks.length, grade } as const;
+}

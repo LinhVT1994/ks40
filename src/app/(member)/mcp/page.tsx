@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { BookOpen, FileText, KeyRound, LogIn, PenLine, Plug, ShieldCheck, Store, UserRound } from 'lucide-react';
+import { BookOpen, FileText, KeyRound, LifeBuoy, LogIn, PenLine, Plug, ShieldCheck, Store, UserRound } from 'lucide-react';
 import { SITE_URL, ogCardUrl } from '@/lib/seo';
 import { PUBLIC_TOOLS } from '@/features/mcp/server/tools';
 import { accountTools } from '@/features/mcp/server/account-tools';
@@ -17,6 +17,8 @@ export const metadata: Metadata = {
 const ENDPOINT = `${SITE_URL}/api/mcp`;
 const ACCOUNT_ENDPOINT = `${SITE_URL}/api/mcp/account`;
 const REPO = 'LinhVT1994/ks40';
+const MARKETPLACE = `${SITE_URL}/mcp/marketplace.json`;
+const INSTALL_MD = `${SITE_URL}/mcp/install.md`;
 
 const CLIENTS: { id: string; name: string; steps: React.ReactNode; blocks: { label?: string; code: string }[] }[] = [
   {
@@ -28,10 +30,22 @@ const CLIENTS: { id: string; name: string; steps: React.ReactNode; blocks: { lab
   {
     id: 'claude-code',
     name: 'Claude Code',
-    steps: <>Cài plugin <b>lenote</b> (MCP server + skill giúp Claude biết khi nào nên tra Lenote). Muốn dùng tài khoản, đặt biến môi trường <code>LENOTE_API_KEY</code> bằng khóa tạo trong <Link href="/settings?tab=api" className="text-primary hover:underline">Cài đặt → MCP & API</Link> trước khi mở Claude Code.</>,
+    steps: (
+      <ol className="list-decimal space-y-1.5 pl-5">
+        <li>Cài plugin <b>lenote</b>: gồm MCP server và skill giúp Claude biết khi nào nên tra Lenote. Gõ hai lệnh bên dưới trong Claude Code (không cần git), hoặc chạy bản <code>claude plugin …</code> ở terminal. Lười gõ? Nhờ chính Claude cài theo <a href={INSTALL_MD} className="text-primary hover:underline">hướng dẫn cho AI</a>.</li>
+        <li>Mở phiên Claude Code mới, gõ <code>/mcp</code>, chọn <b>plugin:lenote:lenote</b> → <b>Authenticate</b>.</li>
+        <li>Trình duyệt mở trang Lenote: đăng nhập, rồi bấm <b>Cho phép</b>. Nếu bạn là cộng tác viên và muốn Claude soạn nháp giúp, đánh dấu ô <b>Viết bài</b>.</li>
+        <li>Quay lại Claude Code và hỏi thử, ví dụ: “Tìm bài trên Lenote về Revit API”.</li>
+      </ol>
+    ),
     blocks: [
-      { label: 'Plugin', code: `/plugin marketplace add ${REPO}\n/plugin install lenote@lenote` },
-      { label: 'Hoặc đăng nhập qua trình duyệt (gõ /mcp trong Claude Code để đăng nhập)', code: `claude mcp add --transport http lenote ${ACCOUNT_ENDPOINT}` },
+      { label: 'Trong Claude Code', code: `/plugin marketplace add ${MARKETPLACE}\n/plugin install lenote@lenote` },
+      { label: 'Hoặc ở terminal', code: `claude plugin marketplace add ${MARKETPLACE}\nclaude plugin install lenote@lenote` },
+      { label: 'Hoặc nhờ AI cài: dán câu này vào Claude Code', code: `Read ${INSTALL_MD} and install Lenote for me.` },
+      { label: 'Hoặc lấy từ GitHub (cần git)', code: `/plugin marketplace add ${REPO}\n/plugin install lenote@lenote` },
+      { label: 'Cập nhật bản mới', code: `claude plugin marketplace update lenote\nclaude plugin update lenote@lenote` },
+      { label: 'Gỡ plugin', code: 'claude plugin uninstall lenote@lenote' },
+      { label: 'Hoặc dùng khóa API thay cho đăng nhập (không cần plugin)', code: `claude mcp add --transport http lenote ${ENDPOINT} --header "Authorization: Bearer <khóa API>"` },
     ],
   },
   {
@@ -51,6 +65,32 @@ const CLIENTS: { id: string; name: string; steps: React.ReactNode; blocks: { lab
     name: 'Dùng khóa API (mọi client)',
     steps: <>Không muốn đăng nhập qua trình duyệt? Tạo khóa trong <Link href="/settings?tab=api" className="text-primary hover:underline">Cài đặt → MCP & API</Link> rồi gửi kèm header:</>,
     blocks: [{ code: JSON.stringify({ mcpServers: { lenote: { type: 'http', url: ENDPOINT, headers: { Authorization: 'Bearer lnt_…' } } } }, null, 2) }],
+  },
+];
+
+const TROUBLES: { q: string; a: React.ReactNode; code?: string }[] = [
+  {
+    q: '“Failed to connect — unable to verify the first certificate”',
+    a: <p>Mạng công ty hoặc tường lửa (FortiGate, Zscaler…) đang giải mã HTTPS nên Node không tin chứng chỉ của Lenote. Xin bộ phận IT tệp chứng chỉ gốc của công ty (.pem), khai báo như bên dưới trong <code>~/.zshrc</code> hoặc <code>~/.bashrc</code>, rồi mở lại terminal và Claude Code. Hoặc thử ở mạng khác.</p>,
+    code: 'export NODE_EXTRA_CA_CERTS=/đường/dẫn/chung-chi-cong-ty.pem',
+  },
+  {
+    q: 'Vẫn hiện “Needs authentication”',
+    a: <p>Gõ <code>/mcp</code>, chọn <b>plugin:lenote:lenote</b> → <b>Authenticate</b> lại và nhớ bấm <b>Cho phép</b> trên trang Lenote. Nếu trình duyệt không tự mở, sao chép link Claude Code hiện ra rồi dán vào trình duyệt.</p>,
+  },
+  {
+    q: 'Claude không soạn nháp được, báo thiếu quyền',
+    a: <p>Công cụ viết bài cần tài khoản cộng tác viên và kết nối được cho phép viết. Nếu lúc kết nối bạn chưa đánh dấu ô <b>Viết bài</b>, vào <Link href="/settings?tab=api" className="text-primary hover:underline">Cài đặt → MCP & API</Link>, ngắt kết nối ứng dụng ở mục <b>Ứng dụng đã kết nối</b>, rồi Authenticate lại.</p>,
+  },
+  {
+    q: 'Claude không gọi tới Lenote',
+    a: <p>Kiểm tra plugin đã bật bằng <code>claude plugin list</code>, rồi nêu rõ trong câu hỏi, ví dụ “tìm trên Lenote…”. Sau khi cài hoặc cập nhật plugin, cần mở phiên Claude Code mới.</p>,
+    code: 'claude plugin list\nclaude mcp list',
+  },
+  {
+    q: 'Muốn trỏ plugin tới server khác (dev, tự cài đặt)',
+    a: <p>Plugin đọc địa chỉ server từ biến <code>LENOTE_MCP_URL</code>, mặc định là <code>{ACCOUNT_ENDPOINT}</code>. Đặt biến này trong <code>.claude/settings.local.json</code> của dự án để chỉ dự án đó dùng server khác.</p>,
+    code: JSON.stringify({ env: { LENOTE_MCP_URL: 'https://<máy-của-bạn>/api/mcp/account' } }, null, 2),
   },
 ];
 
@@ -108,9 +148,26 @@ export default function McpPage() {
           {CLIENTS.map(c => (
             <div key={c.id} id={c.id} className="ui-panel p-5">
               <h3 className="text-sm font-semibold text-zinc-800 dark:text-white">{c.name}</h3>
-              <p className="mt-1.5 mb-3 text-sm leading-relaxed text-zinc-600 dark:text-slate-300 [&_code]:rounded [&_code]:bg-zinc-100 [&_code]:px-1 [&_code]:text-[12px] dark:[&_code]:bg-white/10">{c.steps}</p>
+              <div className="mt-1.5 mb-3 text-sm leading-relaxed text-zinc-600 dark:text-slate-300 [&_code]:rounded [&_code]:bg-zinc-100 [&_code]:px-1 [&_code]:text-[12px] dark:[&_code]:bg-white/10">{c.steps}</div>
               <div className="space-y-2">{c.blocks.map((b, i) => <CopyCode key={i} {...b} />)}</div>
             </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-12" aria-labelledby="troubleshoot">
+        <h2 id="troubleshoot" className="flex items-center gap-2 text-lg font-semibold text-zinc-800 dark:text-white"><LifeBuoy className="h-5 w-5 text-primary" /> Gặp lỗi khi kết nối?</h2>
+        <div className="mt-5 space-y-3">
+          {TROUBLES.map(t => (
+            <details key={t.q} className="group rounded-xl border border-zinc-200 dark:border-white/10 px-4 py-3 open:pb-4">
+              <summary className="cursor-pointer list-none text-sm font-semibold text-zinc-800 dark:text-white marker:hidden [&::-webkit-details-marker]:hidden">
+                <span className="mr-2 inline-block text-zinc-400 transition-transform group-open:rotate-90">›</span>{t.q}
+              </summary>
+              <div className="mt-2.5 space-y-2 pl-4 text-sm leading-relaxed text-zinc-600 dark:text-slate-300 [&_code]:rounded [&_code]:bg-zinc-100 [&_code]:px-1 [&_code]:text-[12px] dark:[&_code]:bg-white/10">
+                {t.a}
+                {t.code && <CopyCode code={t.code} />}
+              </div>
+            </details>
           ))}
         </div>
       </section>

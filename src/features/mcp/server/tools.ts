@@ -2,12 +2,17 @@ import 'server-only';
 
 import type { Prisma } from '@prisma/client';
 import { db } from '@/lib/db';
-import { formatVnd } from '@/features/consultations/lib/payment';
-import { getCategoryLookup, getVisibleCategories } from '@/features/shop/server/categories';
 import { ToolInputError, optInt, optString, reqString, slugFrom, text, type ServerInfo, type Tool } from './protocol';
 import type { Viewer } from './auth';
-import { accountTools } from './account-tools';
-import { articleUrl, clip, day, glossaryUrl, productUrl, profileUrl } from './format';
+import { accountTools, readMine } from './account-tools';
+import { articleUrl, clip, day, glossaryUrl, profileUrl } from './format';
+import { renderMarkdown } from './view-markdown';
+import { listCommentsTool, manageCommentsTool, moderateCommentTool, postCommentTool, proposeRepliesTool } from './comments-tool';
+import { readableAudiences } from './access';
+import { shopTools } from './shop-tools';
+
+export { readableAudiences };
+import { ARTICLE_UI, ARTICLE_VIEW_SCHEMA, imageUrl, type ArticleCard, type ArticleView } from './ui';
 
 /*
  * Lenote's MCP tools. Anonymous callers read what a visitor sees on the site: published
@@ -29,13 +34,6 @@ export const SERVER_INFO: ServerInfo = {
 
 const CONTENT_MAX = 60_000;
 const READABLE = ['PUBLIC', 'MEMBERS', 'PREMIUM'] as const;
-/** Which audiences a role may read in full; mirrors the article page. */
-export function readableAudiences(role: string | undefined): string[] {
-  if (role === 'ADMIN') return ['PUBLIC', 'MEMBERS', 'PREMIUM', 'PRIVATE'];
-  if (role === 'PREMIUM') return ['PUBLIC', 'MEMBERS', 'PREMIUM'];
-  if (role === 'MEMBER') return ['PUBLIC', 'MEMBERS'];
-  return ['PUBLIC'];
-}
 
 const AUDIENCE_NOTE: Record<string, string> = {
   PUBLIC: 'Công khai',
@@ -51,13 +49,28 @@ const visibleArticle = (): Prisma.ArticleWhereInput => ({
   publishedAt: { lte: new Date() },
 });
 
-const visibleProduct: Prisma.ProductWhereInput = { status: 'PUBLISHED', seller: { status: 'ACTIVE', canSell: true } };
+/** An article as the MCP Apps view shows it. `readable`: the caller gets the full text. */
+export function card(a: {
+  slug: string; title: string; summary: string | null; audience: string; publishedAt: Date | null; readTime: number;
+  thumbnail?: string | null; cover?: string | null; topic: { label: string }; author: { name: string | null };
+}, readable: boolean): ArticleCard {
+  return {
+    slug: a.slug, title: a.title, summary: a.summary ? clip(a.summary.replace(/\s+/g, ' '), 320) : null,
+    url: articleUrl(a.slug), topic: a.topic.label, author: a.author.name ?? 'Ẩn danh',
+    publishedAt: a.publishedAt?.toISOString() ?? null, readTime: a.readTime,
+    audience: AUDIENCE_NOTE[a.audience] ?? a.audience, locked: !readable,
+    image: imageUrl(a.thumbnail) ?? imageUrl(a.cover),
+  };
+}
+
 
 /* ── Articles ─────────────────────────────────────────────────── */
 
 const searchArticles: Tool = {
   name: 'search_articles',
   title: 'Tìm bài viết',
+  ui: ARTICLE_UI,
+  outputSchema: ARTICLE_VIEW_SCHEMA,
   description: 'Tìm bài viết đã đăng trên Lenote theo từ khóa (tiêu đề, tóm tắt, nội dung) và/hoặc chủ đề. Không có từ khóa thì trả về bài mới nhất. Kết quả gồm slug để đọc bằng get_article.',
   inputSchema: {
     type: 'object',
@@ -65,6 +78,7 @@ const searchArticles: Tool = {
       query: { type: 'string', description: 'Từ khóa, ví dụ "TypeScript generics" hoặc "Revit API".' },
       topic: { type: 'string', description: 'Slug chủ đề (xem list_topics), gồm cả chủ đề con.' },
       limit: { type: 'integer', minimum: 1, maximum: 20, default: 10 },
+      page: { type: 'integer', minimum: 1, default: 1, description: 'Trang kết quả (mỗi trang `limit` bài).' },
     },
     additionalProperties: false,
   },
@@ -72,6 +86,7 @@ const searchArticles: Tool = {
     const query = optString(args, 'query', 100);
     const topicSlug = optString(args, 'topic', 100);
     const limit = optInt(args, 'limit', 1, 20, 10);
+    const page = optInt(args, 'page', 1, 1000, 1);
 
     let topicIds: string[] | undefined;
     if (topicSlug) {
@@ -80,45 +95,63 @@ const searchArticles: Tool = {
       topicIds = [topic.id, ...topic.children.map(c => c.id)];
     }
 
+    const where: Prisma.ArticleWhereInput = {
+      ...visibleArticle(),
+      ...(topicIds && { topicId: { in: topicIds } }),
+      ...(query && {
+        OR: [
+          { title: { contains: query, mode: 'insensitive' } },
+          { summary: { contains: query, mode: 'insensitive' } },
+          { content: { contains: query, mode: 'insensitive' } },
+          { tags: { some: { tag: { name: { contains: query, mode: 'insensitive' } } } } },
+        ],
+      }),
+    };
+    // A search ranks up to SEARCH_MAX matches (title hits before body-only hits) and pages through them;
+    // the plain newest list pages in the database.
+    const SEARCH_MAX = 100;
+    const total = query ? Math.min(await db.article.count({ where }), SEARCH_MAX) : await db.article.count({ where });
+    const pages = Math.max(1, Math.ceil(total / limit));
     const rows = await db.article.findMany({
-      where: {
-        ...visibleArticle(),
-        ...(topicIds && { topicId: { in: topicIds } }),
-        ...(query && {
-          OR: [
-            { title: { contains: query, mode: 'insensitive' } },
-            { summary: { contains: query, mode: 'insensitive' } },
-            { content: { contains: query, mode: 'insensitive' } },
-            { tags: { some: { tag: { name: { contains: query, mode: 'insensitive' } } } } },
-          ],
-        }),
-      },
+      where,
       orderBy: { publishedAt: 'desc' },
-      // Over-fetch when searching, then put title hits before body-only hits.
-      take: query ? Math.min(limit * 4, 80) : limit,
+      skip: query ? 0 : (page - 1) * limit,
+      take: query ? SEARCH_MAX : limit,
       select: {
-        slug: true, title: true, summary: true, audience: true, publishedAt: true, readTime: true,
+        slug: true, title: true, summary: true, audience: true, publishedAt: true, readTime: true, thumbnail: true, cover: true,
         topic: { select: { label: true, slug: true } }, author: { select: { name: true } },
       },
     });
 
-    if (rows.length === 0) return text(query ? `Không tìm thấy bài viết nào cho "${query}".` : 'Chưa có bài viết nào.');
+    if (rows.length === 0) {
+      const empty: ArticleView = { kind: 'articles', query: query || null, articles: [] };
+      return { ...text(page > 1 && total ? `Trang ${page} không có bài nào (có ${pages} trang).` : query ? `Không tìm thấy bài viết nào cho "${query}".` : 'Chưa có bài viết nào.'), structuredContent: empty };
+    }
     const q = query?.toLowerCase();
     const score = (a: (typeof rows)[number]) => (!q ? 0 : a.title.toLowerCase().includes(q) ? 2 : a.summary?.toLowerCase().includes(q) ? 1 : 0);
-    const ranked = rows.map((a, i) => ({ a, i })).sort((x, y) => score(y.a) - score(x.a) || x.i - y.i).slice(0, limit).map(x => x.a);
+    const ranked = rows.map((a, i) => ({ a, i })).sort((x, y) => score(y.a) - score(x.a) || x.i - y.i).map(x => x.a)
+      .slice(query ? (page - 1) * limit : 0, query ? page * limit : limit);
     const lines = ranked.map((a, i) => [
-      `${i + 1}. ${a.title}`,
+      `${(page - 1) * limit + i + 1}. ${a.title}`,
       `   slug: ${a.slug} · ${a.topic.label} · ${a.author.name ?? 'Ẩn danh'} · ${day(a.publishedAt)} · ${a.readTime} phút đọc${a.audience === 'PUBLIC' ? '' : ` · ${AUDIENCE_NOTE[a.audience]}`}`,
       a.summary ? `   ${clip(a.summary.replace(/\s+/g, ' '), 240)}` : '',
       `   ${articleUrl(a.slug)}`,
     ].filter(Boolean).join('\n'));
-    return text(`${ranked.length} bài viết${query ? ` cho "${query}"` : ' mới nhất'}:\n\n${lines.join('\n\n')}`);
+    const view: ArticleView = {
+      kind: 'articles', query: query ?? null,
+      articles: ranked.map(a => card(a, a.audience === 'PUBLIC')),
+      paging: { tool: 'search_articles', args: { ...(query && { query }), ...(topicSlug && { topic: topicSlug }), limit }, page, pages, total },
+    };
+    const more = page < pages ? `\n\nTrang ${page}/${pages} (${total} bài). Xem tiếp: page=${page + 1}.` : pages > 1 ? `\n\nTrang ${page}/${pages} (${total} bài).` : '';
+    return { ...text(`${ranked.length} bài viết${query ? ` cho "${query}"` : ' mới nhất'}:\n\n${lines.join('\n\n')}${more}`), structuredContent: view };
   },
 };
 
 const getArticle = (viewer: Viewer | null): Tool => ({
   name: 'get_article',
   title: 'Đọc bài viết',
+  ui: ARTICLE_UI,
+  outputSchema: ARTICLE_VIEW_SCHEMA,
   description: viewer
     ? 'Đọc một bài viết theo slug hoặc URL, với quyền của tài khoản đang đăng nhập: bài nào tài khoản đọc được trên web thì có toàn văn (Markdown), còn lại chỉ có tóm tắt và link.'
     : 'Đọc một bài viết theo slug hoặc URL. Bài công khai trả về toàn văn (Markdown); bài dành cho hội viên chỉ có tóm tắt và link (kết nối bằng tài khoản Lenote để đọc toàn văn).',
@@ -135,7 +168,7 @@ const getArticle = (viewer: Viewer | null): Tool => ({
       where: { slug, ...visibleArticle(), ...(readable.includes('PRIVATE') && { audience: undefined }) },
       select: {
         slug: true, title: true, summary: true, content: true, audience: true, publishedAt: true, updatedAt: true, readTime: true,
-        objectives: true,
+        objectives: true, cover: true, thumbnail: true,
         topic: { select: { label: true } },
         author: { select: { id: true, name: true, username: true } },
         series: { select: { title: true } },
@@ -157,14 +190,67 @@ const getArticle = (viewer: Viewer | null): Tool => ({
 
     const summary = a.summary ? `\n\n## Tóm tắt\n\n${a.summary}` : '';
     const objectives = a.objectives ? `\n\n## Mục tiêu\n\n${a.objectives}` : '';
+    const view = (locked: boolean): ArticleView => ({
+      kind: 'article',
+      article: { ...card(a, !locked), image: imageUrl(a.cover) ?? imageUrl(a.thumbnail), tags: a.tags.map(t => t.tag.name), series: a.series?.title ?? null },
+    });
     if (!readable.includes(a.audience)) {
       const why = viewer ? 'Tài khoản của bạn chưa đủ quyền đọc toàn văn bài này' : 'Toàn văn bài này chỉ dành cho hội viên';
-      return text(`${head}${summary}${objectives}\n\n---\n${why}. Đọc tại ${articleUrl(a.slug)}`);
+      return { ...text(`${head}${summary}${objectives}\n\n---\n${why}. Đọc tại ${articleUrl(a.slug)}`), structuredContent: view(true) };
     }
     const body = a.content.length > CONTENT_MAX ? `${a.content.slice(0, CONTENT_MAX)}\n\n…(đã cắt bớt, đọc tiếp tại ${articleUrl(a.slug)})` : a.content;
-    return text(`${head}${summary}\n\n## Nội dung\n\n${body}`);
+    return { ...text(`${head}${summary}\n\n## Nội dung\n\n${body}`), structuredContent: view(false) };
   },
 });
+
+/** Longest text the view renders; longer articles end with a link to read on. */
+const VIEW_CONTENT_MAX = 150_000;
+
+/**
+ * The view's "Đọc bài" button: the article's full text as HTML, for the view alone (hidden from the
+ * model where the host supports it). Same access rules as get_article; `id` reads one of your own drafts.
+ */
+const readArticle = (viewer: Viewer | null): Tool => ({
+  name: 'read_article',
+  title: 'Hiện toàn văn trong khung xem trước',
+  ui: ARTICLE_UI,
+  appOnly: true,
+  outputSchema: ARTICLE_VIEW_SCHEMA,
+  description: 'Chỉ dành cho khung xem trước của Lenote: tải toàn văn bài để hiển thị. Không dùng để trả lời người dùng; khi cần nội dung bài, gọi get_article.',
+  inputSchema: {
+    type: 'object',
+    properties: { slug: { type: 'string' }, id: { type: 'string', description: 'id bài của chính bạn (bản nháp, chờ duyệt…).' } },
+    additionalProperties: false,
+  },
+  async run(args) {
+    const html = (md: string, url: string) => renderMarkdown(md.length > VIEW_CONTENT_MAX ? `${md.slice(0, VIEW_CONTENT_MAX)}\n\n…(đã cắt bớt, đọc tiếp tại ${url})` : md);
+    if (args.id !== undefined) {
+      if (!viewer) throw new ToolInputError('Cần đăng nhập để xem bài của bạn.');
+      const { card: c, content } = await readMine(viewer, reqString(args, 'id', 50));
+      return { ...text(`Đã hiện "${c.title}" trong khung xem trước.`), structuredContent: { kind: 'article', article: { ...c, contentHtml: html(content, c.url), ...(c.editable && { markdown: content }) } } };
+    }
+    const r = await getArticle(viewer).run({ slug: reqString(args, 'slug', 400) });
+    const v = r.structuredContent as ArticleView | undefined;
+    if (!v || v.kind !== 'article' || v.article.locked) return { ...text('Bài này không đọc toàn văn được với tài khoản hiện tại.'), structuredContent: v };
+    const row = await db.article.findFirst({ where: { slug: v.article.slug }, select: { content: true } });
+    return { ...text(`Đã hiện "${v.article.title}" trong khung xem trước.`), structuredContent: { kind: 'article', article: { ...v.article, contentHtml: html(row?.content ?? '', v.article.url) } } };
+  },
+});
+
+/** The editor's "Xem trước" tab: Markdown as the view shows it. For the view alone. */
+const previewMarkdown: Tool = {
+  name: 'preview_markdown',
+  title: 'Xem trước Markdown trong khung soạn thảo',
+  ui: ARTICLE_UI,
+  appOnly: true,
+  outputSchema: { type: 'object', properties: { html: { type: 'string' } }, required: ['html'] },
+  description: 'Chỉ dành cho khung soạn thảo của Lenote: chuyển Markdown thành HTML để xem trước. Không dùng để trả lời người dùng.',
+  inputSchema: { type: 'object', properties: { markdown: { type: 'string' } }, required: ['markdown'], additionalProperties: false },
+  async run(args) {
+    const md = typeof args.markdown === 'string' ? args.markdown.slice(0, VIEW_CONTENT_MAX) : '';
+    return { ...text('Đã dựng bản xem trước.'), structuredContent: { html: renderMarkdown(md) } };
+  },
+};
 
 const listTopics: Tool = {
   name: 'list_topics',
@@ -249,97 +335,11 @@ const getGlossaryTerm: Tool = {
   },
 };
 
-/* ── Shop ─────────────────────────────────────────────────────── */
-
-const priceLine = (p: { price: number; fullPrice: number | null }) =>
-  p.fullPrice !== null
-    ? `Gói Thường ${p.price > 0 ? formatVnd(p.price) : 'miễn phí'} · Gói Full ${formatVnd(p.fullPrice)} (kèm mọi bản cập nhật)`
-    : p.price > 0 ? formatVnd(p.price) : 'Miễn phí';
-
-const searchProducts: Tool = {
-  name: 'search_products',
-  title: 'Tìm sản phẩm',
-  description: 'Tìm sản phẩm đang bán trong cửa hàng Lenote. Lọc theo danh mục bằng slug; slug sai sẽ trả về danh sách danh mục hiện có.',
-  inputSchema: {
-    type: 'object',
-    properties: {
-      query: { type: 'string', description: 'Từ khóa trong tên hoặc mô tả ngắn.' },
-      category: { type: 'string', description: 'Slug danh mục, ví dụ "template". Bỏ trống để tìm mọi danh mục.' },
-      limit: { type: 'integer', minimum: 1, maximum: 30, default: 10 },
-    },
-    additionalProperties: false,
-  },
-  async run(args) {
-    const query = optString(args, 'query', 100);
-    const category = optString(args, 'category', 40);
-    if (category) {
-      const cats = await getVisibleCategories();
-      if (!cats.some(c => c.slug === category)) throw new ToolInputError(`Danh mục không hợp lệ: ${category}. Danh mục hiện có: ${cats.map(c => `${c.slug} (${c.label})`).join(', ')}.`);
-    }
-    const limit = optInt(args, 'limit', 1, 30, 10);
-    const rows = await db.product.findMany({
-      where: {
-        ...visibleProduct,
-        ...(category && { category }),
-        ...(query && { OR: [{ title: { contains: query, mode: 'insensitive' } }, { summary: { contains: query, mode: 'insensitive' } }] }),
-      },
-      orderBy: { publishedAt: 'desc' },
-      take: limit,
-      select: { slug: true, title: true, summary: true, category: true, price: true, fullPrice: true, version: true, seller: { select: { name: true } } },
-    });
-    if (rows.length === 0) return text(query || category ? 'Không có sản phẩm nào khớp.' : 'Cửa hàng chưa có sản phẩm nào.');
-    const categoryOf = await getCategoryLookup();
-    return text(rows.map((p, i) => [
-      `${i + 1}. ${p.title}${p.version ? ` (v${p.version.replace(/^v/i, '')})` : ''}`,
-      `   slug: ${p.slug} · ${categoryOf(p.category).label} · ${p.seller.name ?? ''} · ${priceLine(p)}`,
-      `   ${clip(p.summary, 240)}`,
-      `   ${productUrl(p.slug)}`,
-    ].join('\n')).join('\n\n'));
-  },
-};
-
-const getProduct: Tool = {
-  name: 'get_product',
-  title: 'Xem sản phẩm',
-  description: 'Thông tin công khai của một sản phẩm: mô tả, giá các gói, phiên bản và lịch sử cập nhật. Không bao gồm file tải về hay hướng dẫn riêng cho người mua.',
-  inputSchema: {
-    type: 'object',
-    properties: { slug: { type: 'string', description: 'Slug (từ search_products) hoặc URL https://lenote.dev/shop/…' } },
-    required: ['slug'],
-    additionalProperties: false,
-  },
-  async run(args) {
-    const slug = slugFrom(reqString(args, 'slug', 400), 'shop');
-    const p = await db.product.findFirst({
-      where: { slug, ...visibleProduct },
-      select: {
-        slug: true, title: true, summary: true, description: true, category: true, price: true, fullPrice: true, version: true, updatedAt: true,
-        seller: { select: { id: true, name: true, username: true } },
-        releases: { orderBy: { createdAt: 'desc' }, take: 10, select: { version: true, notes: true, createdAt: true } },
-        _count: { select: { orderItems: { where: { order: { status: 'PAID' } } } } },
-      },
-    });
-    if (!p) throw new ToolInputError(`Không tìm thấy sản phẩm "${slug}". Dùng search_products để tìm.`);
-    const categoryOf = await getCategoryLookup();
-    const releases = p.releases.map(r => `### ${r.version} · ${day(r.createdAt)}\n\n${clip(r.notes, 2000)}`).join('\n\n');
-    return text([
-      `# ${p.title}`, '',
-      `- URL (mua tại đây): ${productUrl(p.slug)}`,
-      `- Người bán: ${p.seller.name ?? ''} (${profileUrl(p.seller)})`,
-      `- Danh mục: ${categoryOf(p.category).label}${p.version ? ` · Phiên bản: ${p.version}` : ''} · ${p._count.orderItems} lượt mua`,
-      `- Giá: ${priceLine(p)}`, '',
-      p.summary, '',
-      '## Mô tả', '',
-      clip(p.description, CONTENT_MAX),
-      releases ? `\n## Lịch sử phiên bản\n\n${releases}` : '',
-    ].join('\n').trimEnd());
-  },
-};
-
 /** The tools this caller gets: the public set, plus account tools when signed in. */
 export const toolsFor = (viewer: Viewer | null): Tool[] => [
-  searchArticles, getArticle(viewer), listTopics, searchGlossary, getGlossaryTerm, searchProducts, getProduct,
-  ...(viewer ? accountTools(viewer) : []),
+  searchArticles, getArticle(viewer), readArticle(viewer), listCommentsTool(viewer), previewMarkdown, listTopics, searchGlossary, getGlossaryTerm, ...shopTools(viewer),
+  ...(viewer ? [postCommentTool(viewer), proposeRepliesTool(viewer), ...accountTools(viewer)] : []),
+  ...(viewer && (viewer.isWriter || viewer.role === 'ADMIN') ? [manageCommentsTool(viewer), moderateCommentTool(viewer)] : []),
 ];
 
 /** The public tool set, for docs. */

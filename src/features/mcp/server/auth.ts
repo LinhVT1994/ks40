@@ -13,6 +13,8 @@ export type Viewer = {
   isWriter: boolean;
   /** The key was granted write access. Writing needs both. */
   keyCanWrite: boolean;
+  /** An admin let the account sell in the shop (User.canSell). */
+  canSell?: boolean;
 };
 
 const TOUCH_EVERY_MS = 5 * 60_000;
@@ -23,7 +25,7 @@ export async function viewerFromToken(token: string): Promise<Viewer | null> {
     where: { hash: hashApiKey(token) },
     select: {
       id: true, canWrite: true, lastUsedAt: true, expiresAt: true,
-      user: { select: { id: true, name: true, username: true, role: true, status: true, canWrite: true } },
+      user: { select: { id: true, name: true, username: true, role: true, status: true, canWrite: true, canSell: true } },
     },
   });
   if (!row || row.user.status !== 'ACTIVE') return null;
@@ -36,5 +38,6 @@ export async function viewerFromToken(token: string): Promise<Viewer | null> {
     id: user.id, name: user.name, username: user.username, role: user.role,
     isWriter: user.role === 'ADMIN' || user.canWrite,
     keyCanWrite: row.canWrite,
+    canSell: user.canSell,
   };
 }

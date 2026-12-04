@@ -47,3 +47,12 @@ next-env.d.ts
 !/public/uploads/.gitkeep
 # Private document uploads are runtime data, never source assets.
 /storage/private/
+
+# Claude Code: cài đặt riêng từng máy (vd. LENOTE_MCP_URL trỏ tới tunnel dev)
+.claude/settings.local.json
+
+# Plugin Claude Code đóng gói tự động (scripts/pack-plugin.mjs)
+/public/mcp/
+
+# Bản nháp bài viết, xem trước ở /mcp/preview (dev)
+/.drafts/

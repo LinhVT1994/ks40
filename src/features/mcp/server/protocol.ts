@@ -9,7 +9,20 @@ export const LATEST_VERSION = SUPPORTED_VERSIONS[0];
 
 export type JsonSchema = { type: 'object'; properties: Record<string, unknown>; required?: string[]; additionalProperties?: boolean };
 
-export type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean };
+/** `structuredContent` feeds a tool's UI (MCP Apps); the text stays what the model reads. */
+export type ToolResult = { content: { type: 'text'; text: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
+
+/** An HTML view a tool's result is shown in, for hosts that support MCP Apps (Claude.ai, Desktop, Cowork). */
+export type UiResource = {
+  uri: `ui://${string}`;
+  name: string;
+  description: string;
+  html: string;
+  /** Hosts block every outside origin unless listed here. */
+  csp?: { resourceDomains?: string[]; connectDomains?: string[]; frameDomains?: string[] };
+  prefersBorder?: boolean;
+};
+export const UI_MIME = 'text/html;profile=mcp-app';
 
 export type Tool = {
   name: string;
@@ -18,6 +31,12 @@ export type Tool = {
   inputSchema: JsonSchema;
   /** Hints for clients; tools are read-only unless they say otherwise. */
   annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean };
+  /** The `ui://` view to show this tool's result in (MCP Apps); text-only clients ignore it. */
+  ui?: UiResource['uri'];
+  /** JSON Schema of `structuredContent`. Clients such as Claude Code keep that data only for tools that declare one. */
+  outputSchema?: Record<string, unknown>;
+  /** Only the `ui` view calls it (MCP Apps `visibility: ["app"]`); hosts that know this hide it from the model. */
+  appOnly?: boolean;
   run: (args: Record<string, unknown>) => Promise<ToolResult>;
 };
 
@@ -40,7 +59,7 @@ const isId = (v: unknown): v is Id => typeof v === 'string' || (typeof v === 'nu
 export const text = (t: string, isError = false): ToolResult => ({ content: [{ type: 'text', text: t }], ...(isError && { isError }) });
 
 /** Handle one JSON-RPC message. Returns null for notifications (no reply expected). */
-export async function handleMessage(msg: unknown, tools: Tool[], info: ServerInfo): Promise<RpcResponse | null> {
+export async function handleMessage(msg: unknown, tools: Tool[], info: ServerInfo, resources: UiResource[] = []): Promise<RpcResponse | null> {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return fail(null, ERR.invalidRequest, 'Invalid request');
   const { jsonrpc, id, method, params } = msg as Message;
   if (jsonrpc !== '2.0' || typeof method !== 'string') return fail(isId(id) ? id : null, ERR.invalidRequest, 'Invalid request');
@@ -57,7 +76,7 @@ export async function handleMessage(msg: unknown, tools: Tool[], info: ServerInf
         jsonrpc: '2.0', id,
         result: {
           protocolVersion,
-          capabilities: { tools: { listChanged: false } },
+          capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
           serverInfo: { name: info.name, title: info.title, version: info.version },
           instructions: info.instructions,
         },
@@ -69,9 +88,11 @@ export async function handleMessage(msg: unknown, tools: Tool[], info: ServerInf
       return {
         jsonrpc: '2.0', id,
         result: {
-          tools: tools.map(({ name, title, description, inputSchema, annotations }) => ({
+          tools: tools.map(({ name, title, description, inputSchema, outputSchema, annotations, ui, appOnly }) => ({
             name, title, description, inputSchema,
+            ...(outputSchema && { outputSchema }),
             annotations: { title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false, ...annotations },
+            ...(ui && { _meta: { ui: { resourceUri: ui, ...(appOnly && { visibility: ['app'] }) } } }),
           })),
         },
       };
@@ -87,9 +108,27 @@ export async function handleMessage(msg: unknown, tools: Tool[], info: ServerInf
         return { jsonrpc: '2.0', id, result: text('Lỗi máy chủ khi chạy công cụ. Thử lại sau.', true) };
       }
     }
-    // Clients may probe for these; an empty list is better than an error.
     case 'resources/list':
-      return { jsonrpc: '2.0', id, result: { resources: [] } };
+      return {
+        jsonrpc: '2.0', id,
+        result: { resources: resources.map(r => ({ uri: r.uri, name: r.name, description: r.description, mimeType: UI_MIME })) },
+      };
+    case 'resources/read': {
+      const r = resources.find(x => x.uri === p.uri);
+      if (!r) return fail(id, ERR.invalidParams, `Unknown resource: ${String(p.uri)}`);
+      return {
+        jsonrpc: '2.0', id,
+        result: {
+          contents: [{
+            uri: r.uri, mimeType: UI_MIME, text: r.html,
+            _meta: { ui: { ...(r.csp && { csp: r.csp }), ...(r.prefersBorder !== undefined && { prefersBorder: r.prefersBorder }) } },
+          }],
+        },
+      };
+    }
+    case 'resources/templates/list':
+      return { jsonrpc: '2.0', id, result: { resourceTemplates: [] } };
+    // Clients may probe for this; an empty list is better than an error.
     case 'prompts/list':
       return { jsonrpc: '2.0', id, result: { prompts: [] } };
     default:
