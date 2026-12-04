@@ -9,6 +9,7 @@ import {
 import { toast } from 'sonner';
 import MarkdownPreview from '@/components/shared/editor/MarkdownPreview';
 import ArticleHero from '@/features/member/components/ArticleHero';
+import SeriesBanner, { type SeriesContext } from '@/features/member/components/SeriesBanner';
 import ArticleContent from '@/features/member/components/ArticleContent';
 import type { TopicItem } from '@/features/admin/actions/topic';
 import type { ArticleFull } from '@/features/articles/actions/article';
@@ -47,16 +48,25 @@ interface Step2Props {
   thumbnail: string;
   thumbnailPosition: string;
   author?: { name: string; image?: string };
+  /** The article's own summary (the hero's dek); falls back to the overview. */
+  summary?: string;
+  /** The series the article belongs to, shown as on the article page. */
+  series?: SeriesContext | null;
+  audience?: ArticleFull['audience'];
   onBack: () => void;
   onNext: () => void;
+  /** Show only the rendered article, without the editor or the mode switch (the editor framed inside Claude). */
+  previewOnly?: boolean;
 }
 
 export default function MemberStep2({
   title, content, setContent, overview, setOverview, objectives, setObjectives, 
   topic, tags, cover, coverPosition, thumbnail, thumbnailPosition, author,
-  onBack, onNext
+  summary, series, audience,
+  onBack, onNext, previewOnly
 }: Step2Props) {
-  const [viewMode, setViewMode] = useState<ViewMode>('split');
+  const [chosenMode, setViewMode] = useState<ViewMode>('split');
+  const viewMode: ViewMode = previewOnly ? 'preview' : chosenMode;
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [objOpen, setObjOpen] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -164,7 +174,7 @@ export default function MemberStep2({
     id: 'preview',
     title: title || 'Tiêu đề bài viết',
     slug: 'preview',
-    summary: overview,
+    summary: summary ?? overview,
     content: content,
     overview: overview,
     objectives: objectives,
@@ -187,13 +197,13 @@ export default function MemberStep2({
       color: '#64748b',
       parentId: null
     },
-    audience: 'PUBLIC',
+    audience: audience ?? 'PUBLIC',
     badges: [],
     readTime,
     viewCount: 0,
     publishedAt: new Date(),
     updatedAt: new Date(),
-    seriesId: null,
+    seriesId: series?.series.id ?? null,
     authorId: 'preview-author',
     author: {
       id: 'preview-author',
@@ -212,7 +222,7 @@ export default function MemberStep2({
     <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-slate-950 h-full">
       
       {/* Top Bar with View Mode Toggle - Compacted */}
-      <div className="flex items-center justify-end px-4 py-1.5 border-b border-zinc-300 dark:border-white/5 bg-transparent shrink-0">
+      {!previewOnly && <div className="flex items-center justify-end px-4 py-1.5 border-b border-zinc-300 dark:border-white/5 bg-transparent shrink-0">
         <div className="flex items-center bg-zinc-100 dark:bg-white/5 rounded-xl p-0.5 gap-0.5 shrink-0">
           {(['editor', 'split', 'preview'] as ViewMode[]).map((mode) => (
              <button type="button" key={mode} onClick={() => setViewMode(mode)}
@@ -224,7 +234,7 @@ export default function MemberStep2({
              </button>
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* Video Embedding Prompt */}
       {videoPromptOpen && (
@@ -380,6 +390,7 @@ export default function MemberStep2({
               <div className="max-w-[1400px] mx-auto px-6 py-12 md:py-20">
                 <main className="max-w-4xl mx-auto">
                    <ArticleHero article={mockArticle} />
+                   {series && <SeriesBanner ctx={series} />}
                    <div className="mt-12">
                       <ArticleContent
                         articleId="preview"
@@ -391,7 +402,7 @@ export default function MemberStep2({
                         isLiked={false}
                         isBookmarked={false}
                         isPreview={true}
-                        audience="PUBLIC"
+                        audience={audience ?? 'PUBLIC'}
                       />
                    </div>
                 </main>

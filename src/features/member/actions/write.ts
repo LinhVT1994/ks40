@@ -221,7 +221,7 @@ export async function getMemberArticleByIdAction(id: string) {
 
 // ── Per-article SEO (ArticleSeoSheet) ────────────────────────────────
 
-export type ArticleSeoFields = { seoTitle: string; seoDescription: string; canonicalUrl: string; ogImage: string };
+export type ArticleSeoFields = { seoTitle: string; seoDescription: string; canonicalUrl: string; ogImage: string; focusKeyword: string };
 
 /** Current SEO overrides of any article. Admins only: SEO is set by admins, not by authors. */
 export async function getArticleSeoAction(id: string): Promise<(ArticleSeoFields & { status: ArticleStatus; canEdit: boolean }) | null> {
@@ -229,11 +229,12 @@ export async function getArticleSeoAction(id: string): Promise<(ArticleSeoFields
   if (user.role !== 'ADMIN') return null;
   const a = await db.article.findUnique({
     where: { id },
-    select: { status: true, seoTitle: true, seoDescription: true, canonicalUrl: true, ogImage: true },
+    select: { status: true, seoTitle: true, seoDescription: true, canonicalUrl: true, ogImage: true, focusKeyword: true },
   });
   if (!a) return null;
   return {
     seoTitle: a.seoTitle ?? '', seoDescription: a.seoDescription ?? '', canonicalUrl: a.canonicalUrl ?? '', ogImage: a.ogImage ?? '',
+    focusKeyword: a.focusKeyword ?? '',
     status: a.status, canEdit: true,
   };
 }
@@ -248,10 +249,12 @@ export async function saveArticleSeoAction(id: string, input: ArticleSeoFields):
     seoDescription: clean(input.seoDescription),
     canonicalUrl: clean(input.canonicalUrl),
     ogImage: clean(input.ogImage),
+    focusKeyword: clean(input.focusKeyword ?? ''),
   };
   // Same limits as the database CHECK constraints (migration 20261203000000_article_seo).
   if (data.seoTitle && data.seoTitle.length > 100) return { success: false, error: 'Tiêu đề SEO tối đa 100 ký tự.' };
   if (data.seoDescription && data.seoDescription.length > 300) return { success: false, error: 'Mô tả SEO tối đa 300 ký tự.' };
+  if (data.focusKeyword && data.focusKeyword.length > 100) return { success: false, error: 'Từ khoá chính tối đa 100 ký tự.' };
   for (const [field, label] of [['canonicalUrl', 'Canonical URL'], ['ogImage', 'Ảnh chia sẻ']] as const) {
     const v = data[field];
     if (!v) continue;

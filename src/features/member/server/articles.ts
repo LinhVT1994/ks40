@@ -28,6 +28,8 @@ export type DraftInput = {
   seoDescription?: string | null;
   canonicalUrl?: string | null;
   ogImage?: string | null;
+  /** The search phrase the article targets (SEO tab checks only); null clears it. */
+  focusKeyword?: string | null;
   /** One of the writer's own series, or null to take the article out of its series. */
   seriesId?: string | null;
 };
@@ -138,6 +140,7 @@ export async function updateDraft(user: Writer, id: string, data: Partial<DraftI
       ...(data.seoDescription !== undefined && { seoDescription: data.seoDescription }),
       ...(data.canonicalUrl !== undefined && { canonicalUrl: data.canonicalUrl }),
       ...(data.ogImage !== undefined && { ogImage: data.ogImage }),
+      ...(data.focusKeyword !== undefined && { focusKeyword: data.focusKeyword }),
       ...placement?.data,
     },
   });
