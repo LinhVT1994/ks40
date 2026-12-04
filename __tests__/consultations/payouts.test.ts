@@ -13,6 +13,7 @@ vi.mock('@/lib/db', () => {
     $executeRaw: vi.fn(),
     consultation: { findMany: vi.fn(), updateMany: vi.fn() },
     orderItem: { findMany: vi.fn(), updateMany: vi.fn() },
+    donation: { findMany: vi.fn(), updateMany: vi.fn() },
     consultationPayout: { findMany: vi.fn(), create: vi.fn() },
   };
   return { db: {
@@ -91,7 +92,7 @@ describe('payoutPlan', () => {
 
 describe('payMonthlyAction', () => {
   type Fn = ReturnType<typeof vi.fn>;
-  type Tx = { consultation: { findMany: Fn; updateMany: Fn }; orderItem: { findMany: Fn; updateMany: Fn }; consultationPayout: { findMany: Fn; create: Fn } };
+  type Tx = { consultation: { findMany: Fn; updateMany: Fn }; orderItem: { findMany: Fn; updateMany: Fn }; donation: { findMany: Fn; updateMany: Fn }; consultationPayout: { findMany: Fn; create: Fn } };
   const m = db as unknown as { user: { findUnique: Fn }; siteConfig: { upsert: Fn }; __tx: Tx };
   const session = (id: string, endAt: string, price: number, fee: number) => ({ id, hostId: 'h', startAt: new Date(endAt), packageName: 'Buổi tư vấn', guest: { name: 'Trò ' + id }, ...row(endAt, price, fee) });
   beforeEach(() => {
@@ -100,6 +101,7 @@ describe('payMonthlyAction', () => {
     vi.setSystemTime(NOW);
     m.user.findUnique.mockResolvedValue({ id: 'h', name: 'Tác giả', email: 'h@x', consultationSettings: { payoutAccount: { bankBin: '970436', accountNumber: '0123456789', accountName: 'TAC GIA' } } });
     m.__tx.orderItem.findMany.mockResolvedValue([{ id: 'sale', sellerId: 'h', title: 'Revit MCP', price: 200_000, platformFee: 20_000, payoutId: null, order: { status: 'PAID', paidAt: new Date('2026-11-20T05:00:00Z'), refundedAt: null, buyer: { name: 'Người mua' } } }]);
+    m.__tx.donation.findMany.mockResolvedValue([{ id: 'gift', recipientId: 'h', amount: 50_000, platformFee: 5_000, status: 'PAID', paidAt: new Date('2026-11-25T05:00:00Z'), refundedAt: null, payoutId: null, anonymous: true, donor: { name: 'Bạn đọc' }, article: { title: 'Bài hay' } }]);
     m.__tx.consultation.findMany.mockResolvedValue([
       session('oct', '2026-10-15T05:00:00Z', 100_000, 10_000),
       session('nov', '2026-11-12T05:00:00Z', 300_000, 30_000),
@@ -111,22 +113,26 @@ describe('payMonthlyAction', () => {
   afterEach(() => vi.useRealTimers());
 
   it('pays every unpaid item through last month and marks each of them paid by this payout', async () => {
-    expect(await payMonthlyAction({ hostId: 'h', period: '2026-11' })).toEqual({ success: true, amount: 540_000 });
-    expect(m.__tx.consultationPayout.create).toHaveBeenCalledWith({ data: { hostId: 'h', amount: 540_000, period: '2026-11', note: 'Thu nhập tháng 11/2026', createdById: 'admin' } });
+    expect(await payMonthlyAction({ hostId: 'h', period: '2026-11' })).toEqual({ success: true, amount: 585_000 });
+    expect(m.__tx.consultationPayout.create).toHaveBeenCalledWith({ data: { hostId: 'h', amount: 585_000, period: '2026-11', note: 'Thu nhập tháng 11/2026', createdById: 'admin' } });
     expect(m.__tx.consultation.updateMany).toHaveBeenCalledWith({ where: { id: { in: ['nov', 'oct'] }, payoutId: null }, data: { payoutId: 'p-nov' } });
     expect(m.__tx.orderItem.updateMany).toHaveBeenCalledWith({ where: { id: { in: ['sale'] }, payoutId: null }, data: { payoutId: 'p-nov' } });
+    expect(m.__tx.donation.updateMany).toHaveBeenCalledWith({ where: { id: { in: ['gift'] }, payoutId: null }, data: { payoutId: 'p-nov' } });
     const mail = vi.mocked(sendConsultationEmail).mock.calls[0][0];
-    expect(mail.subject).toBe('Thu nhập tháng 11/2026: đã chuyển 540.000đ');
+    expect(mail.subject).toBe('Thu nhập tháng 11/2026: đã chuyển 585.000đ');
     expect(mail.lines.join('\n')).toContain('**6789**');
     expect(mail.lines.join('\n')).toContain('Revit MCP · Người mua: **180.000đ**');
+    // An anonymous donation never shows the donor's name.
+    expect(mail.lines.join('\n')).toContain('Ủng hộ · Ẩn danh: **45.000đ**');
   });
   it('refuses a second payout for the same month, another month, nothing left, or no bank account', async () => {
-    m.__tx.consultationPayout.findMany.mockResolvedValue([{ amount: 540_000, period: '2026-11' }]);
+    m.__tx.consultationPayout.findMany.mockResolvedValue([{ amount: 585_000, period: '2026-11' }]);
     expect((await payMonthlyAction({ hostId: 'h', period: '2026-11' })).success).toBe(false);
     expect((await payMonthlyAction({ hostId: 'h', period: '2026-10' })).success).toBe(false);
     m.__tx.consultationPayout.findMany.mockResolvedValue([]);
     m.__tx.consultation.findMany.mockResolvedValue([]);
     m.__tx.orderItem.findMany.mockResolvedValue([]);
+    m.__tx.donation.findMany.mockResolvedValue([]);
     expect(await payMonthlyAction({ hostId: 'h', period: '2026-11' })).toEqual({ success: false, error: 'Tác giả không còn khoản nào phải trả cho kỳ này' });
     m.user.findUnique.mockResolvedValue({ id: 'h', name: 'Tác giả', email: 'h@x', consultationSettings: null });
     expect(await payMonthlyAction({ hostId: 'h', period: '2026-11' })).toEqual({ success: false, error: 'Tác giả chưa có tài khoản nhận tiền' });
@@ -136,7 +142,7 @@ describe('payMonthlyAction', () => {
     m.user.findUnique
       .mockResolvedValueOnce({ id: 'h', name: 'Tác giả', email: null, consultationSettings: { payoutAccount: { bankBin: '970436', accountNumber: '0123456789', accountName: 'TAC GIA' } } })
       .mockResolvedValueOnce(null);
-    expect(await payAllMonthlyAction({ hostIds: ['h', 'ghost'], period: '2026-11' })).toEqual({ success: false, paid: 1, amount: 540_000, errors: ['Không tìm thấy tác giả'] });
+    expect(await payAllMonthlyAction({ hostIds: ['h', 'ghost'], period: '2026-11' })).toEqual({ success: false, paid: 1, amount: 585_000, errors: ['Không tìm thấy tác giả'] });
   });
   it('validates the schedule', async () => {
     expect((await savePayoutScheduleAction({ day: 29, minimum: 0 })).success).toBe(false);

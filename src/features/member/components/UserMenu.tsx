@@ -137,7 +137,7 @@ export default function UserMenu() {
                 <Store className="w-4 h-4" /> Cửa hàng của tôi
               </a>
             )}
-            {(user?.canSell || user?.canConsult) && (
+            {(user?.canSell || user?.canConsult || user?.canWrite) && (
               <a
                 href="/earnings"
                 className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"

@@ -38,25 +38,40 @@ async function shopRows(where: Prisma.OrderItemWhereInput, client: Pick<typeof d
   }));
 }
 
-/** Every paid session and shop sale (of one host, or all), newest first, in one shape. */
-async function earningRows(hostId?: string, client: Pick<typeof db, 'orderItem' | 'consultation'> = db) {
-  const [sessions, sales] = await Promise.all([
+/** Confirmed donations from readers as earning rows: earned once an admin matched the transfer. */
+async function donationRows(where: Prisma.DonationWhereInput, client: Pick<typeof db, 'donation'> = db) {
+  const items = await client.donation.findMany({
+    where: { ...where, status: { in: ['PAID', 'REFUNDED'] }, paidAt: { not: null } },
+    select: { id: true, recipientId: true, amount: true, platformFee: true, status: true, paidAt: true, refundedAt: true, payoutId: true, anonymous: true, donor: { select: { name: true } }, article: { select: { title: true } } },
+  });
+  return items.map(d => ({
+    id: d.id, hostId: d.recipientId, kind: 'donation' as const, title: d.article?.title ?? null, counterpart: d.anonymous ? 'Ẩn danh' : d.donor.name,
+    price: d.amount, platformFee: d.platformFee, status: d.status === 'PAID' ? 'CONFIRMED' : 'CANCELLED',
+    startAt: d.paidAt!, endAt: d.paidAt!, paidAt: d.paidAt, refundedAt: d.refundedAt, payoutId: d.payoutId,
+  }));
+}
+
+/** Every paid session, shop sale and donation (of one host, or all), newest first, in one shape. */
+async function earningRows(hostId?: string, client: Pick<typeof db, 'orderItem' | 'consultation' | 'donation'> = db) {
+  const [sessions, sales, donations] = await Promise.all([
     client.consultation.findMany({
       where: { ...(hostId && { hostId }), ...paidWhere },
       select: { id: true, hostId: true, startAt: true, packageName: true, guest: { select: { name: true } }, ...earningFields },
     }),
     shopRows(hostId ? { sellerId: hostId } : {}, client),
+    donationRows(hostId ? { recipientId: hostId } : {}, client),
   ]);
   return [
     ...sessions.map(({ guest, packageName, ...r }) => ({ ...r, kind: 'consultation' as const, title: packageName, counterpart: guest.name })),
     ...sales,
+    ...donations,
   ].sort((a, b) => b.startAt.getTime() - a.startAt.getTime());
 }
 
 type Row = Awaited<ReturnType<typeof earningRows>>[number];
 
 /** A session or sale inside a monthly payout, as admins and creators see it. */
-export type PayoutItem = { id: string; kind: 'consultation' | 'shop'; date: string; title: string | null; counterpart: string; net: number };
+export type PayoutItem = { id: string; kind: EarningKind; date: string; title: string | null; counterpart: string; net: number };
 const toItem = (r: Row): PayoutItem => ({ id: r.id, kind: r.kind, date: r.endAt.toISOString(), title: r.title, counterpart: r.counterpart, net: hostShare(r) });
 
 const readAccount = (raw: Prisma.JsonValue | null | undefined): PaymentAccount | null => {
@@ -65,12 +80,14 @@ const readAccount = (raw: Prisma.JsonValue | null | undefined): PaymentAccount |
   return parsed.ok ? parsed.account : null;
 };
 
+/** Where money came from: a consultation, a product sold in the shop, or a reader's donation. */
+export type EarningKind = 'consultation' | 'shop' | 'donation';
+
 /* ── Host ──────────────────────────────────────────────────── */
 
 export type EarningSession = {
   id: string;
-  /** A consultation, or a product sold in the shop. */
-  kind: 'consultation' | 'shop';
+  kind: EarningKind;
   startAt: string;
   guestName: string;
   packageName: string | null;
@@ -125,8 +142,9 @@ export async function savePayoutAccountAction(input: PaymentAccount | null): Pro
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return { success: false, error: 'Bạn cần đăng nhập' };
-  const user = await db.user.findUnique({ where: { id: userId }, select: { canConsult: true, canSell: true } });
-  if (!user?.canConsult && !user?.canSell) return { success: false, error: 'Tài khoản của bạn chưa được admin cấp quyền nhận tư vấn hay bán sản phẩm' };
+  const user = await db.user.findUnique({ where: { id: userId }, select: { canConsult: true, canSell: true, canWrite: true } });
+  // Writers too: an account to be paid into is what lets readers support them.
+  if (!user?.canConsult && !user?.canSell && !user?.canWrite) return { success: false, error: 'Tài khoản của bạn chưa được admin cấp quyền viết bài, tư vấn hay bán sản phẩm' };
   let account: PaymentAccount | null = null;
   if (input) {
     const parsed = parsePaymentAccount(input);
@@ -260,12 +278,13 @@ export async function recordPayoutAction(input: { hostId: string; amount: number
   const ok = await db.$transaction(async tx => {
     // One payout per host at a time, so two admins can't both pay out the same balance.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payout:${host.id}`}))`;
-    const [sessions, sales, paid] = await Promise.all([
+    const [sessions, sales, donations, paid] = await Promise.all([
       tx.consultation.findMany({ where: { hostId: host.id, ...paidWhere }, select: earningFields }),
       shopRows({ sellerId: host.id }, tx),
+      donationRows({ recipientId: host.id }, tx),
       tx.consultationPayout.findMany({ where: { hostId: host.id }, select: { amount: true } }),
     ]);
-    const { balance } = summarizeEarnings([...sessions, ...sales], paid, new Date());
+    const { balance } = summarizeEarnings([...sessions, ...sales, ...donations], paid, new Date());
     if (amount > balance) return false;
     await tx.consultationPayout.create({ data: { hostId: host.id, amount, note, createdById: admin.id } });
     return true;
@@ -328,6 +347,7 @@ async function settleMonthly(hostId: string, period: string, adminId: string | n
     const ids = (kind: Row['kind']) => due.items.filter(r => r.kind === kind).map(r => r.id);
     await tx.consultation.updateMany({ where: { id: { in: ids('consultation') }, payoutId: null }, data: { payoutId: payout.id } });
     await tx.orderItem.updateMany({ where: { id: { in: ids('shop') }, payoutId: null }, data: { payoutId: payout.id } });
+    await tx.donation.updateMany({ where: { id: { in: ids('donation') }, payoutId: null }, data: { payoutId: payout.id } });
     return { ok: true as const, due };
   });
   if (!result.ok) return result;
@@ -335,15 +355,15 @@ async function settleMonthly(hostId: string, period: string, adminId: string | n
   const { due } = result;
   const label = monthLabel(period);
   const list = [...due.items].sort((a, b) => a.endAt.getTime() - b.endAt.getTime());
-  void createNotificationAction(host.id, 'SYSTEM', `Đã chuyển ${formatVnd(due.amount)} thu nhập tháng ${label}`, { message: `${due.items.length} buổi tư vấn và sản phẩm đã được thanh toán`, link: '/earnings' });
+  void createNotificationAction(host.id, 'SYSTEM', `Đã chuyển ${formatVnd(due.amount)} thu nhập tháng ${label}`, { message: `${due.items.length} khoản thu nhập đã được thanh toán`, link: '/earnings' });
   if (host.email) void sendConsultationEmail({
     to: host.email,
     subject: `Thu nhập tháng ${label}: đã chuyển ${formatVnd(due.amount)}`,
     heading: `Thu nhập tháng ${label} đã được chuyển`,
     lines: [
       `Chúng tôi đã chuyển **${formatVnd(due.amount)}** vào tài khoản nhận tiền của bạn (số tài khoản kết thúc bằng **${account.accountNumber.slice(-4)}**).`,
-      `Khoản này thanh toán **${due.items.length}** buổi tư vấn và sản phẩm, tổng **${formatVnd(due.itemsTotal)}** sau phí nền tảng:`,
-      ...list.slice(0, EMAIL_ITEMS).map(r => `${fmtDate(r.endAt)} · ${r.kind === 'shop' ? r.title ?? 'Sản phẩm' : 'Tư vấn'} · ${r.counterpart}: **${formatVnd(hostShare(r))}**`),
+      `Khoản này thanh toán **${due.items.length}** khoản (tư vấn, sản phẩm, ủng hộ), tổng **${formatVnd(due.itemsTotal)}** sau phí nền tảng:`,
+      ...list.slice(0, EMAIL_ITEMS).map(r => `${fmtDate(r.endAt)} · ${r.kind === 'shop' ? r.title ?? 'Sản phẩm' : r.kind === 'donation' ? 'Ủng hộ' : 'Tư vấn'} · ${r.counterpart}: **${formatVnd(hostShare(r))}**`),
       ...(list.length > EMAIL_ITEMS ? [`và ${list.length - EMAIL_ITEMS} khoản khác, xem đủ trong trang Thu nhập.`] : []),
       ...(due.credit > 0 ? [`Đã trừ **${formatVnd(Math.min(due.credit, due.itemsTotal))}** bạn nhận trước đó.`] : []),
     ],

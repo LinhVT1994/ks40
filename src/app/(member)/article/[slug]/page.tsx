@@ -29,6 +29,8 @@ import BackButton from '@/components/shared/BackButton';
 import { ArticleInteractionProvider } from '@/features/articles/context/ArticleInteractionContext';
 import FloatingInteractionHub from '@/features/member/components/FloatingInteractionHub';
 import MobileInteractionBar from '@/features/member/components/MobileInteractionBar';
+import { DonateCard } from '@/features/donations/components/DonateButton';
+import { acceptsDonations } from '@/features/donations/server/core';
 
 export const dynamic = 'force-dynamic';
 
@@ -105,7 +107,7 @@ export default async function ArticleDetailPage({ params }: Props) {
 
   const seriesId = article?.seriesId ?? null;
 
-  const [comments, { articles }, authorInfo, navigation, seriesCtx, userInteraction, ratingSummary, initialAnnotations, authorAnnotations] = await Promise.all([
+  const [comments, { articles }, authorInfo, navigation, seriesCtx, userInteraction, ratingSummary, initialAnnotations, authorAnnotations, donations] = await Promise.all([
     !isGated ? getCommentsAction(data.id) : Promise.resolve([]),
     getArticlesAction({ limit: 20 }),
     authorId ? getAuthorInfoStaticAction(authorId, userId) : Promise.resolve(null),
@@ -115,6 +117,7 @@ export default async function ArticleDetailPage({ params }: Props) {
     !isGated ? getArticleRatingSummaryAction(data.id) : Promise.resolve(null),
     !isGated && userId ? getArticleAnnotationsAction(data.id) : Promise.resolve([]),
     !isGated ? getArticleAuthorAnnotationsAction(data.id) : Promise.resolve([]),
+    !isGated && authorId && userId !== authorId ? acceptsDonations(authorId) : Promise.resolve(false),
   ]);
 
   const isAuthor = !!userId && userId === (article?.authorId ?? authorId);
@@ -305,6 +308,9 @@ export default async function ArticleDetailPage({ params }: Props) {
                     <NextArticleCard article={(articleWithInteraction as any).nextArticle} />
                   )}
                 </div>
+                {donations && (
+                  <DonateCard articleId={data.id} author={{ id: authorId, name: data.author?.name ?? 'tác giả', image: data.author?.image ?? null }} />
+                )}
                 {ratingSummary && (
                   <ArticleRating
                     articleId={data.id}

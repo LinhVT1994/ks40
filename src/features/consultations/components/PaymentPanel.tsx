@@ -5,6 +5,7 @@ import { Check, Copy, Hourglass, Loader2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportPaymentAction, type PaymentInstructions } from '../actions/consultation';
 import { reportOrderPaymentAction } from '@/features/shop/actions/cart';
+import { reportDonationAction } from '@/features/donations/actions/donate';
 import { bankOf, formatVnd, vietQrUrl } from '../lib/payment';
 import { cn } from '@/lib/utils';
 
@@ -64,20 +65,28 @@ const TEXT = {
     footnote: 'Sau khi xác nhận, bạn tải file và xem hướng dẫn trong trang Đơn hàng.',
     late: 'Đã ghi nhận. Quản trị viên sẽ đối chiếu và mở khóa sản phẩm cho bạn.',
   },
+  donation: {
+    reported: 'Cảm ơn bạn! Quản trị viên đang đối chiếu; tác giả sẽ được báo ngay khi xác nhận được khoản tiền.',
+    expired: 'Đã quá hạn. Nếu bạn đã lỡ chuyển tiền, vẫn bấm “Tôi đã chuyển khoản” để quản trị viên đối chiếu.',
+    holding: 'Giữ mã trong',
+    footnote: 'Tác giả nhận khoản ủng hộ cùng thu nhập hằng tháng.',
+    late: 'Đã ghi nhận. Quản trị viên sẽ đối chiếu khoản ủng hộ của bạn.',
+  },
 };
 
 /**
  * Transfer instructions for a held booking or a shop order: VietQR + copyable fields, with the payment
  * code as the message. "Tôi đã chuyển khoản" stops the hold from expiring and asks an admin to check.
  */
-export default function PaymentPanel({ consultationId, orderId, payment, onReported }: {
-  /** Exactly one of the two. */
+export default function PaymentPanel({ consultationId, orderId, donationId, payment, onReported }: {
+  /** Exactly one of the three. */
   consultationId?: string;
   orderId?: string;
+  donationId?: string;
   payment: PaymentInstructions;
   onReported?: () => void;
 }) {
-  const text = TEXT[orderId ? 'order' : 'consultation'];
+  const text = TEXT[orderId ? 'order' : donationId ? 'donation' : 'consultation'];
   const [reported, setReported] = useState(payment.reported);
   const [isPending, startTransition] = useTransition();
   const countdown = useCountdown(reported ? null : payment.holdUntil);
@@ -85,7 +94,7 @@ export default function PaymentPanel({ consultationId, orderId, payment, onRepor
   const expired = countdown?.left === 0;
 
   const report = () => startTransition(async () => {
-    const res = orderId ? await reportOrderPaymentAction(orderId) : await reportPaymentAction(consultationId!);
+    const res = orderId ? await reportOrderPaymentAction(orderId) : donationId ? await reportDonationAction(donationId) : await reportPaymentAction(consultationId!);
     if (!res.success) { toast.error(res.error); return; }
     setReported(true);
     toast.success(res.late ? text.late : 'Đã ghi nhận. Chúng tôi sẽ đối chiếu và báo cho bạn.');

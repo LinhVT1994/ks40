@@ -121,9 +121,9 @@ function ItemList({ items }: { items: PayoutItem[] }) {
         <li key={i.id} className="flex items-center justify-between gap-3 py-1.5 text-xs">
           <span className="min-w-0 truncate">
             <span className="tabular-nums text-zinc-500">{fmtDay(i.date)}</span>
-            <span className="mx-1.5 inline-block rounded px-1.5 py-px text-[10px] font-semibold bg-white text-zinc-600 dark:bg-white/5 dark:text-slate-300">{i.kind === 'shop' ? 'Sản phẩm' : 'Tư vấn'}</span>
+            <span className="mx-1.5 inline-block rounded px-1.5 py-px text-[10px] font-semibold bg-white text-zinc-600 dark:bg-white/5 dark:text-slate-300">{i.kind === 'shop' ? 'Sản phẩm' : i.kind === 'donation' ? 'Ủng hộ' : 'Tư vấn'}</span>
             <span className="text-zinc-700 dark:text-slate-200">{i.kind === 'shop' ? i.title : i.counterpart}</span>
-            <span className="text-zinc-500"> · {i.kind === 'shop' ? i.counterpart : i.title ?? 'Buổi tư vấn'}</span>
+            <span className="text-zinc-500"> · {i.kind === 'shop' ? i.counterpart : i.kind === 'donation' ? i.title ?? 'Trang hồ sơ' : i.title ?? 'Buổi tư vấn'}</span>
           </span>
           <span className="shrink-0 tabular-nums font-medium text-zinc-700 dark:text-slate-200">{formatVnd(i.net)}</span>
         </li>

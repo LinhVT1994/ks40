@@ -60,7 +60,7 @@ function PayoutAccountCard({ account }: { account: PaymentAccount | null }) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-white"><Landmark className="w-4 h-4 text-primary" /> Tài khoản nhận thu nhập</h2>
-          <p className="text-xs text-zinc-500 mt-0.5">Quản trị viên chuyển thu nhập của bạn vào tài khoản này.</p>
+          <p className="text-xs text-zinc-500 mt-0.5">Quản trị viên chuyển thu nhập của bạn vào tài khoản này. Khi có tài khoản, bạn đọc có thể ủng hộ bạn ở cuối bài viết và trang hồ sơ.</p>
         </div>
         {account && !editing && (
           <button type="button" onClick={() => { setDraft(account); setEditing(true); }} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-zinc-300 dark:border-white/10 text-xs font-semibold text-zinc-700 dark:text-slate-200 hover:border-primary/50">
@@ -153,10 +153,10 @@ export default function EarningsPanel({ data }: { data: MyEarnings }) {
       <section className="ui-panel overflow-hidden">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 sm:px-5 pt-4 pb-3">
           <h2 className="text-sm font-semibold text-zinc-800 dark:text-white">Chi tiết thu nhập</h2>
-          <p className="text-[11px] text-zinc-500">Thu nhập = giá − phí nền tảng{feePercent > 0 ? ` (hiện ${feePercent}%)` : ''}. Buổi tư vấn tính khi đã diễn ra, sản phẩm tính khi đơn đã thanh toán.</p>
+          <p className="text-[11px] text-zinc-500">Thu nhập = giá − phí nền tảng{feePercent > 0 ? ` (hiện ${feePercent}%)` : ''}. Buổi tư vấn tính khi đã diễn ra, sản phẩm và tiền ủng hộ tính khi đã nhận được tiền.</p>
         </div>
         {sessions.length === 0 ? (
-          <p className="px-5 pb-8 pt-4 text-center text-sm text-zinc-500">Chưa có buổi tư vấn hay sản phẩm có phí nào.</p>
+          <p className="px-5 pb-8 pt-4 text-center text-sm text-zinc-500">Chưa có buổi tư vấn, sản phẩm có phí hay khoản ủng hộ nào.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -175,7 +175,7 @@ export default function EarningsPanel({ data }: { data: MyEarnings }) {
                   <tr key={s.id} className={cn(s.state === 'refund' && 'text-zinc-400')}>
                     <td className="px-4 sm:px-5 py-2.5 tabular-nums whitespace-nowrap">{fmtDay(s.startAt)}</td>
                     <td className="px-3 py-2.5">
-                      <span className="mr-1.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold bg-zinc-100 text-zinc-600 dark:bg-white/5 dark:text-slate-300">{s.kind === 'shop' ? 'Sản phẩm' : 'Tư vấn'}</span>
+                      <span className="mr-1.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold bg-zinc-100 text-zinc-600 dark:bg-white/5 dark:text-slate-300">{s.kind === 'shop' ? 'Sản phẩm' : s.kind === 'donation' ? 'Ủng hộ' : 'Tư vấn'}</span>
                       <span className="font-medium text-zinc-800 dark:text-white">{s.guestName}</span>{s.packageName && <span className="text-zinc-500"> · {s.packageName}</span>}
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatVnd(s.price)}</td>

@@ -15,6 +15,7 @@ import { GlanceTrigger } from '@/features/member/components/GlancePreview';
 import ProfileArticleCard from '@/features/member/components/ProfileArticleCard';
 import { cn } from '@/lib/utils';
 import BookConsultationButton from '@/features/consultations/components/BookConsultationButton';
+import DonateButton from '@/features/donations/components/DonateButton';
 import MemberReviews, { Stars } from '@/features/member/components/MemberReviews';
 import type { MemberReviewSummary } from '@/features/member/server/reviews';
 import type { PublicPackage } from '@/features/consultations/actions/consultation';
@@ -87,12 +88,14 @@ type Props = {
   /** The author's products on sale. */
   products?: ShopProduct[];
   reviews: MemberReviewSummary;
+  /** Readers can send this author money (they have an account to be paid into). */
+  acceptsDonations?: boolean;
 };
 
 type View = 'articles' | 'shop' | 'reviews';
 
 /* ── Main Component ────────────────────────────────────── */
-export default function PublicProfileClient({ user, articles, followers, isFollowing: initialFollowing, followerCount: initialCount, consultation, products = [], reviews }: Props) {
+export default function PublicProfileClient({ user, articles, followers, isFollowing: initialFollowing, followerCount: initialCount, consultation, products = [], reviews, acceptsDonations = false }: Props) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const { data: session } = useSession();
@@ -173,6 +176,7 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
             {consultation && session?.user?.id !== user.id && (
               <BookConsultationButton hostId={user.id} hostName={user.name ?? 'tác giả'} intro={consultation.intro} packages={consultation.packages} />
             )}
+            {acceptsDonations && <DonateButton recipientId={user.id} recipientName={user.name ?? 'tác giả'} />}
           </div>
 
           {SOCIAL_LINKS.some(({ key }) => !!(user as any)[key]) && (

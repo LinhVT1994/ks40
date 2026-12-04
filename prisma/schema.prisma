@@ -7,66 +7,68 @@ datasource db {
 }
 
 model User {
-  id                String               @id @default(cuid())
-  name              String
-  email             String               @unique
-  username          String?              @unique
-  password          String?
-  role              Role                 @default(MEMBER)
-  status            UserStatus           @default(ACTIVE)
-  canWrite          Boolean              @default(false)
-  canConsult        Boolean              @default(false)
+  id                     String                  @id @default(cuid())
+  name                   String
+  email                  String                  @unique
+  username               String?                 @unique
+  password               String?
+  role                   Role                    @default(MEMBER)
+  status                 UserStatus              @default(ACTIVE)
+  canWrite               Boolean                 @default(false)
+  canConsult             Boolean                 @default(false)
   /// Granted by admins: may list products in the shop.
-  canSell           Boolean              @default(false)
-  image             String?
-  coverImage        String?
-  createdAt         DateTime             @default(now())
-  updatedAt         DateTime             @updatedAt
-  bio               String?
-  websiteUrl        String?
-  facebookUrl       String?
-  instagramUrl      String?
-  twitterUrl        String?
-  linkedinUrl       String?
-  githubUrl         String?
-  youtubeUrl        String?
-  tiktokUrl         String?
-  accounts          Account[]
-  activities        Activity[]
-  articles          Article[]
-  series            Series[]          @relation("SeriesAuthor")
-  books             Book[]
-  bookReadHistories BookReadHistory[]
-  bookmarks         Bookmark[]
-  comments          Comment[]
-  commentLikes      CommentLike[]
-  following         Follow[]             @relation("Follower")
-  followers         Follow[]             @relation("Following")
-  likes             Like[]
-  notifications     Notification[]
-  readHistories     ReadHistory[]
-  sharedPackages    SharedPackage[]
-  onboarding        UserOnboarding?
+  canSell                Boolean                 @default(false)
+  image                  String?
+  coverImage             String?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  bio                    String?
+  websiteUrl             String?
+  facebookUrl            String?
+  instagramUrl           String?
+  twitterUrl             String?
+  linkedinUrl            String?
+  githubUrl              String?
+  youtubeUrl             String?
+  tiktokUrl              String?
+  accounts               Account[]
+  activities             Activity[]
+  articles               Article[]
+  series                 Series[]                @relation("SeriesAuthor")
+  books                  Book[]
+  bookReadHistories      BookReadHistory[]
+  bookmarks              Bookmark[]
+  comments               Comment[]
+  commentLikes           CommentLike[]
+  following              Follow[]                @relation("Follower")
+  followers              Follow[]                @relation("Following")
+  likes                  Like[]
+  notifications          Notification[]
+  readHistories          ReadHistory[]
+  sharedPackages         SharedPackage[]
+  onboarding             UserOnboarding?
   contributorApplication ContributorApplication?
-  notes             Note[]
-  topicFollows      TopicFollow[]
-  ratings           ArticleRating[]
-  articleAnnotations ArticleAnnotation[]
-  glossaryTerms      GlossaryTerm[]
-  glossaryLikes      GlossaryLike[]
-  glossaryBookmarks  GlossaryBookmark[]
-  consultationSettings ConsultationSettings?
-  hostedConsultations  Consultation[]       @relation("ConsultationHost")
-  bookedConsultations  Consultation[]       @relation("ConsultationGuest")
-  consultationPayouts  ConsultationPayout[]
-  products             Product[]
-  cartItems            CartItem[]
-  orders               Order[]
-  notificationPrefs    NotificationPrefs?
-  reviewsWritten       MemberReview[]       @relation("ReviewAuthor")
-  reviewsReceived      MemberReview[]       @relation("ReviewSubject")
-  apiKeys              ApiKey[]
-  oauthCodes           OAuthCode[]
+  notes                  Note[]
+  topicFollows           TopicFollow[]
+  ratings                ArticleRating[]
+  articleAnnotations     ArticleAnnotation[]
+  glossaryTerms          GlossaryTerm[]
+  glossaryLikes          GlossaryLike[]
+  glossaryBookmarks      GlossaryBookmark[]
+  consultationSettings   ConsultationSettings?
+  hostedConsultations    Consultation[]          @relation("ConsultationHost")
+  bookedConsultations    Consultation[]          @relation("ConsultationGuest")
+  consultationPayouts    ConsultationPayout[]
+  products               Product[]
+  cartItems              CartItem[]
+  orders                 Order[]
+  notificationPrefs      NotificationPrefs?
+  reviewsWritten         MemberReview[]          @relation("ReviewAuthor")
+  reviewsReceived        MemberReview[]          @relation("ReviewSubject")
+  apiKeys                ApiKey[]
+  oauthCodes             OAuthCode[]
+  donationsGiven         Donation[]              @relation("DonationDonor")
+  donationsReceived      Donation[]              @relation("DonationRecipient")
 }
 
 model Note {
@@ -94,16 +96,16 @@ model Follow {
 }
 
 model UserOnboarding {
-  id               String      @id @default(cuid())
-  userId           String      @unique
+  id               String    @id @default(cuid())
+  userId           String    @unique
   occupation       String?
   interestedTopics String[]
   completedAt      DateTime?
   skippedAt        DateTime?
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
-  codeTheme        String?     @default("dracula")
-  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  codeTheme        String?   @default("dracula")
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 /// A member's request to write for Lenote, made at the end of onboarding. Admins grant it by turning on canWrite.
@@ -186,17 +188,17 @@ model Series {
 }
 
 model Topic {
-  id        String        @id @default(cuid())
-  slug      String        @unique
-  label     String
-  emoji     String?
-  color     String?       @default("#64748b")
-  order     Int           @default(0)
-  enabled   Boolean       @default(true)
-  parentId  String?
-  parent    Topic?        @relation("TopicTree", fields: [parentId], references: [id])
-  children  Topic[]       @relation("TopicTree")
-  createdAt DateTime      @default(now())
+  id            String         @id @default(cuid())
+  slug          String         @unique
+  label         String
+  emoji         String?
+  color         String?        @default("#64748b")
+  order         Int            @default(0)
+  enabled       Boolean        @default(true)
+  parentId      String?
+  parent        Topic?         @relation("TopicTree", fields: [parentId], references: [id])
+  children      Topic[]        @relation("TopicTree")
+  createdAt     DateTime       @default(now())
   articles      Article[]
   followers     TopicFollow[]
   glossaryTerms GlossaryTerm[]
@@ -216,26 +218,26 @@ model TopicFollow {
 }
 
 model Article {
-  id                String          @id @default(cuid())
+  id                String              @id @default(cuid())
   title             String
-  slug              String          @unique
+  slug              String              @unique
   summary           String?
   content           String
   cover             String?
   thumbnail         String?
   topicId           String
-  topic             Topic           @relation(fields: [topicId], references: [id])
+  topic             Topic               @relation(fields: [topicId], references: [id])
   badges            ArticleBadge[]
-  audience          ArticleAudience @default(MEMBERS)
-  status            ArticleStatus   @default(DRAFT)
+  audience          ArticleAudience     @default(MEMBERS)
+  status            ArticleStatus       @default(DRAFT)
   publishedAt       DateTime?
-  viewCount         Int             @default(0)
-  readTime          Int             @default(5)
+  viewCount         Int                 @default(0)
+  readTime          Int                 @default(5)
   authorId          String
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-  coverPosition     String?         @default("50% 50%")
-  thumbnailPosition String?         @default("50% 50%")
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  coverPosition     String?             @default("50% 50%")
+  thumbnailPosition String?             @default("50% 50%")
   objectives        String?
   overview          String?
   seriesId          String?
@@ -253,10 +255,10 @@ model Article {
   ogImage           String?
   /// The search phrase the article targets; only drives the SEO tab's keyword checks.
   focusKeyword      String?
-  author            User            @relation(fields: [authorId], references: [id])
-  nextArticle       Article?        @relation("ArticleNext", fields: [nextArticleId], references: [id])
-  prevForArticles   Article[]       @relation("ArticleNext")
-  series            Series?         @relation(fields: [seriesId], references: [id])
+  author            User                @relation(fields: [authorId], references: [id])
+  nextArticle       Article?            @relation("ArticleNext", fields: [nextArticleId], references: [id])
+  prevForArticles   Article[]           @relation("ArticleNext")
+  series            Series?             @relation(fields: [seriesId], references: [id])
   tags              ArticleTag[]
   bookmarks         Bookmark[]
   comments          Comment[]
@@ -265,6 +267,7 @@ model Article {
   resources         Resource[]
   ratings           ArticleRating[]
   annotations       ArticleAnnotation[]
+  donations         Donation[]
 
   @@index([status, publishedAt])
   @@index([authorId])
@@ -333,11 +336,11 @@ model Like {
 model ArticleRating {
   userId    String
   articleId String
-  score     Int              @db.SmallInt
+  score     Int      @db.SmallInt
   review    String?
-  hidden    Boolean          @default(false)
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
@@ -515,18 +518,18 @@ model BookReadHistory {
 }
 
 model GlossaryTerm {
-  id         String   @id @default(cuid())
-  slug       String   @unique
+  id         String             @id @default(cuid())
+  slug       String             @unique
   term       String
   shortDef   String
   definition String
   topicId    String?
   authorId   String?
-  topic      Topic?   @relation(fields: [topicId], references: [id])
-  author     User?    @relation(fields: [authorId], references: [id])
-  status     ArticleStatus @default(PUBLISHED)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  topic      Topic?             @relation(fields: [topicId], references: [id])
+  author     User?              @relation(fields: [authorId], references: [id])
+  status     ArticleStatus      @default(PUBLISHED)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
   likes      GlossaryLike[]
   bookmarks  GlossaryBookmark[]
 
@@ -538,7 +541,7 @@ model GlossaryTerm {
 model GlossaryLike {
   userId    String
   termId    String
-  createdAt DateTime @default(now())
+  createdAt DateTime     @default(now())
   term      GlossaryTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
   user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -548,7 +551,7 @@ model GlossaryLike {
 model GlossaryBookmark {
   userId    String
   termId    String
-  createdAt DateTime @default(now())
+  createdAt DateTime     @default(now())
   term      GlossaryTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
   user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -647,68 +650,68 @@ enum Occupation {
 // A user an admin has granted canConsult opts in and publishes availability; readers book a slot.
 
 model ConsultationSettings {
-  userId      String   @id
-  enabled     Boolean  @default(false)
-  intro       String?
-  durationMin Int      @default(30)
-  meetingUrl  String?
+  userId        String   @id
+  enabled       Boolean  @default(false)
+  intro         String?
+  durationMin   Int      @default(30)
+  meetingUrl    String?
   /// IANA zone the weekly slots are expressed in, e.g. "Asia/Ho_Chi_Minh".
-  timezone    String   @default("Asia/Ho_Chi_Minh")
+  timezone      String   @default("Asia/Ho_Chi_Minh")
   /// [{ day: 0-6 (Sun-Sat), start: "HH:MM", end: "HH:MM" }] in `timezone`.
-  weeklySlots Json     @default("[]")
+  weeklySlots   Json     @default("[]")
   /// { "YYYY-MM-DD": [{ start, end }] } in `timezone`; replaces the weekly pattern on that date ([] = day off).
-  dateOverrides Json    @default("{}")
+  dateOverrides Json     @default("{}")
   /// Legacy single price (VND) from before packages; used to derive a default package when `packages` is empty.
-  price       Int      @default(0)
+  price         Int      @default(0)
   /// [{ id, name, durationMin, price, description?, active }]: what readers can book; windows may limit them via `packageIds`.
-  packages    Json     @default("[]")
+  packages      Json     @default("[]")
   /// Host's bank account for payouts, same shape as the system account ({ bankBin, accountNumber, accountName }).
   payoutAccount Json?
-  updatedAt   DateTime @updatedAt
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 /// Active bookings (AWAITING_PAYMENT/PENDING/CONFIRMED) are unique per host+startAt via a partial index in the migration.
 /// Paid flow: AWAITING_PAYMENT (slot held, guest transfers to the system account with `paymentCode`)
 /// → admin confirms the transfer (`paidAt`) → PENDING (host is asked) → CONFIRMED / DECLINED.
 model Consultation {
-  id            String             @id @default(cuid())
-  hostId        String
-  guestId       String
-  startAt       DateTime
-  endAt         DateTime
-  topic         String
+  id                   String              @id @default(cuid())
+  hostId               String
+  guestId              String
+  startAt              DateTime
+  endAt                DateTime
+  topic                String
   /// Guest's IANA zone when booking, so their emails show their own clock (null on older bookings).
-  guestTimezone String?
-  status        ConsultationStatus @default(PENDING)
+  guestTimezone        String?
+  status               ConsultationStatus  @default(PENDING)
   /// Meeting link for this booking (set when the host accepts; falls back to the host's default link).
-  meetingUrl    String?
-  declineReason String?
-  cancelledById String?
+  meetingUrl           String?
+  declineReason        String?
+  cancelledById        String?
   /// VND snapshot of the package price at booking time; 0 = free.
-  price         Int                @default(0)
+  price                Int                 @default(0)
   /// Package name at booking time, e.g. "Mentoring 1:1" (null on bookings from before packages).
-  packageName   String?
+  packageName          String?
   /// Platform's share of `price` (VND) at booking time; the host earns price - platformFee.
-  platformFee   Int                @default(0)
+  platformFee          Int                 @default(0)
   /// Code the guest puts in the transfer message, e.g. "LN7K4Q9X".
-  paymentCode   String?            @unique
+  paymentCode          String?             @unique
   /// Guest pressed "I've transferred" (keeps the hold from expiring).
-  paymentReportedAt DateTime?
-  paidAt        DateTime?
+  paymentReportedAt    DateTime?
+  paidAt               DateTime?
   paymentConfirmedById String?
-  refundedAt    DateTime?
+  refundedAt           DateTime?
   /// Removed from that side's own list (past or cancelled only); the booking stays for the other side and admins.
-  hiddenByHost  Boolean            @default(false)
-  hiddenByGuest Boolean            @default(false)
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
-  reviews       MemberReview[]
+  hiddenByHost         Boolean             @default(false)
+  hiddenByGuest        Boolean             @default(false)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  reviews              MemberReview[]
   /// The monthly payout that paid the host for this session; null until then.
-  payoutId      String?
-  payout        ConsultationPayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
-  host          User               @relation("ConsultationHost", fields: [hostId], references: [id], onDelete: Cascade)
-  guest         User               @relation("ConsultationGuest", fields: [guestId], references: [id], onDelete: Cascade)
+  payoutId             String?
+  payout               ConsultationPayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+  host                 User                @relation("ConsultationHost", fields: [hostId], references: [id], onDelete: Cascade)
+  guest                User                @relation("ConsultationGuest", fields: [guestId], references: [id], onDelete: Cascade)
 
   @@index([hostId, startAt])
   @@index([guestId, startAt])
@@ -726,23 +729,24 @@ enum ConsultationStatus {
 /// Money sent to a creator (outside the system, recorded by an admin) for completed paid sessions and
 /// shop sales. A creator's balance is everything they earned in both, minus the sum of payouts.
 model ConsultationPayout {
-  id          String   @id @default(cuid())
-  hostId      String
-  amount      Int
-  note        String?
+  id            String         @id @default(cuid())
+  hostId        String
+  amount        Int
+  note          String?
   /// Monthly payout this belongs to, as "YYYY-MM" (the month the money was earned); null for one-off payouts.
-  period      String?
-  paidAt      DateTime @default(now())
-  createdById String?
-  createdAt   DateTime @default(now())
-  host        User     @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  period        String?
+  paidAt        DateTime       @default(now())
+  createdById   String?
+  createdAt     DateTime       @default(now())
+  host          User           @relation(fields: [hostId], references: [id], onDelete: Cascade)
   /// Sessions and sales this payout settled.
   consultations Consultation[]
   orderItems    OrderItem[]
+  donations     Donation[]
 
-  @@index([hostId, paidAt])
   /// At most one monthly payout per host and month.
   @@unique([hostId, period])
+  @@index([hostId, paidAt])
 }
 
 // ── Shop ────────────────────────────────────────────────────────
@@ -766,28 +770,28 @@ enum OrderStatus {
 }
 
 model Product {
-  id           String        @id @default(cuid())
+  id           String           @id @default(cuid())
   sellerId     String
-  slug         String        @unique
+  slug         String           @unique
   title        String
   summary      String
   /// Markdown shown to everyone.
   description  String
-  category     String        @default("mcp")
+  category     String           @default("mcp")
   /// VND; 0 = free. With `fullPrice` this is the Standard tier: what exists at purchase time, no later updates.
-  price        Int           @default(0)
+  price        Int              @default(0)
   /// Optional Full tier: everything plus every future update. Null = one tier, and every buyer gets updates.
   fullPrice    Int?
   coverImage   String?
   version      String?
-  status       ProductStatus @default(DRAFT)
+  status       ProductStatus    @default(DRAFT)
   /// Markdown and a link only buyers (and the seller) can see, e.g. setup steps and a private repo invite.
   installGuide String?
   privateLink  String?
   publishedAt  DateTime?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  seller       User          @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  seller       User             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   files        ProductFile[]
   releases     ProductRelease[]
   cartItems    CartItem[]
@@ -813,7 +817,7 @@ model ProductCategory {
 
 /// Downloadable file of a product, in private storage; served only to buyers, the seller and admins.
 model ProductFile {
-  id        String   @id @default(cuid())
+  id        String           @id @default(cuid())
   productId String
   name      String
   url       String
@@ -851,9 +855,9 @@ model CartItem {
   userId    String
   productId String
   tier      ProductTier @default(FULL)
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@id([userId, productId])
 }
@@ -881,22 +885,22 @@ model Order {
 
 /// A product in an order, with its title, price and the platform's fee at checkout time.
 model OrderItem {
-  id          String   @id @default(cuid())
+  id          String              @id @default(cuid())
   orderId     String
   productId   String
   sellerId    String
   title       String
   price       Int
-  platformFee Int         @default(0)
+  platformFee Int                 @default(0)
   /// Single-tier products are sold as FULL.
-  tier        ProductTier @default(FULL)
+  tier        ProductTier         @default(FULL)
   /// Standard → Full upgrade; `price` is the difference paid.
-  upgrade     Boolean     @default(false)
-  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  upgrade     Boolean             @default(false)
+  order       Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
   /// The monthly payout that paid the seller for this sale; null until then.
   payoutId    String?
   payout      ConsultationPayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
-  product     Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  product     Product             @relation(fields: [productId], references: [id], onDelete: Restrict)
 
   @@unique([orderId, productId])
   @@index([productId])
@@ -906,26 +910,26 @@ model OrderItem {
 
 /// Personal key for the MCP server (and other API clients). Only its hash is stored; the key is shown once.
 model ApiKey {
-  id         String    @id @default(cuid())
-  userId     String
-  name       String
+  id               String       @id @default(cuid())
+  userId           String
+  name             String
   /// The first characters of the key, so people can tell their keys apart.
-  prefix     String
+  prefix           String
   /// SHA-256 of the full key.
-  hash       String    @unique
+  hash             String       @unique
   /// May create, edit and submit the owner's articles; otherwise read-only.
-  canWrite   Boolean   @default(false)
-  lastUsedAt DateTime?
-  createdAt  DateTime  @default(now())
+  canWrite         Boolean      @default(false)
+  lastUsedAt       DateTime?
+  createdAt        DateTime     @default(now())
   /// Set for tokens issued to an app through OAuth ("Sign in with Lenote"); null for keys made by hand.
-  clientId   String?
+  clientId         String?
   /// When the token stops working; null = never (hand-made keys).
-  expiresAt  DateTime?
+  expiresAt        DateTime?
   /// SHA-256 of the OAuth refresh token, which trades this token for a new pair.
-  refreshHash      String?   @unique
+  refreshHash      String?      @unique
   refreshExpiresAt DateTime?
-  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  client     OAuthClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client           OAuthClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([clientId])
@@ -1018,4 +1022,42 @@ model PageView {
 
   @@index([createdAt])
   @@index([path, createdAt])
+}
+
+// ── Donations ───────────────────────────────────────────────────
+// A reader thanks an author with money: a bank transfer to the system account with a payment code
+// ("LD…"), like shop orders. Once an admin confirms it, the author's share (amount − platformFee) joins
+// their earnings and goes out with the monthly payout.
+
+model Donation {
+  id                   String              @id @default(cuid())
+  donorId              String
+  recipientId          String
+  /// The article it was given from, if any.
+  articleId            String?
+  amount               Int
+  platformFee          Int                 @default(0)
+  message              String?
+  /// The donor's name is hidden from the author.
+  anonymous            Boolean             @default(false)
+  paymentCode          String              @unique
+  status               OrderStatus         @default(AWAITING_PAYMENT)
+  paymentReportedAt    DateTime?
+  paidAt               DateTime?
+  paymentConfirmedById String?
+  cancelReason         String?
+  refundedAt           DateTime?
+  /// The monthly payout that paid the author for it; null until then.
+  payoutId             String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  donor                User                @relation("DonationDonor", fields: [donorId], references: [id], onDelete: Cascade)
+  recipient            User                @relation("DonationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  article              Article?            @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  payout               ConsultationPayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, createdAt])
+  @@index([donorId, createdAt])
+  @@index([status, createdAt])
+  @@index([payoutId])
 }
