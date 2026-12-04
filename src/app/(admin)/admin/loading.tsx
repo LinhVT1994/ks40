@@ -1,5 +1,5 @@
-import AdminPageSkeleton from '@/features/admin/components/AdminPageSkeleton';
+import SectionLoader from '@/components/shared/SectionLoader';
 
 export default function AdminLoading() {
-  return <AdminPageSkeleton />;
+  return <SectionLoader label="Đang mở trang quản trị" />;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { shareUrl } from '@/lib/traffic-source';
 import { useState, useTransition } from 'react';
 import { Heart, Bookmark, Share2, UserPlus, UserCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -67,14 +68,15 @@ export default function GlossaryInteractionBar({
   };
 
   const handleShare = () => {
+    const url = shareUrl(window.location.href);
     if (navigator.share) {
       navigator.share({
         title: termName,
         text: `Tra cứu thuật ngữ: ${termName}`,
-        url: window.location.href,
-      });
+        url,
+      }).catch(() => {});
     } else {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(url);
       toast.success('Đã sao chép liên kết');
     }
   };

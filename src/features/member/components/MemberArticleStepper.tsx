@@ -354,6 +354,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
               content={content} setContent={setContent}
               overview={overview} setOverview={setOverview}
               objectives={objectives} setObjectives={setObjectives}
+              summary={summary || undefined}
               topic={topics.find(t => t.id === topicId)}
               tags={tags}
               cover={cover}

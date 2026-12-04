@@ -20,7 +20,7 @@ import { useTheme } from 'next-themes';
 import { useThemeSwitch } from '@/hooks/useThemeSwitch';
 import { useNotes } from '@/context/NotesContext';
 
-const HIDE_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/write', '/admin', '/onboarding'];
+const HIDE_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/write', '/admin', '/onboarding', '/embed'];
 
 export default function ProductivityHub() {
   const pathname = usePathname();

@@ -14,6 +14,11 @@ import { cn } from '@/lib/utils';
 import PaymentPanel from './PaymentPanel';
 import SlotPicker, { type PickerSlot } from './SlotPicker';
 
+/** Focus the field only where there is a mouse: on phones it would pop the keyboard (and iOS zooms in) before the user chose to type. */
+const focusOnDesktop = (el: HTMLTextAreaElement | null) => {
+  if (el && window.matchMedia('(pointer: fine)').matches) el.focus();
+};
+
 type Props = {
   hostId: string;
   hostName: string;
@@ -121,7 +126,7 @@ export default function BookConsultationButton({ hostId, hostName, intro, packag
 
       {open && createPortal(
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4" onMouseDown={e => e.target === e.currentTarget && setOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="book-title" className="w-full sm:max-w-3xl max-h-[94vh] overflow-y-auto bg-surface dark:bg-[#2b2924] rounded-t-3xl sm:rounded-3xl border border-zinc-200 dark:border-white/10 shadow-2xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="book-title" className="w-full sm:max-w-3xl max-h-[94dvh] overflow-y-auto overscroll-contain bg-surface dark:bg-[#2b2924] rounded-t-3xl sm:rounded-3xl border border-zinc-200 dark:border-white/10 shadow-2xl">
             <div className="flex items-start justify-between gap-4 p-5 sm:p-6 pb-4 border-b border-zinc-200 dark:border-white/10">
               <div>
                 <h2 id="book-title" className="text-lg font-display font-semibold text-zinc-800 dark:text-white">Đặt lịch tư vấn với {hostName}</h2>
@@ -185,9 +190,9 @@ export default function BookConsultationButton({ hostId, hostName, intro, packag
                 </div>
                 <div>
                   <label htmlFor="book-topic" className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-3">Bạn muốn hỏi về điều gì?</label>
-                  <textarea id="book-topic" value={topic} onChange={e => setTopic(e.target.value)} maxLength={1000} rows={5} autoFocus
+                  <textarea id="book-topic" value={topic} onChange={e => setTopic(e.target.value)} maxLength={1000} rows={5} ref={focusOnDesktop}
                     placeholder="Mô tả ngắn vấn đề để tác giả chuẩn bị trước, ví dụ: mình đang học Revit và muốn hỏi cách tổ chức family cho dự án nhà phố…"
-                    className="w-full bg-zinc-50 dark:bg-black/20 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40 text-zinc-800 dark:text-white resize-none" />
+                    className="w-full bg-zinc-50 dark:bg-black/20 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm outline-none focus:ring-2 focus:ring-primary/40 text-zinc-800 dark:text-white resize-none" />
                   <p className="mt-1 flex justify-between text-[10px] text-zinc-400"><span>Tối thiểu 10 ký tự</span><span>{topic.trim().length}/1000</span></p>
                 </div>
               </div>

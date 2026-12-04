@@ -15,6 +15,7 @@ import {
   getNotificationsAction
 } from '@/features/notifications/actions/notification';
 import { subscribeNotifications } from '@/features/notifications/lib/notification-stream';
+import SectionLoader from '@/components/shared/SectionLoader';
 import EmptyState from '@/components/shared/EmptyState';
 
 const TYPE_CFG: Record<string, { icon: React.ElementType; color: string; bg: string; label: string }> = {
@@ -182,10 +183,7 @@ export default function NotificationsClient({
 
       {/* Content */}
       {filtering ? (
-        <div className="flex flex-col items-center justify-center py-24 gap-4 text-zinc-500">
-           <Loader2 className="w-8 h-8 animate-spin text-primary" />
-           <p className="text-sm font-medium">Đang tải thông báo...</p>
-        </div>
+        <SectionLoader compact label="Đang tải thông báo" />
       ) : notifications.length === 0 ? (
         <EmptyState className="animate-in fade-in zoom-in-95 duration-500" art="bell"
           title={filter === 'unread' ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo nào'}

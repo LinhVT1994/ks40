@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { ImagePlus, Loader2, Settings } from 'lucide-react';
 import { resolveCover } from '@/lib/profile-covers';
 import CoverPicker from './CoverPicker';
 
@@ -47,13 +48,25 @@ export default function ProfileCover({ cover: initialCover, editable = false }: 
   return (
     <>
       {/* The cover: a rounded banner under the top bar, aligned with the profile content */}
-      <div className="absolute top-[84px] left-0 right-0 h-[200px] sm:h-[240px] lg:h-[280px] -z-10" aria-hidden="true">
+      <div className="absolute top-[84px] left-0 right-0 h-[150px] sm:h-[240px] lg:h-[280px] -z-10" aria-hidden="true">
         <div className="mx-auto h-full max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <div className="relative h-full overflow-hidden rounded-[1.75rem] ring-1 ring-inset ring-black/[0.05] dark:ring-white/[0.08]">
             <CoverBackground cover={cover} />
           </div>
         </div>
       </div>
+
+      {editable && (
+        /* Phones: the settings button sits on the cover's bottom edge, half on it and half below. */
+        <div className="absolute top-[84px] left-0 right-0 h-[150px] sm:h-[240px] z-20 pointer-events-none lg:hidden">
+          <div className="relative mx-auto h-full max-w-[1200px] px-4 sm:px-6">
+            <Link href="/settings" aria-label="Cài đặt" title="Cài đặt"
+              className="ui-pill-glass pointer-events-auto absolute bottom-0 right-7 sm:right-9 flex h-9 w-9 translate-y-[38px] items-center justify-center rounded-full text-muted transition-colors hover:text-ink">
+              <Settings className="h-[18px] w-[18px]" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      )}
 
       {editable && (
         <div className="absolute top-[96px] left-0 right-0 z-20 pointer-events-none">

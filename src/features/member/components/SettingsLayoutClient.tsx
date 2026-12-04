@@ -1,5 +1,6 @@
 'use client';
 
+import SectionLoader from '@/components/shared/SectionLoader';
 import { Suspense } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { User } from 'next-auth';
@@ -140,7 +141,7 @@ function SettingsLayoutContent({
 
 export default function SettingsLayoutClient(props: any) {
   return (
-    <Suspense fallback={<div className="w-full h-[600px] animate-pulse rounded-3xl bg-white/5 border border-white/10" />}>
+    <Suspense fallback={<SectionLoader label="Đang mở cài đặt" />}>
       <SettingsLayoutContent {...props} />
     </Suspense>
   );

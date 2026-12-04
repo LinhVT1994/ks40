@@ -66,7 +66,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     category: article.topic?.label,
     robots: isPrivate
       ? { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } }
-      : { index: true,  follow: true },
+      // max-image-preview:large lets Google show the article's image (large) beside the result and in Discover.
+      : { index: true,  follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
     openGraph: {
       title: fullTitle,
       description,

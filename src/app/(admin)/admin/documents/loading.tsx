@@ -1,5 +1,5 @@
-import AdminPageSkeleton from '@/features/admin/components/AdminPageSkeleton';
+import SectionLoader from '@/components/shared/SectionLoader';
 
 export default function DocumentsLoading() {
-  return <AdminPageSkeleton stats={false} rows={10} />;
+  return <SectionLoader label="Đang tải danh sách bài viết" />;
 }

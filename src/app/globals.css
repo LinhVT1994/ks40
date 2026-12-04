@@ -377,8 +377,8 @@ html.dark .focus-toc-line {
   width: 260px;
   height: 100vh;
   background: var(--ui-panel);
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border-right: 1px solid rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
@@ -427,8 +427,8 @@ html.dark .focus-toc-panel {
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   background: rgba(10, 10, 10, 0.85);
-  backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 9999px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255,255,255,0.04);
@@ -945,8 +945,8 @@ blockquote:hover div:last-child::after {
 .ks-force-opaque {
   background-color: #ffffff !important;
   opacity: 1 !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   z-index: 99999 !important;
 }
 

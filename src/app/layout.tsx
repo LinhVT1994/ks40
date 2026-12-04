@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images:      [ogCardUrl({ title: SITE_TAGLINE, desc: 'Bài viết, thuật ngữ và công cụ cho kỹ sư.' })],
   },
-  robots: { index: true, follow: true },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
   icons: {
     icon: [
       { url: `/icon.svg?v=${BRAND_LOGO_VERSION}`, type: 'image/svg+xml' },
@@ -74,7 +74,6 @@ export const viewport: Viewport = {
 };
 
 import GlobalTimer from "@/components/shared/GlobalTimer";
-import ProductivityHub from "@/components/shared/ProductivityHub";
 import { NotesProvider } from "@/context/NotesContext";
 import GlobalNotesSidebar from "@/components/shared/GlobalNotesSidebar";
 import GlobalScratchpad from "@/components/shared/GlobalScratchpad";
@@ -141,7 +140,6 @@ export default async function RootLayout({
               {children}
               <Suspense fallback={null}>
                 <GlobalTimer />
-                <ProductivityHub />
                 <GlobalNotesSidebar />
                 <GlobalScratchpad />
               </Suspense>
