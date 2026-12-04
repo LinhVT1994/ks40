@@ -74,6 +74,7 @@ export const viewport: Viewport = {
 };
 
 import GlobalTimer from "@/components/shared/GlobalTimer";
+import ProductivityHub from "@/components/shared/ProductivityHub";
 import { NotesProvider } from "@/context/NotesContext";
 import GlobalNotesSidebar from "@/components/shared/GlobalNotesSidebar";
 import GlobalScratchpad from "@/components/shared/GlobalScratchpad";
@@ -140,6 +141,7 @@ export default async function RootLayout({
               {children}
               <Suspense fallback={null}>
                 <GlobalTimer />
+                <ProductivityHub />
                 <GlobalNotesSidebar />
                 <GlobalScratchpad />
               </Suspense>
