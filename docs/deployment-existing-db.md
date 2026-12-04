@@ -2,6 +2,8 @@
 
 Tài liệu này dành cho **cập nhật ứng dụng**, không phải khởi tạo hệ thống.
 
+> **Bản 12/2026 (nhánh `feature/ui-apple`) có 10 migration mới** (`20261205000000` → `20261214000000`): đánh giá thành viên, ẩn lịch tư vấn cũ, tuỳ chọn email/bản tin, chi trả hằng tháng, series của người viết, thống kê lượt xem, ghim bài, đơn đăng ký cộng tác viên, từ khoá SEO, và **ủng hộ tác giả** (`Donation`). Đều chỉ **thêm** bảng/cột/enum, không sửa hay xoá dữ liệu đang có. Đã thử: dựng DB theo schema `release-mvp`, đánh dấu các migration cũ là đã chạy, rồi `migrate deploy` áp dụng đủ 18 migration từ `20261009000000` tới `20261214000000`; `migrate diff` với `schema.prisma` trống. **Bắt buộc chạy trước khi restart app.** Biến môi trường mới (tuỳ chọn): `CRON_SECRET`, xem [mục 3c](#3c-cấu-hình-sau-deploy-bản-122026). Build bằng `npm run build -- --webpack` như cũ.
+>
 > **Bản MCP (12/2026) có migration mới** `20261202000000_mcp_auth`: bảng `ApiKey` (khóa API cá nhân và token của ứng dụng đăng nhập qua OAuth, chỉ lưu SHA-256), `OAuthClient`, `OAuthCode`. Chỉ **thêm** bảng, chạy sau các migration cửa hàng. Endpoint mới: `/api/mcp` (công khai, khóa/token tùy chọn), `/api/mcp/account` (bắt buộc đăng nhập), `/api/oauth/register`, `/api/oauth/token`, `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`, trang `/oauth/authorize`. Không cần biến môi trường mới, nhưng `NEXT_PUBLIC_BASE_URL` phải đúng tên miền thật (OAuth dùng nó làm `issuer`). Nếu Nginx chặn đường dẫn bắt đầu bằng dấu chấm, cho phép `/.well-known/oauth-*` đi vào app.
 >
 > **Bản cửa hàng (11/2026) có migration mới** `20261130000000_shop`: cột `User.canSell`, enum `ProductStatus`/`OrderStatus`, bảng `Product`, `ProductFile`, `CartItem`, `Order`, `OrderItem`; kèm `20261201000000_product_versions` (lịch sử phiên bản, gói Thường/Full). Chỉ **thêm** bảng/cột, không đụng dữ liệu đang có; chạy sau các migration tư vấn. File sản phẩm lưu trong storage riêng tư (nhóm `products/`, cùng container với tài liệu riêng tư), không cần biến môi trường mới. Sau deploy: bật **Quyền bán sản phẩm** cho người bán trong Admin → Người dùng → Chỉnh sửa. Upload file sản phẩm tối đa 100 MB: kiểm tra `client_max_body_size` của Nginx ít nhất 100m (như upload tài liệu).
@@ -78,6 +80,16 @@ Các migration có thể đang pending (tùy lần deploy trước đã tới đ
 | `20261202000000_mcp_auth` | Đăng nhập cho MCP: `ApiKey` (khóa do người dùng tạo trong Cài đặt → MCP & API, hoặc token cấp cho ứng dụng qua OAuth; cột `canWrite`, `expiresAt`, refresh token), `OAuthClient` (ứng dụng tự đăng ký), `OAuthCode` (mã cấp quyền dùng một lần, hết hạn sau 10 phút). Chỉ thêm bảng. |
 | `20261203000000_article_seo` | SEO riêng cho từng bài: thêm 4 cột tùy chọn vào `Article` (`seoTitle`, `seoDescription`, `canonicalUrl`, `ogImage`) cùng ràng buộc độ dài và `https://`. Để trống thì trang dùng tiêu đề, tóm tắt, ảnh bìa như cũ. Chỉ thêm cột. |
 | `20261204000000_product_categories` | Danh mục cửa hàng do admin quản lý (Admin → Sản phẩm → Danh mục): bảng `ProductCategory`, tạo sẵn 5 danh mục cũ (`mcp`, `plugin`, `template`, `script`, `other`) để sản phẩm hiện có giữ nguyên danh mục. Chỉ thêm bảng. |
+| `20261205000000_member_reviews` | Bảng `MemberReview`: người đặt tư vấn hoặc mua sản phẩm đánh giá tác giả. |
+| `20261206000000_consultation_hide` | Cột `Consultation.hiddenByHost`, `hiddenByGuest` (mặc định `false`): mỗi bên tự ẩn lịch cũ khỏi danh sách của mình. |
+| `20261207000000_notification_prefs` | Enum `DigestFrequency`, bảng `NotificationPrefs`: người dùng chọn loại email và tần suất bản tin. Chưa chọn thì dùng mặc định. |
+| `20261208000000_monthly_payouts` | Chi trả hằng tháng: `ConsultationPayout.period` (dạng `YYYY-MM`, unique theo tác giả + tháng), cột `payoutId` trên `Consultation` và `OrderItem` để biết khoản nào đã được trả. |
+| `20261209000000_series_author` | Cột `Series.authorId` (cho phép NULL): người viết tự tạo series; series cũ do admin quản lý giữ `NULL`. |
+| `20261210000000_page_views` | Bảng `PageView` (lượt xem theo trang, nguồn truy cập) cho trang thống kê của người viết. Ghi qua `/api/track`. |
+| `20261211000000_article_pin` | Cột `Article.pinnedAt`: ghim tối đa 3 bài lên đầu trang hồ sơ. |
+| `20261212000000_contributor_application` | Enum `ContributorStatus`, bảng `ContributorApplication`: thành viên đăng ký viết bài, admin duyệt. |
+| `20261213000000_article_focus_keyword` | Cột `Article.focusKeyword` (≤ 100 ký tự) cho phần kiểm tra từ khoá trong tab SEO. |
+| `20261214000000_donations` | Bảng `Donation` (dùng lại enum `OrderStatus`): bạn đọc ủng hộ tác giả bằng chuyển khoản mã `LD…`; khoản đã xác nhận cộng vào thu nhập và chi trả hằng tháng. Ràng buộc số tiền > 0, lời nhắn ≤ 300 ký tự. |
 
 Xử lý **đúng một** trong các trường hợp:
 
@@ -125,6 +137,17 @@ Vận hành hằng ngày (admin):
 - Tab **Thu nhập & trả tác giả**: đặt **phí nền tảng** (%, mặc định 0; chỉ áp dụng cho lịch đặt sau khi đổi). Bảng tác giả hiện thu nhập (giá − phí, chỉ tính buổi đã diễn ra), đã trả và còn phải trả. Chuyển khoản cho tác giả ngoài hệ thống (hộp thoại có QR theo tài khoản tác giả khai trong **Lịch tư vấn → Thu nhập**), rồi bấm **Đã chuyển** để ghi nhận; tác giả nhận thông báo và email.
 
 Ảnh QR lấy từ `img.vietqr.io`; CSP hiện tại (`img-src … https:`) đã cho phép, không cần sửa Nginx/CSP.
+
+## 3c. Cấu hình sau deploy: bản 12/2026
+
+1. **Ủng hộ tác giả.** Không cần cấu hình thêm: dùng tài khoản nhận tiền hệ thống (Admin → Thanh toán) và mức phí nền tảng hiện có. Nút **Donate** chỉ hiện với tác giả (có quyền viết, tư vấn hoặc bán) **đã nhập tài khoản nhận tiền** trong Cài đặt → Nhận tiền hoặc trang Thu nhập. Admin đối chiếu khoản ủng hộ ở Admin → Thanh toán → **Ủng hộ tác giả** (mã `LD…`), như đơn hàng (`LS…`) và tư vấn (`LN…`).
+2. **Việc định kỳ (tuỳ chọn).** Đặt `CRON_SECRET` (chuỗi ngẫu nhiên dài) trong `.env` production rồi gọi mỗi giờ:
+   ```bash
+   curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://lenote.dev/api/cron
+   ```
+   Endpoint gửi bản tin email đến hạn và nhắc admin chi trả hằng tháng. Không đặt `CRON_SECRET` thì endpoint trả 404 và hai việc này không chạy; phần còn lại của app vẫn bình thường.
+3. **MCP.** Có thêm công cụ tải ảnh: ảnh lưu cùng chỗ với ảnh bài viết (Azure container ảnh, hoặc `public/uploads/images`). `/api/upload` nhận ảnh tới 50 MB: kiểm tra `client_max_body_size` của Nginx (đang ≥ 100m cho tài liệu là đủ). Plugin Claude được đóng gói lại khi build (`prebuild`), phiên bản 1.5.0.
+4. **Kiểm tra nhanh sau restart:** mở một bài viết khi đã đăng nhập bằng tài khoản không phải tác giả; mở `/admin/payments?queue=donations`; mở `/settings?tab=payout` bằng tài khoản người viết.
 
 ## 4. VPS/PM2/Nginx: chạy standalone đúng cách
 
