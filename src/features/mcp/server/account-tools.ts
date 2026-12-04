@@ -5,13 +5,15 @@ import { db } from '@/lib/db';
 import { SITE_URL } from '@/lib/seo';
 import { createDraft, publishOwnArticle, submitForReview, updateArticleSeo, updateDraft } from '@/features/member/server/articles';
 import { baseSlug, parseArticleFields, readTimeOf } from '../lib/article-input';
-import { isValidSlug, parseSeoFields, seoReport, type SeoFields } from '../lib/seo';
+import { isValidSlug, keywordCheck, parseSeoFields, seoCheck, seoReport, seoScore, type SeoFields } from '../lib/seo';
+import { imageUrl } from './ui';
 import { ToolInputError, optInt, optString, reqString, text, type Tool } from './protocol';
 import type { Viewer } from './auth';
 import { articleUrl, day } from './format';
 import { card } from './tools';
 import { signEditorToken } from './editor-token';
 import { analyticsTool } from './analytics-tool';
+import { imageTools } from './image-tools';
 import { ARTICLE_UI, ARTICLE_VIEW_SCHEMA, type ArticleCard, type ArticleView } from './ui';
 
 /* Tools for a signed-in caller: their account and their own articles. Writing needs a writer account and a key allowed to write. */
@@ -227,6 +229,43 @@ export function accountTools(viewer: Viewer): Tool[] {
   const stats = viewer.isWriter ? [analyticsTool(viewer)] : [];
   if (!canWrite) return [me, listMine, getMine, ...stats];
 
+  // The view's SEO screen for one of the viewer's own articles: what Google and share cards show, the score and what to fix.
+  const seoView: Tool = {
+    name: 'get_article_seo',
+    title: 'Xem SEO trong khung xem trước',
+    ui: ARTICLE_UI,
+    appOnly: true,
+    description: 'Chỉ dành cho khung xem trước của Lenote: kiểm tra SEO một bài của bạn để hiển thị. Không dùng để trả lời người dùng; kết quả SEO đã có trong create_article_draft và update_article_draft.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false },
+    async run(args) {
+      const { id } = await ownArticle(viewer, reqString(args, 'id', 50));
+      const a = await db.article.findUnique({
+        where: { id },
+        select: {
+          title: true, slug: true, summary: true, content: true, thumbnail: true, cover: true, focusKeyword: true,
+          seoTitle: true, seoDescription: true, canonicalUrl: true, ogImage: true, tags: { select: { tag: { select: { name: true } } } },
+        },
+      });
+      if (!a) throw new ToolInputError('Không tìm thấy bài.');
+      const input = { ...a, tags: a.tags.map(t => t.tag.name) };
+      const issues = seoCheck(input);
+      const keyword = a.focusKeyword ? keywordCheck(a.focusKeyword, input) : { checks: [], count: 0, density: 0 };
+      const url = articleUrl(a.slug);
+      const seo = {
+        title: `${a.seoTitle ?? a.title} | Lenote`,
+        description: a.seoDescription ?? a.summary ?? '',
+        url,
+        canonical: a.canonicalUrl ?? url,
+        image: imageUrl(a.ogImage ?? a.thumbnail ?? a.cover),
+        score: seoScore(issues, keyword),
+        issues,
+        keyword: a.focusKeyword ? { phrase: a.focusKeyword, checks: keyword.checks } : null,
+        canEdit: isAdmin,
+      };
+      return { ...text(seoReport(input, url)), structuredContent: { kind: 'seo', seo } };
+    },
+  };
+
   // The view's "Sửa ngay tại đây": a short-lived link to Lenote's own editor for this one draft, to frame in Claude.
   const openEditor: Tool = {
     name: 'open_editor',
@@ -345,7 +384,10 @@ export function accountTools(viewer: Viewer): Tool[] {
     },
   };
 
-  if (!canPublish) return [me, listMine, getMine, ...stats, openEditor, create, update, submit];
+  const images = canWrite ? imageTools(viewer) : [];
+  const views = viewer.isWriter ? [seoView] : [];
+
+  if (!canPublish) return [me, listMine, getMine, ...stats, openEditor, ...views, create, update, ...images, submit];
 
   const publish: Tool = {
     name: 'publish_article',
@@ -371,5 +413,5 @@ export function accountTools(viewer: Viewer): Tool[] {
     },
   };
 
-  return [me, listMine, getMine, ...stats, openEditor, create, update, updateSeo, submit, publish];
+  return [me, listMine, getMine, ...stats, openEditor, ...views, create, update, ...images, updateSeo, submit, publish];
 }

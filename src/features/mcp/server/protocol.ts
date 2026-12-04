@@ -40,7 +40,9 @@ export type Tool = {
   run: (args: Record<string, unknown>) => Promise<ToolResult>;
 };
 
-export type ServerInfo = { name: string; title: string; version: string; instructions: string };
+/** An image clients may show for the server (MCP 2025-11-25 `icons`). */
+export type Icon = { src: string; mimeType?: string; sizes?: string[] };
+export type ServerInfo = { name: string; title: string; version: string; instructions: string; icons?: Icon[]; websiteUrl?: string };
 
 type Id = string | number;
 type Message = { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
@@ -77,7 +79,10 @@ export async function handleMessage(msg: unknown, tools: Tool[], info: ServerInf
         result: {
           protocolVersion,
           capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
-          serverInfo: { name: info.name, title: info.title, version: info.version },
+          serverInfo: {
+            name: info.name, title: info.title, version: info.version,
+            ...(info.icons && { icons: info.icons }), ...(info.websiteUrl && { websiteUrl: info.websiteUrl }),
+          },
           instructions: info.instructions,
         },
       };

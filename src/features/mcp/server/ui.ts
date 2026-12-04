@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { SITE_URL } from '@/lib/seo';
 import { EMPTY_ART } from './empty-art';
 import type { UiResource } from './protocol';
@@ -54,7 +55,6 @@ export function imageUrl(src: string | null | undefined): string | null {
   return /^https:\/\//.test(src) ? src : null;
 }
 
-export const ARTICLE_UI = 'ui://lenote/articles.html' as const;
 
 const CARD_SCHEMA = {
   type: 'object',
@@ -167,7 +167,62 @@ const VIEW_HTML = /* html */ `<!doctype html>
   .review .send svg { width: 15px; height: 15px; }
   .review .rv-msg { font-size: 12px; color: var(--primary); }
   .review .rv-msg.bad { color: #d70015; }
-  .review .rv-self { justify-self: start; font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+  /* "SEO" and "Sửa" float over the top edge of the review bar, at the right, so they stay in reach while reading. */
+  .review .rv-row { display: flex; align-items: flex-end; gap: 8px; }
+  .review .rv-row .rv-ask { flex: 1; }
+  .review .rv-row .btn { flex: none; height: 44px; white-space: nowrap; }
+  .review .rv-float { position: absolute; right: 16px; top: 0; transform: translateY(calc(-100% - 10px)); display: flex; gap: 8px; }
+  .review .rv-fab { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+    color: var(--ink); background: var(--card); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.08);
+    transition: transform .15s ease, box-shadow .15s ease; }
+  .review .rv-fab:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0,0,0,.16), 0 1px 3px rgba(0,0,0,.08); }
+  .review .rv-fab svg { width: 14px; height: 14px; }
+  .review .rv-fab .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .review.done .rv-float { display: none; }
+
+  /* SEO screen */
+  .seo { display: grid; gap: 18px; }
+  .seo h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .seo .score { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 16px; background: var(--card); }
+  .seo .ring { --c: var(--muted); flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--c) calc(var(--p) * 1%), color-mix(in srgb, var(--ink) 8%, transparent) 0); }
+  .seo .ring b { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--card); font-size: 19px; color: var(--ink); }
+  .seo .good { --c: #1a9d48; } .seo .fair { --c: #e08a00; } .seo .poor { --c: #d70015; }
+  .seo .score p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .seo .google { padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); }
+  .seo .google .site { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seo .google .t { margin-top: 3px; font-size: 18px; line-height: 1.3; color: #1a0dab; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root[data-theme="dark"] .seo .google .t { color: #8ab4f8; }
+  .seo .google .d { margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .seo .share { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); max-width: 460px; }
+  .seo .share .img { aspect-ratio: 1200 / 630; background: var(--card) center / cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 12.5px; }
+  .seo .share .img.none { aspect-ratio: auto; height: 72px; }
+  .seo .share-box { display: grid; gap: 10px; }
+  .seo .seg { justify-self: start; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--card); }
+  .seo .seg button { height: 28px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .seo .seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  /* Zalo: compact white card, title first, domain last. */
+  .seo .share.zalo { border-radius: 12px; }
+  .seo .share.zalo .meta b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .seo .share.zalo .meta small { text-transform: none; color: #0068ff; }
+  /* X (summary_large_image): rounded image, title over it, "Từ domain" below. */
+  .seo .share.x { border: 0; background: transparent; border-radius: 0; overflow: visible; }
+  .seo .share.x .img { position: relative; border-radius: 16px; border: 1px solid var(--line); overflow: hidden; }
+  .seo .share.x .img.none { height: 120px; }
+  .seo .share.x .over { position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,.77); color: #fff;
+    font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seo .share.x small { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+  .seo .share .meta { padding: 10px 14px 12px; display: grid; gap: 3px; }
+  .seo .share .meta small { font-size: 11.5px; color: var(--muted); text-transform: uppercase; }
+  .seo .share .meta b { font-size: 14.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seo .share .meta span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seo ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .seo li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+  .seo li .lv { flex: none; margin-top: 1px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+  .seo li .lv.error { color: #d70015; background: rgb(215 0 21 / .1); }
+  .seo li .lv.warn { color: #b25000; background: rgb(255 149 0 / .14); }
+  .seo li .lv.ok { color: #1a9d48; background: rgb(26 157 72 / .12); }
+  .seo .fix { justify-self: start; }
   .actions { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
   .btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 999px; font-weight: 500; font-size: 14px; }
   .btn.primary { background: var(--primary); color: #fff; }
@@ -633,12 +688,8 @@ ${(['articles', 'search', 'drafts', 'comment'] as const).map(emptyArt).join('')}
     const prose = el('div', 'prose');
     const show = html => { prose.innerHTML = html; prose.hidden = false; };
     if (a.editable && a.id) { renderDraftReview(a, onBack, frag, body, prose, show); return; }
-    if (a.editable && a.id) {
-      const edit = el('button', 'btn primary', 'Sửa ngay tại đây');
-      edit.onclick = () => renderSiteEditor(a, back => renderArticle(back, onBack));
-      actions.append(edit);
-    }
     let statsBtn = null;
+    let reader = null;
     if (a.analytics && a.id) {
       const stats = el('button', 'btn ghost', 'Phân tích');
       stats.onclick = () => {
@@ -651,7 +702,7 @@ ${(['articles', 'search', 'drafts', 'comment'] as const).map(emptyArt).join('')}
     }
     if (!a.locked) {
       // Read the whole article here: the server sends it as finished, escaped HTML (view-markdown.ts).
-      const reader = el('button', a.editable ? 'btn ghost' : 'btn primary', 'Đọc bài');
+      reader = el('button', a.editable ? 'btn ghost' : 'btn primary', 'Đọc bài');
       let loaded = a.contentHtml || '';
       reader.onclick = () => {
         if (loaded && !prose.hidden) { prose.hidden = true; reader.textContent = 'Đọc bài'; return; }
@@ -686,7 +737,9 @@ ${(['articles', 'search', 'drafts', 'comment'] as const).map(emptyArt).join('')}
     body.append(actions, prose);
     frag.append(body);
     app.replaceChildren(frag);
+    // Opening an article shows its text straight away: as sent with the result, or read from the server.
     if (a.contentHtml && !a.editable) { show(a.contentHtml); actions.firstChild.textContent = 'Thu gọn'; }
+    else if (reader && !a.editable) reader.click();
   }
 
   // ── A draft Claude wrote (create/update_article_draft): read it, then approve, or say what to change ──
@@ -701,8 +754,8 @@ ${(['articles', 'search', 'drafts', 'comment'] as const).map(emptyArt).join('')}
     const bar = el('div', 'review');
     const top = el('div', 'rv-top');
     const what = el('div', 'rv-what');
-    what.append(el('b', null, pending ? 'Bài đang chờ duyệt' : 'Bản nháp, chưa ai thấy'),
-      el('span', null, pending ? 'Quản trị viên sẽ duyệt. Vẫn nhờ Claude sửa được.' : a.publishable ? 'Ổn thì bấm Đăng; chưa ổn thì nói Claude sửa.' : 'Ổn thì gửi duyệt; chưa ổn thì nói Claude sửa.'));
+    // A draft needs no caption: the button and the ask box say what to do. A pending article has no button, so it says why.
+    if (pending) what.append(el('b', null, 'Bài đang chờ duyệt'), el('span', null, 'Quản trị viên sẽ duyệt. Vẫn nhờ Claude sửa được.'));
     top.append(what);
     const go = !pending && el('button', 'btn primary', a.publishable ? '✓ Đăng bài' : '✓ Gửi duyệt');
     if (go) top.append(go);
@@ -711,9 +764,26 @@ ${(['articles', 'search', 'drafts', 'comment'] as const).map(emptyArt).join('')}
     const send = el('button', 'send'); send.innerHTML = SVG_SEND; send.title = 'Gửi cho Claude'; send.setAttribute('aria-label', 'Gửi cho Claude'); send.disabled = true;
     ask.append(ta, send);
     const msg = el('div', 'rv-msg'); msg.hidden = true;
-    const self = el('button', 'rv-self', 'hoặc tự sửa');
-    self.onclick = () => renderSiteEditor(a, back => renderArticle(back, onBack));
-    bar.append(top, ask, msg, self);
+    const float = el('div', 'rv-float');
+    const seoBtn = el('button', 'rv-fab');
+    const seoDot = el('span', 'dot');
+    seoBtn.append(seoDot, 'SEO');
+    seoBtn.title = 'Xem bài hiện thế nào trên Google và cần sửa gì';
+    seoBtn.onclick = () => renderSeo(a, () => renderArticle(a, onBack));
+    // The dot takes the colour of the score, so a glance says whether SEO needs work.
+    request('tools/call', { name: 'get_article_seo', arguments: { id: a.id } })
+      .then(r => { const g = r && r.structuredContent && r.structuredContent.seo; if (g) seoDot.style.background = SEO_COLOR[g.score.grade]; })
+      .catch(() => {});
+    const edit = el('button', 'rv-fab');
+    edit.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    edit.append('Sửa');
+    edit.title = 'Tự sửa bài ngay tại đây';
+    edit.onclick = () => renderSiteEditor(a, back => renderArticle(back, onBack));
+    float.append(seoBtn, edit);
+    // A draft's button sits beside the ask box; the top row only shows for a pending article and after publishing.
+    let row = ask;
+    if (go) { row = el('div', 'rv-row'); go.remove(); row.append(ask, go); top.hidden = true; }
+    bar.append(float, top, row, msg);
     const say = (t, bad) => { msg.textContent = t; msg.className = 'rv-msg' + (bad ? ' bad' : ''); msg.hidden = false; };
     ta.oninput = () => { send.disabled = !ta.value.trim(); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; };
     const revise = () => {
@@ -732,10 +802,11 @@ ${(['articles', 'search', 'drafts', 'comment'] as const).map(emptyArt).join('')}
         .then(r => {
           if (!r || r.isError) throw new Error(errOf(r));
           const live = '${SITE_URL}/article/' + a.slug;
-          ask.remove(); self.remove(); go.remove();
+          row.remove();
           what.replaceChildren(el('b', null, a.publishable ? '✓ Đã đăng bài' : '✓ Đã gửi duyệt'),
             el('span', null, a.publishable ? 'Bài đã lên Lenote, người theo dõi sẽ được báo.' : 'Bạn sẽ nhận thông báo khi bài được duyệt hoặc cần sửa.'));
           bar.classList.add('done');
+          top.hidden = false;
           if (a.publishable) top.append(Object.assign(el('button', 'btn ghost', 'Xem bài ↗'), { onclick: () => open(live) }));
           tell('Người dùng đã bấm ' + (a.publishable ? 'Đăng bài' : 'Gửi duyệt') + ' cho "' + a.title + '" (id ' + a.id + ') trong khung xem trước.' + (a.publishable ? ' Bài đã lên: ' + live : ''));
         })
@@ -744,6 +815,104 @@ ${(['articles', 'search', 'drafts', 'comment'] as const).map(emptyArt).join('')}
     body.append(prose);
     frag.append(body, bar);
     app.replaceChildren(frag);
+  }
+
+  // ── SEO of one of the reader's own articles: score, Google and share previews, what to fix ──
+  const SEO_COLOR = { good: '#1a9d48', fair: '#e08a00', poor: '#d70015' };
+  const SEO_GRADE = { good: 'Tốt', fair: 'Tạm được', poor: 'Cần cải thiện' };
+  function renderSeo(a, back) {
+    const frag = el('div', 'fade');
+    frag.append(brand({ back: { label: 'Xem bài', onclick: back }, url: a.url, title: 'SEO' }));
+    const body = el('div', 'body');
+    body.append(Object.assign(el('div', 'skeleton'), { innerHTML: '<i></i><i style="width:70%"></i><i style="width:45%"></i>' }));
+    frag.append(body);
+    app.replaceChildren(frag);
+
+    request('tools/call', { name: 'get_article_seo', arguments: { id: a.id } }).then(r => {
+      const g = r && !r.isError && r.structuredContent && r.structuredContent.seo;
+      if (!g) throw 0;
+      const box = el('div', 'seo');
+
+      const score = el('div', 'score');
+      const ring = el('div', 'ring ' + g.score.grade); ring.style.setProperty('--p', g.score.score);
+      ring.append(el('b', null, String(g.score.score)));
+      const sum = el('div');
+      sum.append(el('b', null, 'SEO: ' + SEO_GRADE[g.score.grade]));
+      sum.append(el('p', null, g.issues.length ? g.issues.length + ' điểm nên sửa' : 'Các mục cơ bản đều ổn.'));
+      if (!g.keyword) sum.append(el('p', null, 'Chưa đặt từ khoá chính: điểm tối đa là 60. Đặt trên web ở tab SEO của trình soạn bài.'));
+      score.append(ring, sum);
+      box.append(score);
+
+      const sec = (title, node) => { const w = el('section'); w.append(el('h3', null, title), node); box.append(w); };
+      const host = (() => { try { const u = new URL(g.url); return u.host + u.pathname.split('/').filter(Boolean).map(x => ' › ' + x).join(''); } catch (e) { return g.url; } })();
+      const google = el('div', 'google');
+      google.append(el('div', 'site', host), el('div', 't', g.title), el('div', 'd', g.description || 'Chưa có mô tả: Google sẽ tự lấy một đoạn trong bài.'));
+      sec('Trên Google', google);
+
+      // Each network lays the same title, description and image out its own way: switch between them.
+      const domain = (() => { try { return new URL(g.url).host; } catch (e) { return ''; } })();
+      const cardImg = () => {
+        const img = el('div', 'img');
+        if (g.image) img.style.backgroundImage = safeImg(g.image); else { img.classList.add('none'); img.textContent = 'Chưa có ảnh: Lenote tạo ảnh tự động'; }
+        return img;
+      };
+      const NETWORKS = {
+        facebook: { label: 'Facebook', card: () => {
+          const c = el('div', 'share fb'); const m = el('div', 'meta');
+          m.append(el('small', null, domain.toUpperCase()), el('b', null, g.title), el('span', null, g.description));
+          c.append(cardImg(), m); return c;
+        } },
+        zalo: { label: 'Zalo', card: () => {
+          const c = el('div', 'share zalo'); const m = el('div', 'meta');
+          m.append(el('b', null, g.title), el('span', null, g.description), el('small', null, domain));
+          c.append(cardImg(), m); return c;
+        } },
+        x: { label: 'X', card: () => {
+          const c = el('div', 'share x'); const img = cardImg();
+          img.append(el('span', 'over', g.title));
+          c.append(img, el('small', null, 'Từ ' + domain)); return c;
+        } },
+      };
+      const shareBox = el('div', 'share-box');
+      const tabs = el('div', 'seg');
+      const stage = el('div');
+      const pick = key => {
+        [...tabs.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === key)));
+        stage.replaceChildren(NETWORKS[key].card());
+      };
+      Object.keys(NETWORKS).forEach(k => { const b = el('button', null, NETWORKS[k].label); b.dataset.k = k; b.onclick = () => pick(k); tabs.append(b); });
+      shareBox.append(tabs, stage);
+      pick('facebook');
+      sec('Khi chia sẻ', shareBox);
+
+      if (g.issues.length) {
+        const ul = el('ul');
+        g.issues.forEach(i => { const li = el('li'); li.append(el('span', 'lv ' + i.level, i.level === 'error' ? 'Cần sửa' : 'Nên sửa'), el('span', null, i.text)); ul.append(li); });
+        sec('Cần làm', ul);
+      }
+      if (g.keyword) {
+        const ul = el('ul');
+        g.keyword.checks.forEach(c => { const li = el('li'); li.append(el('span', 'lv ' + (c.ok ? 'ok' : 'warn'), c.ok ? 'Đạt' : 'Chưa'), el('span', null, c.label + (c.ok ? '' : ': ' + c.hint))); ul.append(li); });
+        sec('Từ khoá chính: "' + g.keyword.phrase + '"', ul);
+      }
+
+      if (g.issues.length && a.editable) {
+        const fix = el('button', 'btn primary fix', 'Nhờ Claude sửa SEO');
+        const note = el('div', 'note'); note.hidden = true;
+        fix.onclick = () => {
+          fix.disabled = true;
+          const how = g.canEdit
+            ? 'Sửa nội dung bằng update_article_draft, phần title/description/ảnh chia sẻ bằng update_article_seo.'
+            : 'Sửa bằng update_article_draft (tiêu đề, summary, nội dung, thẻ).';
+          request('ui/message', { role: 'user', content: [{ type: 'text', text: 'Sửa SEO cho bài "' + a.title + '" (id ' + a.id + '):\\n' + g.issues.map(i => '- ' + i.text).join('\\n') + '\\n\\nĐọc bản mới nhất bằng get_my_article. ' + how + ' Giữ ý và giọng văn của bài, rồi cho tôi xem lại.' }] })
+            .then(res => { if (res && res.isError) throw 0; note.textContent = '✓ Đã gửi cho Claude. Bản sửa sẽ hiện ở khung mới bên dưới.'; note.hidden = false; })
+            .catch(() => { fix.disabled = false; note.textContent = 'Chưa gửi được. Thử lại, hoặc gõ yêu cầu vào khung chat.'; note.hidden = false; });
+        };
+        box.append(fix, note);
+      }
+
+      body.replaceChildren(box);
+    }).catch(() => body.replaceChildren(el('div', 'note', 'Không tải được phần SEO của bài này.')));
   }
 
   // Lenote's own editor (the one on /write), framed here: open_editor gives a link with a
@@ -1941,6 +2110,12 @@ const IMAGE_ORIGINS = [...new Set([
   'https://images.unsplash.com', 'https://unsplash.com', 'https://picsum.photos', 'https://fastly.picsum.photos',
   'https://*.googleusercontent.com', 'https://*.githubusercontent.com', 'https://ui-avatars.com', 'https://api.dicebear.com', 'https://img.vietqr.io',
 ])];
+
+/**
+ * The view's address. Hosts such as Claude keep a copy of a view under its address, so the address carries
+ * a hash of the HTML: a new version of the view gets a new address and is fetched again.
+ */
+export const ARTICLE_UI = `ui://lenote/articles-${createHash('sha256').update(VIEW_HTML).digest('hex').slice(0, 10)}.html` as const;
 
 export const UI_RESOURCES: UiResource[] = [
   {

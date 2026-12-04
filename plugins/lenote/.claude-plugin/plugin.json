@@ -1,6 +1,6 @@
 {
   "name": "lenote",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Tìm và đọc bài viết, tra thuật ngữ và xem sản phẩm trên Lenote (lenote.dev) ngay trong Claude Code, kèm thẻ xem trước bài viết.",
   "author": {
     "name": "Lenote",

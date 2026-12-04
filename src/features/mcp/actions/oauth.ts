@@ -23,8 +23,6 @@ export async function decideOAuthAction(form: FormData) {
 
   const h = await headers();
   const issuer = originFromHeaders(h);
-  // TEMP debug (remove)
-  (await import('node:fs')).appendFileSync('/private/tmp/claude-501/-Users-rin-Desktop-Workspace-ks40/023190b2-d4e6-43cc-b67d-909aa3ba89bd/scratchpad/mcp-trace.log', JSON.stringify({ t: new Date().toISOString(), name: 'consent', issuer, host: h.get('host'), xfh: h.get('x-forwarded-host'), xfp: h.get('x-forwarded-proto'), head: {}, body: '', out: '', m: 'ACTION', url: '', status: 0 }) + '\n');
   const back = new URL(check.redirectUri);
   const state = get('state');
   if (state) back.searchParams.set('state', state);

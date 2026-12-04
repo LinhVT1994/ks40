@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { Prisma } from '@prisma/client';
 import { db } from '@/lib/db';
+import { SITE_URL } from '@/lib/seo';
 import { ToolInputError, optInt, optString, reqString, slugFrom, text, type ServerInfo, type Tool } from './protocol';
 import type { Viewer } from './auth';
 import { accountTools, readMine } from './account-tools';
@@ -25,6 +26,13 @@ export const SERVER_INFO: ServerInfo = {
   name: 'lenote',
   title: 'Lenote',
   version: '1.0.0',
+  websiteUrl: SITE_URL,
+  // The logo clients show next to the connector; the same files as the site's icons.
+  icons: [
+    { src: `${SITE_URL}/icon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
+    { src: `${SITE_URL}/icon-192.png`, mimeType: 'image/png', sizes: ['192x192'] },
+    { src: `${SITE_URL}/icon-512.png`, mimeType: 'image/png', sizes: ['512x512'] },
+  ],
   instructions: [
     'Lenote (lenote.dev) là nền tảng bài viết, thuật ngữ và cửa hàng sản phẩm của các tác giả, bằng tiếng Việt cho người làm nghề: CNTT, xây dựng & BIM, tài chính, y tế...',
     'Dùng search_articles / get_article để tìm và đọc bài, search_glossary / get_glossary_term để tra thuật ngữ, list_topics để xem chủ đề, search_products / get_product cho cửa hàng.',

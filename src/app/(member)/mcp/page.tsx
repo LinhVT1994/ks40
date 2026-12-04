@@ -108,10 +108,11 @@ const TOOL_ICON: Record<string, typeof FileText> = {
   search_products: Store, get_product: Store,
   get_my_account: UserRound, list_my_articles: FileText, get_my_article: FileText,
   create_article_draft: PenLine, update_article_draft: PenLine, update_article_seo: PenLine, submit_article: PenLine, publish_article: PenLine,
+  upload_image: PenLine, create_image_upload_link: PenLine, set_article_cover: PenLine,
 };
 
 const ACCOUNT_TOOLS = accountTools({ id: '', name: null, username: null, role: 'ADMIN', isWriter: true, keyCanWrite: true });
-const WRITE_TOOLS = new Set(['create_article_draft', 'update_article_draft', 'update_article_seo', 'submit_article', 'publish_article']);
+const WRITE_TOOLS = new Set(['create_article_draft', 'update_article_draft', 'update_article_seo', 'submit_article', 'publish_article', 'upload_image', 'create_image_upload_link', 'set_article_cover']);
 
 export default function McpPage() {
   return (
@@ -189,7 +190,7 @@ export default function McpPage() {
         </ul>
         <p className="mt-6 text-xs text-zinc-500">Khi đăng nhập (công cụ viết bài cần tài khoản có quyền viết và kết nối được cho phép viết; “Đăng bài ngay” chỉ dành cho quản trị viên):</p>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-          {ACCOUNT_TOOLS.map(t => {
+          {ACCOUNT_TOOLS.filter(t => !t.appOnly).map(t => {
             const Icon = TOOL_ICON[t.name] ?? FileText;
             return (
               <li key={t.name} className="rounded-xl border border-zinc-200 dark:border-white/10 p-4">

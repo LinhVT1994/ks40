@@ -20,6 +20,9 @@ Lenote là nền tảng bài viết, từ điển thuật ngữ và cửa hàng 
 | Tài khoản đang kết nối và quyền | `get_my_account` |
 | Bài của tôi (nháp, chờ duyệt, bị từ chối) | `list_my_articles`, `get_my_article` |
 | Viết bài | `create_article_draft` → `update_article_draft` → `submit_article` (cần cho phép quyền viết khi đăng nhập) |
+| Tải ảnh lên (link công khai hoặc ảnh nhỏ base64) | `upload_image` (`url` hoặc `data`, `alt`) |
+| Gửi file ảnh trong máy bằng curl (mọi cỡ, tới 50MB) | `create_image_upload_link` |
+| Đặt ảnh bìa, ảnh thẻ bài cho bản nháp | `set_article_cover` (`use_as`: both, cover, thumbnail) |
 | Đăng ngay, không qua duyệt (chỉ quản trị viên) | `publish_article` (`audience`: PUBLIC, MEMBERS, PREMIUM) |
 | Sửa title, meta description, ảnh chia sẻ, canonical | `update_article_seo` (quản trị viên sửa được cả bài đã đăng) |
 | Hiệu suất bài đã đăng | `get_writing_analytics` (`days`: 7, 30, 90; `article`) |
@@ -33,6 +36,7 @@ Lenote là nền tảng bài viết, từ điển thuật ngữ và cửa hàng 
 | --- | --- |
 | `/lenote:bai-cua-toi` | Danh sách bài của tôi và việc cần làm tiếp |
 | `/lenote:viet-bai <chủ đề>` | Viết bài, lưu nháp, sửa theo góp ý, gửi duyệt khi đồng ý |
+| `/lenote:dang-bai <file.md>` | Đăng bài có sẵn (file, nội dung dán vào) kèm ảnh và ảnh bìa |
 | `/lenote:tra-loi-binh-luan` | Soạn trả lời cho bình luận chưa trả lời, duyệt rồi đăng |
 | `/lenote:binh-luan <link bài>` | Soạn bình luận cho một bài, duyệt rồi đăng |
 | `/lenote:phan-tich` | Hiệu suất bài viết và gợi ý |
