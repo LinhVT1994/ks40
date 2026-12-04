@@ -29,8 +29,8 @@ import BackButton from '@/components/shared/BackButton';
 import { ArticleInteractionProvider } from '@/features/articles/context/ArticleInteractionContext';
 import FloatingInteractionHub from '@/features/member/components/FloatingInteractionHub';
 import MobileInteractionBar from '@/features/member/components/MobileInteractionBar';
-import { DonateCard } from '@/features/donations/components/DonateButton';
-import { acceptsDonations } from '@/features/donations/server/core';
+import { DonateCard, DonateSetupHint } from '@/features/donations/components/DonateButton';
+import { donationSetup } from '@/features/donations/server/core';
 
 export const dynamic = 'force-dynamic';
 
@@ -117,7 +117,7 @@ export default async function ArticleDetailPage({ params }: Props) {
     !isGated ? getArticleRatingSummaryAction(data.id) : Promise.resolve(null),
     !isGated && userId ? getArticleAnnotationsAction(data.id) : Promise.resolve([]),
     !isGated ? getArticleAuthorAnnotationsAction(data.id) : Promise.resolve([]),
-    !isGated && authorId && userId !== authorId ? acceptsDonations(authorId) : Promise.resolve(false),
+    !isGated && authorId ? donationSetup(authorId) : Promise.resolve('none' as const),
   ]);
 
   const isAuthor = !!userId && userId === (article?.authorId ?? authorId);
@@ -308,9 +308,11 @@ export default async function ArticleDetailPage({ params }: Props) {
                     <NextArticleCard article={(articleWithInteraction as any).nextArticle} />
                   )}
                 </div>
-                {donations && (
+                {/* Readers get the card; the author sees where it goes, or how to turn it on. */}
+                {donations === 'ready' && !isAuthor && (
                   <DonateCard articleId={data.id} author={{ id: authorId, name: data.author?.name ?? 'tác giả', image: data.author?.image ?? null }} />
                 )}
+                {donations === 'needs-account' && isAuthor && <DonateSetupHint />}
                 {ratingSummary && (
                   <ArticleRating
                     articleId={data.id}

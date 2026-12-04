@@ -37,13 +37,21 @@ const holdUntil = (createdAt: Date) => new Date(createdAt.getTime() + DONATION_H
  * account to be paid into. Without the account the money would have nowhere to go.
  */
 export async function acceptsDonations(userId: string): Promise<boolean> {
+  return (await donationSetup(userId)) === 'ready';
+}
+
+/**
+ * ready: readers can support them · needs-account: a creator who only lacks the bank account ·
+ * none: not a creator (or not active), so donations don't apply.
+ */
+export async function donationSetup(userId: string): Promise<'ready' | 'needs-account' | 'none'> {
   const user = await db.user.findUnique({
     where: { id: userId },
     select: { status: true, canWrite: true, canConsult: true, canSell: true, role: true, consultationSettings: { select: { payoutAccount: true } } },
   });
-  if (!user || user.status !== 'ACTIVE') return false;
-  if (!user.canWrite && !user.canConsult && !user.canSell && user.role !== 'ADMIN') return false;
-  return parsePaymentAccount(user.consultationSettings?.payoutAccount).ok;
+  if (!user || user.status !== 'ACTIVE') return 'none';
+  if (!user.canWrite && !user.canConsult && !user.canSell && user.role !== 'ADMIN') return 'none';
+  return parsePaymentAccount(user.consultationSettings?.payoutAccount).ok ? 'ready' : 'needs-account';
 }
 
 const refresh = () => { revalidatePath('/admin/payments'); revalidatePath('/earnings'); };
