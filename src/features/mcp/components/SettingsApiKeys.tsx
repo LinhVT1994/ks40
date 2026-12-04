@@ -7,7 +7,7 @@ import { AppWindow, KeyRound, Loader2, PenLine, Plus, Trash2 } from 'lucide-reac
 import { toast } from 'sonner';
 import { createApiKeyAction, revokeApiKeyAction, type ApiKeyRow } from '../actions/keys';
 import CopyCode from './CopyCode';
-import { KEY_NAME_MAX } from '../lib/keys';
+import { KEY_NAME_MAX } from '../lib/key-limits';
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'chưa dùng');
 

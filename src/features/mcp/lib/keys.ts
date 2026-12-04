@@ -1,9 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { KEY_NAME_MAX } from './key-limits';
+
+export { KEY_NAME_MAX };
 
 /* Personal API keys: `lnt_` + 32 random bytes. Only the SHA-256 is stored, so a leaked DB can't be replayed. */
 
 export const KEY_PREFIX = 'lnt_';
-export const KEY_NAME_MAX = 60;
 export const KEYS_PER_USER = 10;
 
 export function generateApiKey() {
