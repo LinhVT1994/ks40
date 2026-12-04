@@ -14,6 +14,72 @@ Nền tảng đọc và chia sẻ bài viết kỹ thuật, xây dựng bằng N
 
 ---
 
+## MCP server & plugin
+
+Lenote có MCP server tại `/api/mcp` (Streamable HTTP). Không đăng nhập thì chỉ đọc nội dung công khai; có khóa API (Cài đặt → MCP & API) hoặc đăng nhập OAuth qua `/api/mcp/account` thì đọc theo quyền tài khoản và viết nháp, gửi duyệt bài. Hướng dẫn cho từng client nằm ở trang `/mcp`. Code: `src/features/mcp`, plugin: `plugins/lenote`.
+
+Cài plugin cho Claude Code:
+
+```
+/plugin marketplace add LinhVT1994/ks40
+/plugin install lenote@lenote
+```
+
+Sau đó gõ `/mcp`, chọn `plugin:lenote:lenote` → **Authenticate**, đăng nhập Lenote trên trình duyệt và bấm **Cho phép**. Plugin kết nối tới `https://lenote.dev/api/mcp/account`. Đặt biến `LENOTE_MCP_URL` để trỏ sang server khác (xem phần dưới).
+
+### Thử MCP & plugin trên máy dev qua Cloudflare Tunnel
+
+Claude.ai, Claude Desktop và Cowork kết nối connector từ máy chủ của Anthropic, nên không gọi được `localhost`. Để thử server dev, mở nó ra Internet bằng Cloudflare Tunnel.
+
+> Dùng **tunnel có tên trên tên miền của mình** (ví dụ `dev.lenote.dev`). Với link tạm `*.trycloudflare.com` (`cloudflared tunnel --url …`), Claude vẫn đăng nhập và lấy được token nhưng các request kết nối sau đó không tới được server (Claude báo “couldn’t finish connecting” hoặc 404). Link tạm vẫn dùng được với Claude Code.
+
+**1. Tạo tunnel** (một lần; tên miền phải quản lý DNS ở Cloudflare):
+
+```bash
+cloudflared tunnel login                                   # chọn tên miền lenote.dev
+cloudflared tunnel create lenote-dev
+cloudflared tunnel route dns lenote-dev dev.lenote.dev     # thêm bản ghi DNS trỏ vào tunnel
+```
+
+**2. Chạy tunnel** (để terminal này mở suốt lúc thử, cùng với `npm run dev`):
+
+```bash
+cloudflared tunnel run --url http://localhost:3000 lenote-dev
+```
+
+**3. Cấu hình `.env`** cho server dev:
+
+```env
+# Bỏ (comment) dòng này: AUTH_TRUST_HOST=true sẽ tự lấy địa chỉ theo request,
+# nên đăng nhập qua tunnel không bị chuyển về localhost.
+# NEXTAUTH_URL="http://localhost:3000"
+AUTH_TRUST_HOST=true
+
+# Link trên trang /mcp, link bài viết trong kết quả MCP… dùng địa chỉ tunnel.
+NEXT_PUBLIC_BASE_URL="https://dev.lenote.dev"
+```
+
+`next.config.ts` đã cho phép `*.lenote.dev` và `*.trycloudflare.com` trong `allowedDevOrigins`. Khi chạy dev, OAuth (issuer, các endpoint, `iss` trả về app) và route đăng nhập NextAuth lấy địa chỉ từ `x-forwarded-host`, nên mọi bước đăng nhập ở lại trên địa chỉ tunnel.
+
+**4. Kết nối**
+
+- **Claude.ai / Claude Desktop / Cowork:** Settings → Connectors → Add custom connector, URL `https://dev.lenote.dev/api/mcp/account`, để trống phần OAuth Client ID/Secret (Lenote tự đăng ký app). Không cần đăng nhập thì dùng `https://dev.lenote.dev/api/mcp`.
+- **Claude Code (plugin):** tạo `.claude/settings.local.json` trong repo (file này không được commit) để plugin trỏ tới tunnel, rồi mở phiên Claude Code mới và Authenticate như trên:
+
+  ```json
+  { "env": { "LENOTE_MCP_URL": "https://dev.lenote.dev/api/mcp/account" } }
+  ```
+
+  Cài plugin từ repo đang sửa (không cần push): `claude plugin marketplace add /đường/dẫn/tới/ks40` rồi `claude plugin install lenote@lenote`.
+
+**Lưu ý**
+
+- Đăng nhập Google qua tunnel cần thêm `https://dev.lenote.dev/api/auth/callback/google` vào Authorized redirect URIs trong Google Cloud Console; nếu chưa thêm thì đăng nhập bằng email và mật khẩu.
+- Mạng công ty có tường lửa giải mã HTTPS (FortiGate, Zscaler…) sẽ làm Claude Code báo `unable to verify the first certificate` khi gọi `lenote.dev`. Đặt `NODE_EXTRA_CA_CERTS` trỏ tới chứng chỉ gốc của công ty.
+- Thử xong: xoá `NEXT_PUBLIC_BASE_URL`, bỏ comment `NEXTAUTH_URL`, xoá `.claude/settings.local.json`, dừng `cloudflared`. Xoá hẳn tunnel: `cloudflared tunnel delete lenote-dev` (và xoá bản ghi DNS `dev` trong Cloudflare).
+
+---
+
 ## Yêu cầu
 
 - Node.js >= 20

@@ -8,7 +8,7 @@ import path from 'node:path';
 
 const PRIVATE_ROOT = path.join(process.cwd(), 'storage', 'private');
 const PRIVATE_CONTAINER = process.env.AZURE_PRIVATE_CONTAINER_NAME ?? 'private-documents';
-const KEY = /^(files|shared)\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/;
+const KEY = /^(files|shared|products)\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/;
 
 function service() {
   const connection = process.env.AZURE_STORAGE_CONNECTION_STRING;
@@ -16,7 +16,7 @@ function service() {
   return BlobServiceClient.fromConnectionString(connection);
 }
 
-export async function storePrivateFile(buffer: Buffer, group: 'files' | 'shared', extension: string, mime: string) {
+export async function storePrivateFile(buffer: Buffer, group: 'files' | 'shared' | 'products', extension: string, mime: string) {
   const key = `${group}/${randomUUID()}.${extension}`;
   if (!KEY.test(key)) throw new Error('Invalid storage key');
   if (process.env.AZURE_STORAGE_CONNECTION_STRING) {

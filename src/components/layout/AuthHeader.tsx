@@ -1,21 +1,18 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import BrandLogo from '@/components/shared/BrandLogo';
 
+/** On phones and tablets the home link sits here; on laptops it moves below the form (see AuthLayout). */
 export default function AuthHeader() {
   return (
-    <header className="flex w-full py-6 px-5 sm:px-10 relative z-10 items-center justify-between">
-      <Link 
-        href="/" 
-        className="group flex items-center gap-2 text-zinc-500 hover:text-primary transition-all duration-300 text-sm font-medium"
-      >
-        <div className="w-8 h-8 rounded-full border border-zinc-300 dark:border-white/10 flex items-center justify-center group-hover:border-primary/30 group-hover:bg-primary/5 transition-all">
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-        </div>
-        <span>
-          Quay lại Trang chủ
-        </span>
+    <header className="relative z-20 flex w-full items-center justify-between gap-4 py-6 px-5 sm:px-10">
+      <Link href="/" className="flex items-center gap-2" aria-label="Lenote — Trang chủ">
+        <BrandLogo size={32} /><span className="ui-wordmark">Lenote<span>.dev</span></span>
       </Link>
-      <Link href="/" className="ui-wordmark" aria-label="Lenote — Trang chủ">lenote<span>.dev</span></Link>
+      <Link href="/" className="ui-glass group inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full pl-3 pr-4 text-sm font-medium text-ink transition-colors hover:text-primary lg:hidden">
+        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+        Trang chủ
+      </Link>
     </header>
   );
 }

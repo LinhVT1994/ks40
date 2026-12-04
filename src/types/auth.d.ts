@@ -7,5 +7,7 @@ declare module 'next-auth' {
     username?: string | null;
     onboardingDone?: boolean;
     canWrite?: boolean;
+    canConsult?: boolean;
+    canSell?: boolean;
   }
 }

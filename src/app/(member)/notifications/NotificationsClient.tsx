@@ -4,7 +4,7 @@ import React, { useState, useEffect, useTransition } from 'react';
 import { formatDistanceToNow, format, isToday, isYesterday } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { 
-  Bell, FileText, MessageSquare, Heart, Zap, CheckCheck, Star,
+  FileText, MessageSquare, Heart, Zap, CheckCheck, Star,
   Send as SendIcon, CheckCircle2, AlertCircle, Loader2, ChevronDown, CalendarClock, CalendarCheck, CalendarX,
   Wallet,
 } from 'lucide-react';
@@ -15,6 +15,8 @@ import {
   getNotificationsAction
 } from '@/features/notifications/actions/notification';
 import { subscribeNotifications } from '@/features/notifications/lib/notification-stream';
+import SectionLoader from '@/components/shared/SectionLoader';
+import EmptyState from '@/components/shared/EmptyState';
 
 const TYPE_CFG: Record<string, { icon: React.ElementType; color: string; bg: string; label: string }> = {
   SYSTEM:             { icon: Zap,           color: 'text-rose-500',   bg: 'bg-rose-500/10',   label: 'Hệ thống'  },
@@ -181,17 +183,11 @@ export default function NotificationsClient({
 
       {/* Content */}
       {filtering ? (
-        <div className="flex flex-col items-center justify-center py-24 gap-4 text-zinc-500">
-           <Loader2 className="w-8 h-8 animate-spin text-primary" />
-           <p className="text-sm font-medium">Đang tải thông báo...</p>
-        </div>
+        <SectionLoader compact label="Đang tải thông báo" />
       ) : notifications.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 gap-4 text-zinc-500 animate-in fade-in zoom-in-95 duration-500">
-          <Bell className="w-12 h-12 opacity-20" />
-          <p className="text-sm font-medium">
-            {filter === 'unread' ? 'Tuyệt vời! Không có thông báo chưa đọc' : 'Chưa có thông báo nào'}
-          </p>
-        </div>
+        <EmptyState className="animate-in fade-in zoom-in-95 duration-500" art="bell"
+          title={filter === 'unread' ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo nào'}
+          description={filter === 'unread' ? 'Thông báo mới sẽ hiện ở đây.' : 'Khi có người theo dõi, bình luận hoặc thích bài của bạn, bạn sẽ thấy ở đây.'} />
       ) : (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
           {groups.map(({ label, items }) => (

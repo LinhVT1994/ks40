@@ -255,17 +255,24 @@ export default function ChapterReaderLayout({
       </AnimatePresence>
 
       <div className="flex relative" data-focus-grid>
-        {/* Floating TOC for Chapter Content (Left Side) - Now responsive */}
-        <FloatingTOC 
-          headings={headings} 
-          side="left" 
-          externalOpen={tocOpen}
-          onOpen={() => setTocOpen(true)}
-          onClose={() => setTocOpen(false)}
-        />
+        {/* Floating TOC for Chapter Content (Left Side). On xl the panel is static and w-full,
+            so it needs a fixed-width column or it takes the whole row and squeezes the reader to 0. */}
+        {/* xl: the TOC column grows from the left edge and hugs the reader; a matching spacer on the
+            right keeps the reader centred. The panel itself is w-60 and sticks level with the content top. */}
+        <aside className="xl:flex xl:flex-1 xl:justify-end">
+          <div className="xl:sticky xl:top-28 xl:mt-16 xl:h-fit xl:w-[18.5rem] xl:pr-14 2xl:w-[22rem] 2xl:pr-24">
+            <FloatingTOC
+              headings={headings}
+              side="left"
+              externalOpen={tocOpen}
+              onOpen={() => setTocOpen(true)}
+              onClose={() => setTocOpen(false)}
+            />
+          </div>
+        </aside>
 
         {/* Main Reader Content */}
-        <main className="flex-1 min-w-0" data-focus-main>
+        <main className="flex-1 min-w-0 xl:w-[48rem] xl:flex-none" data-focus-main>
           <ChapterReader
             bookSlug={book.slug}
             chapter={currentChapter}
@@ -273,6 +280,8 @@ export default function ChapterReaderLayout({
             nextChapter={nextChapter}
           />
         </main>
+
+        <div aria-hidden className="hidden xl:block xl:flex-1" />
 
         {/* Sidebar - Desktop auto-hide + Mobile drawer (Right Side) */}
         <ChapterSidebar

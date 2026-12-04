@@ -30,5 +30,6 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "prisma/seed-articles.ts", "scratch"]
+  "exclude": ["node_modules", "prisma/seed-articles.ts", "scratch",
+    "plugins"]
 }

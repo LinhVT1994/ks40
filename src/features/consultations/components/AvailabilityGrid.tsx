@@ -5,9 +5,11 @@ import { Video, X } from 'lucide-react';
 import { CELL_MINUTES, DEFAULT_RANGE, minutesToHHMM } from '../lib/availability-grid';
 import { cn } from '@/lib/utils';
 
-/** An availability window inside one day, with its own session options. Minutes are minute-of-day. */
+/** An availability window inside one day, with its own options. Minutes are minute-of-day. */
 export type Block = {
-  from: number; to: number; durationMin: number; meetingUrl: string;
+  from: number; to: number; meetingUrl: string;
+  /** Packages bookable in this window; unset = every package. */
+  packageIds?: string[];
   /** Repeat period for weekly blocks ("YYYY-MM-DD", inclusive); unset = open-ended. */
   validFrom?: string; validUntil?: string;
 };
@@ -38,6 +40,8 @@ type Props = {
   onHeaderClick?: (key: string) => void;
   /** A range to keep highlighted (e.g. while its dialog is open). */
   selection?: GridSelection | null;
+  /** Short text under a block's time, e.g. "Mọi gói" or "Hỏi nhanh". */
+  describeBlock?: (block: Block) => string;
 };
 
 const CELL_PX = 28;
@@ -58,7 +62,7 @@ function visibleRange(columns: GridColumn[]) {
  * Calendar-style time grid: drag across empty cells to select a range (across several days if you
  * like), tap a block to edit it. Mouse and touch via pointer events + elementFromPoint.
  */
-export default function AvailabilityGrid({ columns, onSelect, onBlockClick, onBlockDelete, onHeaderClick, selection = null }: Props) {
+export default function AvailabilityGrid({ columns, onSelect, onBlockClick, onBlockDelete, onHeaderClick, selection = null, describeBlock }: Props) {
   type Hit = { col: string; minute: number };
   const gesture = useRef<{ anchor: Hit; current: Hit; block: Block | null; moved: boolean } | null>(null);
   const [dragPreview, setPreview] = useState<GridSelection | null>(null);
@@ -156,7 +160,6 @@ export default function AvailabilityGrid({ columns, onSelect, onBlockClick, onBl
               const isBooked = !!c.booked?.has(m);
               const bookedStart = isBooked && !c.booked!.has(m - CELL_MINUTES);
               const lineTop = m === from ? '' : m % 60 === 0 ? 'border-t border-t-zinc-200 dark:border-t-white/10' : 'border-t border-dashed border-t-zinc-100 dark:border-t-white/[0.05]';
-              const sessions = block ? Math.floor((block.to - block.from) / block.durationMin) : 0;
               return (
                 <div key={c.key} data-cell={`${c.key}|${m}`} role="gridcell" aria-selected={!!block}
                   aria-label={`${c.label} ${c.sublabel ?? ''} ${minutesToHHMM(m)}${isBooked ? ' (đã có người đặt)' : ''}`}
@@ -187,7 +190,7 @@ export default function AvailabilityGrid({ columns, onSelect, onBlockClick, onBl
                       <span className="text-[10px] font-semibold tabular-nums">{hm(block.from)}–{hm(block.to)}</span>
                       {block.to - block.from >= 60 && (
                         <span className="flex items-center gap-1 text-[9px] font-medium opacity-80">
-                          {sessions} × {block.durationMin}′ {block.meetingUrl && <Video className="w-2.5 h-2.5" aria-label="Có link họp" />}
+                          <span className="truncate">{describeBlock?.(block)}</span> {block.meetingUrl && <Video className="w-2.5 h-2.5 shrink-0" aria-label="Có link họp" />}
                           {block.validUntil && <span>· đến {Number(block.validUntil.slice(8))}/{Number(block.validUntil.slice(5, 7))}</span>}
                         </span>
                       )}

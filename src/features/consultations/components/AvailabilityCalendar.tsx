@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus, RotateCcw } from 'lucide-react';
 import AvailabilityGrid, { type Block, type GridColumn, type GridSelection } from './AvailabilityGrid';
 import SlotDialog, { type SlotDialogResult, type SlotScope } from './SlotDialog';
+import type { ConsultationPackage } from '../lib/packages';
 import { cn } from '@/lib/utils';
 
 /**
  * Availability editor with Day / Week / Month views on real dates.
  * - `weekly` (day 0-6 → blocks) is the default for every week.
  * - `overrides` (date → blocks, empty = day off) replace it for one date.
- * Blocks carry their own session length and meeting link. Edits happen in dialogs and are
+ * Blocks carry the packages they take and a meeting link. Edits happen in dialogs and are
  * reported as a full next state via `onChange`.
  */
 
@@ -30,6 +31,7 @@ type Props = {
   today: string;
   /** Pending/confirmed bookings as { date: [30-min cells] } in the host zone. */
   bookedCells: Record<string, number[]>;
+  packages: ConsultationPackage[];
 };
 
 const MONTHS_AHEAD = 4;
@@ -48,9 +50,9 @@ const dayNum = (k: string) => Number(k.slice(8));
 const short = (m: number) => (m % 60 === 0 ? String(m / 60) : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
 
 /* ── Block list operations (one day) ───────────────────────── */
-const sameOptions = (a: Block, b: Block) => a.durationMin === b.durationMin && a.meetingUrl === b.meetingUrl
+const sameOptions = (a: Block, b: Block) => String(a.packageIds ?? '') === String(b.packageIds ?? '') && a.meetingUrl === b.meetingUrl
   && a.validFrom === b.validFrom && a.validUntil === b.validUntil;
-const withoutPeriod = (b: Block): Block => ({ from: b.from, to: b.to, durationMin: b.durationMin, meetingUrl: b.meetingUrl });
+const withoutPeriod = (b: Block): Block => ({ from: b.from, to: b.to, meetingUrl: b.meetingUrl, ...(b.packageIds && { packageIds: b.packageIds }) });
 const covers = (b: Block, k: string) => (!b.validFrom || k >= b.validFrom) && (!b.validUntil || k <= b.validUntil);
 /** Remove [from, to) from every block, splitting blocks that straddle it. */
 function subtract(blocks: Block[], from: number, to: number): Block[] {
@@ -77,7 +79,7 @@ type DialogState =
   | { mode: 'quick' }
   | { mode: 'edit'; col: string; block: Block };
 
-export default function AvailabilityCalendar({ weekly, overrides, onChange, today, bookedCells }: Props) {
+export default function AvailabilityCalendar({ weekly, overrides, onChange, today, bookedCells, packages }: Props) {
   const [view, setView] = useState<View>('week');
   const [anchor, setAnchor] = useState(today);
   const [dialog, setDialog] = useState<DialogState | null>(null);
@@ -89,8 +91,14 @@ export default function AvailabilityCalendar({ weekly, overrides, onChange, toda
   // New blocks start with the options of the most recently listed block, so repeated setup is quick.
   const lastOptions = (() => {
     const any = [...Object.values(overrides).flat(), ...[...weekly.values()].flat()].at(-1);
-    return { durationMin: any?.durationMin ?? 30, meetingUrl: any?.meetingUrl ?? '' };
+    return { packageIds: any?.packageIds, meetingUrl: any?.meetingUrl ?? '' };
   })();
+  /** "Mọi gói", one package's name, or "2 gói". */
+  const describe = (b: Block) => {
+    if (!b.packageIds) return packages.length > 1 ? 'Mọi gói' : packages[0]?.name ?? '';
+    const names = packages.filter(p => b.packageIds!.includes(p.id)).map(p => p.name);
+    return names.length === 1 ? names[0] : `${names.length} gói`;
+  };
 
   /* ── Navigation ───────────────────────────────────────── */
   const step = (dir: -1 | 1) => setAnchor(a => {
@@ -128,7 +136,7 @@ export default function AvailabilityCalendar({ weekly, overrides, onChange, toda
   const confirmDialog = (r: SlotDialogResult) => {
     if (!dialog) return;
     const blocks: Block[] = r.ranges.map(({ from, to }) => ({
-      from, to, durationMin: r.durationMin, meetingUrl: r.meetingUrl,
+      from, to, meetingUrl: r.meetingUrl, ...(r.packageIds && { packageIds: r.packageIds }),
       ...(r.scope === 'weekly' && r.validFrom && { validFrom: r.validFrom }),
       ...(r.scope === 'weekly' && r.validUntil && { validUntil: r.validUntil }),
     }));
@@ -173,6 +181,7 @@ export default function AvailabilityCalendar({ weekly, overrides, onChange, toda
       });
     },
     selection: highlighted,
+    describeBlock: describe,
   };
 
   /* ── Render ───────────────────────────────────────────── */
@@ -276,7 +285,7 @@ export default function AvailabilityCalendar({ weekly, overrides, onChange, toda
                           {blocks.slice(0, 2).map(b => (
                             <span key={b.from} className={cn('block text-[10px] font-semibold rounded px-1 truncate',
                               custom ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-primary/10 text-primary')}>
-                              {short(b.from)}–{short(b.to)} <span className="font-normal opacity-70">· {b.durationMin}′</span>
+                              {short(b.from)}–{short(b.to)}{b.packageIds && <span className="font-normal opacity-70"> · {describe(b)}</span>}
                             </span>
                           ))}
                           {blocks.length > 2 && <span className="block text-[10px] text-zinc-400">+{blocks.length - 2}</span>}
@@ -299,7 +308,8 @@ export default function AvailabilityCalendar({ weekly, overrides, onChange, toda
           days={(dialog.mode === 'create' ? dialog.cols : dialog.mode === 'edit' ? [dialog.col] : []).map(k => ({ key: k, weekday: weekday(k), label: dayLabel(k) }))}
           from={dialog.mode === 'create' ? dialog.from : dialog.mode === 'edit' ? dialog.block.from : 19 * 60}
           to={dialog.mode === 'create' ? dialog.to : dialog.mode === 'edit' ? dialog.block.to : 21 * 60}
-          durationMin={dialog.mode === 'edit' ? dialog.block.durationMin : lastOptions.durationMin}
+          packages={packages}
+          packageIds={dialog.mode === 'edit' ? dialog.block.packageIds : lastOptions.packageIds}
           meetingUrl={dialog.mode === 'edit' ? dialog.block.meetingUrl : lastOptions.meetingUrl}
           today={today}
           startDate={dialog.mode === 'create' ? [...dialog.cols].sort()[0] : dialog.mode === 'edit' ? (dialog.block.validFrom ?? today) : today}

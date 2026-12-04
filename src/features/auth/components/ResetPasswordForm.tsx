@@ -3,7 +3,7 @@
 import React, { useState, useTransition, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Eye, EyeOff, Loader2, CheckCircle } from 'lucide-react';
+import { Eye, EyeOff, Loader2, CheckCircle, Lock } from 'lucide-react';
 import { resetPasswordAction } from '@/features/auth/actions/reset-password';
 
 function ResetPasswordFormInner() {
@@ -68,50 +68,27 @@ function ResetPasswordFormInner() {
         </div>
       )}
 
-      <div>
-        <label className="block text-sm font-medium mb-1.5 text-zinc-700 dark:text-slate-300" htmlFor="password">
-          Mật khẩu mới
-        </label>
-        <div className="relative">
-          <input
-            className="w-full bg-white/50 dark:bg-black/30 border border-zinc-300 dark:border-slate-700 rounded-lg px-4 py-2.5 pr-10 text-sm focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none"
-            id="password"
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            placeholder="Tối thiểu 8 ký tự"
-            required
-            disabled={isPending}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword(v => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-600 dark:hover:text-slate-300"
-          >
+      <div className="ui-field">
+        <label className="ui-field-label" htmlFor="password">Mật khẩu mới</label>
+        <div className="ui-input-wrap">
+          <Lock className="ui-input-icon" aria-hidden="true" />
+          <input className="ui-input has-icon has-action" id="password" name="password" type={showPassword ? 'text' : 'password'}
+            placeholder="Tối thiểu 8 ký tự" autoComplete="new-password" required disabled={isPending} />
+          <button type="button" className="ui-input-action" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>
             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium mb-1.5 text-zinc-700 dark:text-slate-300" htmlFor="confirm">
-          Xác nhận mật khẩu
-        </label>
-        <input
-          className="w-full bg-white/50 dark:bg-black/30 border border-zinc-300 dark:border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none"
-          id="confirm"
-          name="confirm"
-          type="password"
-          placeholder="••••••••"
-          required
-          disabled={isPending}
-        />
+      <div className="ui-field">
+        <label className="ui-field-label" htmlFor="confirm">Nhập lại mật khẩu</label>
+        <div className="ui-input-wrap">
+          <Lock className="ui-input-icon" aria-hidden="true" />
+          <input className="ui-input has-icon" id="confirm" name="confirm" type="password" placeholder="Nhập lại mật khẩu" autoComplete="new-password" required disabled={isPending} />
+        </div>
       </div>
 
-      <button
-        className="w-full bg-gradient-to-r from-primary to-accent-purple text-white font-medium rounded-lg px-4 py-2.5 text-sm hover:opacity-90 transition-opacity mt-6 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-        type="submit"
-        disabled={isPending}
-      >
+      <button className="ui-submit !mt-6" type="submit" disabled={isPending}>
         {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
         {isPending ? 'Đang xử lý...' : 'Đặt lại mật khẩu'}
       </button>

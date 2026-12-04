@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useTransition, Suspense } from 'react';
-import { Search, LogOut, User, ChevronDown, ExternalLink, Menu } from 'lucide-react';
+import { Search, LogOut, User, ChevronDown, ChevronRight, ExternalLink, Menu } from 'lucide-react';
 import Avatar from '@/components/shared/Avatar';
 import NotificationBell from '@/features/notifications/components/NotificationBell';
 import Link from 'next/link';
@@ -24,7 +24,7 @@ function MobileMenuButton() {
     <button
       onClick={openMobileMenu}
       aria-label="Mở menu quản trị"
-      className="lg:hidden p-2 -ml-2 rounded-xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+      className="ui-icon-button -ml-1.5 lg:hidden"
     >
       <Menu className="w-5 h-5" />
     </button>
@@ -59,7 +59,7 @@ export default function AdminHeader({ breadcrumb, draftingTitle }: AdminHeaderPr
   };
 
   return (
-    <header className="ui-admin-header flex items-center justify-between w-full px-4 md:px-8 py-3 md:py-4 sticky top-0 z-30 shrink-0">
+    <header className="ui-admin-header sticky top-0 z-30 flex h-14 w-full shrink-0 items-center justify-between px-4 md:px-8">
       <div className="flex items-center gap-2 lg:gap-3">
         {/* Mobile Hamburger */}
         <Suspense fallback={<div className="lg:hidden w-9 h-9" />}>
@@ -67,44 +67,41 @@ export default function AdminHeader({ breadcrumb, draftingTitle }: AdminHeaderPr
         </Suspense>
 
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm">
+        <nav aria-label="Vị trí" className="flex min-w-0 items-center gap-1 text-[13px]">
         {breadcrumb ? (
           breadcrumb.map((crumb, i) => (
             <React.Fragment key={i}>
-              {i > 0 && <span className="text-zinc-500">/</span>}
+              {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted/70" aria-hidden="true" />}
               {crumb.href ? (
-                <Link href={crumb.href} className="text-zinc-500 hover:text-zinc-800 dark:hover:text-white transition-colors">
+                <Link href={crumb.href} className="text-muted transition-colors hover:text-ink">
                   {crumb.label}
                 </Link>
               ) : (
-                <span className="font-bold text-zinc-800 dark:text-white">{crumb.label}</span>
+                <span aria-current="page" className="truncate font-semibold text-ink">{crumb.label}</span>
               )}
             </React.Fragment>
           ))
         ) : (
-          <span className="text-zinc-500 text-sm">Admin Panel</span>
+          <span className="text-muted">Studio</span>
         )}
-        </div>
+        </nav>
       </div>
 
       {draftingTitle && (
         <div className="hidden lg:flex items-center justify-center px-4 overflow-hidden absolute left-1/2 -translate-x-1/2 w-1/3">
-          <span className="text-[13px] text-zinc-500 font-medium truncate">
-            Đang soạn: <strong className="text-zinc-700 dark:text-slate-200">{draftingTitle}</strong>
+          <span className="truncate text-[13px] text-muted">
+            Đang soạn: <strong className="font-semibold text-ink">{draftingTitle}</strong>
           </span>
         </div>
       )}
 
       {/* Actions */}
-      <div className="flex items-center justify-end gap-3 z-10">
-        <div className="relative hidden md:block">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-          <input
-            type="text"
-            placeholder="Tìm kiếm..."
-            className="pl-9 pr-4 py-2 text-sm bg-zinc-100 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 w-48 transition-all focus:w-64 dark:text-white placeholder:text-zinc-500"
-          />
-        </div>
+      <div className="z-10 flex items-center justify-end gap-1.5 md:gap-2">
+        <label className="ui-admin-search mr-1 hidden md:flex">
+          <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="sr-only">Tìm kiếm</span>
+          <input type="search" placeholder="Tìm kiếm" />
+        </label>
 
         <NotificationBell />
 
@@ -112,41 +109,44 @@ export default function AdminHeader({ breadcrumb, draftingTitle }: AdminHeaderPr
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setMenuOpen(v => !v)}
-            className="flex items-center gap-2 group outline-none"
+            aria-label="Tài khoản" aria-expanded={menuOpen} className="group flex items-center gap-1 rounded-full p-0.5 pr-1.5 outline-none transition-colors hover:bg-ink/[0.06] focus-visible:ring-2 focus-visible:ring-primary/40"
           >
-            <Avatar src={user?.image} name={user?.name} size={36} className="border-[1.5px]! border-primary! ring-2 ring-background-light dark:ring-background-dark hover:scale-105 transition-transform" />
-            <ChevronDown className={`w-3.5 h-3.5 text-zinc-500 transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
+            <Avatar src={user?.image} name={user?.name} size={30} />
+            <ChevronDown className={`w-3.5 h-3.5 text-muted transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 mt-3 w-52 origin-top-right bg-white dark:bg-slate-900 border border-zinc-300 dark:border-white/10 rounded-2xl shadow-2xl z-50 py-2 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-              <div className="px-4 py-3 border-b border-zinc-200 dark:border-white/5">
-                <p className="text-sm font-bold text-zinc-800 dark:text-white truncate">{user?.name ?? 'Admin'}</p>
-                <p className="text-xs text-zinc-500 truncate">{user?.email}</p>
+            <div className="absolute right-0 z-50 mt-2 w-60 origin-top-right overflow-hidden rounded-2xl bg-panel/95 p-1.5 shadow-[0_18px_50px_-12px_rgb(0_0_0/0.25)] ring-1 ring-card-line backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
+              <div className="flex items-center gap-3 px-3 py-3">
+                <Avatar src={user?.image} name={user?.name} size={36} />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-ink">{user?.name ?? 'Admin'}</p>
+                  <p className="truncate text-xs text-muted">{user?.email}</p>
+                </div>
               </div>
-              <div className="p-2 space-y-1">
+              <div className="border-t border-card-line py-1">
                 <a
                   href="/"
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setMenuOpen(false)}
-                  className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+                  className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm text-ink transition-colors hover:bg-ink/[0.06]"
                 >
-                  <ExternalLink className="w-4 h-4" /> Xem trang
+                  <ExternalLink className="h-4 w-4 text-muted" /> Xem trang Lenote
                 </a>
                 <Link
                   href="/admin/settings"
                   onClick={() => setMenuOpen(false)}
-                  className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+                  className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm text-ink transition-colors hover:bg-ink/[0.06]"
                 >
-                  <User className="w-4 h-4" /> Tài khoản
+                  <User className="h-4 w-4 text-muted" /> Cài đặt Studio
                 </Link>
               </div>
-              <div className="p-2 border-t border-zinc-200 dark:border-white/5">
+              <div className="border-t border-card-line pt-1">
                 <button
                   onClick={handleSignOut}
                   disabled={isPending}
-                  className="w-full flex items-center gap-3 px-3 py-2 text-sm text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-colors disabled:opacity-50"
+                  className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-sm text-rose-500 transition-colors hover:bg-rose-500/10 disabled:opacity-50"
                 >
                   <LogOut className="w-4 h-4" />
                   {isPending ? 'Đang đăng xuất...' : 'Đăng xuất'}

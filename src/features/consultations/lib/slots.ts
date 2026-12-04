@@ -5,8 +5,11 @@
  * we expand it into concrete UTC start times for the booking window.
  */
 
-/** Per-window session options. Missing values fall back to the host defaults. */
-export type WindowOptions = { durationMin?: number; meetingUrl?: string };
+/**
+ * Per-window options. `packageIds` limits which packages can be booked in the window (missing = all).
+ * `durationMin` is the session length from before packages existed (see `resolvePackages`).
+ */
+export type WindowOptions = { durationMin?: number; meetingUrl?: string; packageIds?: string[] };
 /**
  * A recurring weekly window. `from`/`until` ("YYYY-MM-DD", host zone, inclusive) limit the period
  * it repeats in — e.g. "every Tue 19–21, for the next month". Missing = open-ended.
@@ -58,7 +61,7 @@ export function parseWeeklySlots(input: unknown): { ok: true; slots: WeeklySlot[
   if (input.length > MAX_WEEKLY_WINDOWS) return { ok: false, error: `Tối đa ${MAX_WEEKLY_WINDOWS} khung giờ` };
   const slots: WeeklySlot[] = [];
   for (const raw of input) {
-    const { day, start, end, durationMin, meetingUrl, from, until } = (raw ?? {}) as Record<string, unknown>;
+    const { day, start, end, durationMin, meetingUrl, from, until, packageIds } = (raw ?? {}) as Record<string, unknown>;
     if (!Number.isInteger(day) || (day as number) < 0 || (day as number) > 6) return { ok: false, error: 'Ngày trong tuần không hợp lệ' };
     if (typeof start !== 'string' || typeof end !== 'string' || !HHMM.test(start) || !END_HHMM.test(end)) return { ok: false, error: 'Giờ phải có dạng HH:MM' };
     if (toMinutes(start) >= toMinutes(end)) return { ok: false, error: 'Giờ kết thúc phải sau giờ bắt đầu' };
@@ -70,6 +73,10 @@ export function parseWeeklySlots(input: unknown): { ok: true; slots: WeeklySlot[
     if (typeof meetingUrl === 'string' && meetingUrl.trim()) {
       if (!isMeetingUrl(meetingUrl.trim())) return { ok: false, error: 'Link họp phải là đường dẫn https:// hợp lệ' };
       slot.meetingUrl = meetingUrl.trim();
+    }
+    if (packageIds !== undefined && packageIds !== null) {
+      if (!Array.isArray(packageIds) || packageIds.length > 6 || !packageIds.every(id => typeof id === 'string' && /^[a-z0-9]{1,16}$/.test(id))) return { ok: false, error: 'Gói của khung giờ không hợp lệ' };
+      if (packageIds.length > 0) slot.packageIds = [...new Set(packageIds as string[])];
     }
     for (const [key, value] of [['from', from], ['until', until]] as const) {
       if (value === undefined || value === null || value === '') continue;
@@ -166,8 +173,8 @@ export function windowCovers(w: Pick<WeeklySlot, 'from' | 'until'>, dateKey: str
 }
 
 /** A weekly window without its weekday or period, keeping only the options that are set. */
-const toDateWindow = ({ start, end, durationMin, meetingUrl }: WeeklySlot): DateWindow =>
-  ({ start, end, ...(durationMin !== undefined && { durationMin }), ...(meetingUrl && { meetingUrl }) });
+const toDateWindow = ({ start, end, durationMin, meetingUrl, packageIds }: WeeklySlot): DateWindow =>
+  ({ start, end, ...(durationMin !== undefined && { durationMin }), ...(meetingUrl && { meetingUrl }), ...(packageIds && { packageIds }) });
 
 /** Effective windows for a calendar date: its override if any, else the weekly pattern for that weekday. */
 export function windowsForDate(dateKey: string, weekday: number, weeklySlots: WeeklySlot[], overrides: DateOverrides): DateWindow[] {
@@ -191,11 +198,20 @@ type GenerateOptions = {
   busy?: BusyRange[];
   /** Per-date replacements of the weekly pattern (host zone). */
   overrides?: DateOverrides;
+  /**
+   * Slots for one package: only windows that take it, its length, and a start every 30 minutes
+   * (15 for 15/45-minute packages) as long as the session fits in the window. Without it, windows are
+   * cut back to back by their own (legacy) length.
+   */
+  pkg?: { id: string; durationMin: number };
 };
+
+/** Start interval for a package: 30 minutes, or 15 when the length isn't a multiple of 30. */
+export const packageStep = (durationMin: number) => (durationMin % 30 === 0 ? 30 : 15);
 
 /** Expand the weekly pattern (plus per-date overrides) into bookable slots, sorted, excluding past/too-soon and busy times. */
 export function generateSlotDetails(opts: GenerateOptions): SlotDetail[] {
-  const { weeklySlots, timezone, durationMin, now = new Date(), days = BOOKING_HORIZON_DAYS, leadMinutes = MIN_LEAD_MINUTES, busy = [], overrides = {} } = opts;
+  const { weeklySlots, timezone, durationMin, now = new Date(), days = BOOKING_HORIZON_DAYS, leadMinutes = MIN_LEAD_MINUTES, busy = [], overrides = {}, pkg } = opts;
   if ((!weeklySlots.length && !Object.keys(overrides).length) || !isValidTimeZone(timezone)) return [];
 
   const earliest = now.getTime() + leadMinutes * 60_000;
@@ -207,13 +223,15 @@ export function generateSlotDetails(opts: GenerateOptions): SlotDetail[] {
     const cal = new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
     const key = `${cal.getUTCFullYear()}-${pad2(cal.getUTCMonth() + 1)}-${pad2(cal.getUTCDate())}`;
     for (const window of windowsForDate(key, cal.getUTCDay(), weeklySlots, overrides)) {
-      const step = window.durationMin ?? durationMin;
-      if (step <= 0) continue;
-      for (let m = toMinutes(window.start); m + step <= toMinutes(window.end); m += step) {
+      if (pkg && window.packageIds && !window.packageIds.includes(pkg.id)) continue;
+      const length = pkg?.durationMin ?? window.durationMin ?? durationMin;
+      const step = pkg ? packageStep(length) : length;
+      if (length <= 0) continue;
+      for (let m = toMinutes(window.start); m + length <= toMinutes(window.end); m += step) {
         const start = zonedTimeToUtc(cal.getUTCFullYear(), cal.getUTCMonth() + 1, cal.getUTCDate(), Math.floor(m / 60), m % 60, timezone).getTime();
         if (start < earliest) continue;
-        if (overlaps(start, start + step * 60_000, busy)) continue;
-        if (!slots.has(start)) slots.set(start, { start: new Date(start), durationMin: step, ...(window.meetingUrl && { meetingUrl: window.meetingUrl }) });
+        if (overlaps(start, start + length * 60_000, busy)) continue;
+        if (!slots.has(start)) slots.set(start, { start: new Date(start), durationMin: length, ...(window.meetingUrl && { meetingUrl: window.meetingUrl }) });
       }
     }
   }

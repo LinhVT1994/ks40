@@ -44,6 +44,7 @@ export default async function EditWritePage({ params }: Props) {
         thumbnailPosition: article.thumbnailPosition ?? '50% 50%',
         topicId: article.topicId,
         tags: article.tags.map(t => t.tag.name),
+        seriesId: article.seriesId,
         status: article.status,
         rejectionReason: article.rejectionReason,
       }}

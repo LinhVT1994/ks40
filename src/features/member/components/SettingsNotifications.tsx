@@ -1,108 +1,86 @@
 'use client';
 
-import { useState } from 'react';
-import { BellRing, CheckCircle2, Loader2 } from 'lucide-react';
+import { useState, useTransition } from 'react';
+import { CheckCircle2, Loader2, Mail, Newspaper } from 'lucide-react';
+import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
+import { saveEmailPrefsAction, type EmailPrefs } from '@/features/notifications/actions/prefs';
 
-export default function SettingsNotifications() {
-  const [isPending, setIsPending] = useState(false);
+function Toggle({ label, desc, checked, onChange }: { label: string; desc: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-4 py-3">
+      <span className="pr-4">
+        <span className="block text-[15px] font-medium text-ink">{label}</span>
+        <span className="mt-0.5 block text-sm leading-relaxed text-muted">{desc}</span>
+      </span>
+      <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
+        className={cn('relative inline-flex h-[30px] w-[50px] shrink-0 items-center rounded-full p-0.5 transition-colors', checked ? 'bg-[#34c759]' : 'bg-ink/15 dark:bg-white/15')}>
+        <span className={cn('h-[26px] w-[26px] rounded-full bg-white shadow-[0_2px_6px_rgb(0_0_0/0.2)] transition-transform', checked && 'translate-x-5')} />
+      </button>
+    </label>
+  );
+}
+
+const DIGEST: { id: EmailPrefs['digest']; label: string }[] = [
+  { id: 'DAILY', label: 'Mỗi ngày' },
+  { id: 'WEEKLY', label: 'Mỗi tuần' },
+  { id: 'OFF', label: 'Tắt' },
+];
+
+/** Which notifications also arrive by email. In-app notifications (the bell) always show. */
+export default function SettingsNotifications({ initial }: { initial: EmailPrefs }) {
+  const [prefs, setPrefs] = useState(initial);
   const [saved, setSaved] = useState(false);
-  
-  const [pushToggles, setPushToggles] = useState({
-    newArticles: true,
-    comments: true,
-    mentions: true,
-    system: false,
+  const [pending, start] = useTransition();
+  const set = (patch: Partial<EmailPrefs>) => { setPrefs(p => ({ ...p, ...patch })); setSaved(false); };
+
+  const save = () => start(async () => {
+    const res = await saveEmailPrefsAction(prefs);
+    if (!res.success) { toast.error(res.error); return; }
+    setSaved(true);
   });
 
-
-
-  const handleSave = () => {
-    setIsPending(true);
-    setTimeout(() => {
-      setIsPending(false);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
-    }, 1000);
-  };
-
-  const ToggleItem = ({ 
-    label, desc, checked, onChange 
-  }: { 
-    label: string, desc: string, checked: boolean, onChange: (v: boolean) => void 
-  }) => (
-    <div className="flex items-center justify-between py-2">
-      <div className="pr-4">
-        <p className="text-sm font-semibold text-zinc-800 dark:text-white">{label}</p>
-        <p className="text-xs text-zinc-500 mt-1 leading-relaxed">{desc}</p>
-      </div>
-      <button
-        onClick={() => onChange(!checked)}
-        className={`relative inline-flex justify-center shrink-0 h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${checked ? 'bg-brand shadow-lg shadow-primary/30' : 'bg-zinc-200 dark:bg-white/10'}`}
-      >
-        <div className={`transform transition-transform duration-200 ease-in-out bg-white rounded-full w-4 h-4 shadow-sm flex items-center justify-center ${checked ? 'translate-x-[10px]' : '-translate-x-[10px]'}`} />
-      </button>
-    </div>
-  );
-
   return (
-    <div className="space-y-8">
-      {/* Push Notifications */}
+    <div className="space-y-10">
       <section>
-        <div className="flex items-center gap-3 mb-6 pb-4 border-b border-zinc-200 dark:border-white/5">
-          <div className="w-10 h-10 rounded-full bg-violet-500/10 flex items-center justify-center text-violet-500 border border-violet-500/20">
-            <BellRing className="w-5 h-5" />
-          </div>
+        <div className="mb-2 flex items-center gap-3">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary"><Mail className="h-[18px] w-[18px]" /></span>
           <div>
-            <h3 className="text-base font-bold text-zinc-800 dark:text-white">Thông báo Push (Hệ thống)</h3>
-            <p className="text-xs text-zinc-500 mt-1">Thông báo đẩy trực tiếp trên trình duyệt hoặc điện thoại.</p>
+            <h3 className="text-[17px] font-semibold text-ink">Gửi qua email</h3>
+            <p className="text-sm text-muted">Thông báo trong chuông luôn hiện; ở đây bạn chọn loại nào gửi thêm qua email.</p>
           </div>
         </div>
-
-        <div className="space-y-4">
-          <ToggleItem 
-            label="Bài viết mới từ mảng quan tâm" 
-            desc="Nhận thông báo khi có bài viết hot thuộc thể loại bạn theo dõi."
-            checked={pushToggles.newArticles}
-            onChange={(v) => setPushToggles(p => ({ ...p, newArticles: v }))}
-          />
-          <ToggleItem 
-            label="Bình luận mới" 
-            desc="Khi ai đó trả lời hoặc thả tim bình luận của bạn."
-            checked={pushToggles.comments}
-            onChange={(v) => setPushToggles(p => ({ ...p, comments: v }))}
-          />
-          <ToggleItem 
-            label="Được nhắc đến (Mentions)" 
-            desc="Khi tác giả gọi tên (@) bạn trong bài viết hoặc comment."
-            checked={pushToggles.mentions}
-            onChange={(v) => setPushToggles(p => ({ ...p, mentions: v }))}
-          />
-          <ToggleItem 
-            label="Thông báo hệ thống" 
-            desc="Khảo sát, bảo trì nền tảng và cập nhật tính năng."
-            checked={pushToggles.system}
-            onChange={(v) => setPushToggles(p => ({ ...p, system: v }))}
-          />
+        <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+          <Toggle label="Bình luận và trả lời" desc="Khi ai đó bình luận bài viết của bạn hoặc trả lời bình luận của bạn."
+            checked={prefs.emailReplies} onChange={v => set({ emailReplies: v })} />
+          <Toggle label="Đánh giá" desc="Khi bài viết, buổi tư vấn hoặc sản phẩm của bạn được đánh giá."
+            checked={prefs.emailReviews} onChange={v => set({ emailReviews: v })} />
+          <Toggle label="Lượt thích" desc="Khi ai đó thích bài viết của bạn. Có thể nhiều nếu bài được chú ý."
+            checked={prefs.emailLikes} onChange={v => set({ emailLikes: v })} />
         </div>
       </section>
 
-
-
-      <div className="flex justify-end pt-2">
-        <div className="flex items-center gap-3">
-          {saved && (
-            <span className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400 animate-in fade-in duration-300 font-medium">
-              <CheckCircle2 className="w-4 h-4" /> Đã lưu thiết lập
-            </span>
-          )}
-          <button
-            onClick={handleSave}
-            disabled={isPending}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-zinc-800 dark:bg-white text-white dark:text-slate-900 text-sm font-bold hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed active:scale-95 shadow-lg shadow-zinc-800/20 dark:shadow-white/10"
-          >
-            {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Lưu tất cả tùy chọn'}
-          </button>
+      <section>
+        <div className="mb-4 flex items-center gap-3">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary"><Newspaper className="h-[18px] w-[18px]" /></span>
+          <div>
+            <h3 className="text-[17px] font-semibold text-ink">Email tóm tắt bài mới</h3>
+            <p className="text-sm text-muted">Gộp bài mới từ những tác giả bạn theo dõi vào một email, thay vì mỗi bài một thư.</p>
+          </div>
         </div>
+        <div role="radiogroup" aria-label="Tần suất email tóm tắt" className="ui-segmented">
+          {DIGEST.map(d => (
+            <button key={d.id} type="button" role="radio" aria-checked={prefs.digest === d.id} className={prefs.digest === d.id ? 'is-active' : undefined}
+              onClick={() => set({ digest: d.id })}>{d.label}</button>
+          ))}
+        </div>
+      </section>
+
+      <div className="flex items-center justify-end gap-3 border-t border-black/[0.06] pt-6 dark:border-white/[0.08]">
+        {saved && <span className="flex items-center gap-1.5 text-sm font-medium text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-4 w-4" /> Đã lưu</span>}
+        <button type="button" onClick={save} disabled={pending} className="ui-pill ui-pill-primary disabled:opacity-50">
+          {pending && <Loader2 className="h-4 w-4 animate-spin" />} Lưu thay đổi
+        </button>
       </div>
     </div>
   );

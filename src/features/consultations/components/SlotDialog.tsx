@@ -1,17 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { CalendarClock, CalendarRange, Clock, Link2, Plus, Repeat, Sparkles, Trash2, X } from 'lucide-react';
+import { CalendarClock, CalendarRange, Clock, Link2, Package, Plus, Repeat, Sparkles, Trash2, X } from 'lucide-react';
 import { CELL_MINUTES, PRESETS } from '../lib/availability-grid';
-import { DURATION_OPTIONS, isMeetingUrl, toMinutes } from '../lib/slots';
-import { ChipGroup, Dialog, FieldLabel, GhostButton, PrimaryButton, Segmented, Select, fieldClass } from './dialog-ui';
+import { isMeetingUrl, packageStep, toMinutes } from '../lib/slots';
+import type { ConsultationPackage } from '../lib/packages';
+import { ChipGroup, Dialog, FieldLabel, GhostButton, PrimaryButton, Select, fieldClass } from './dialog-ui';
 import { cn } from '@/lib/utils';
 
 export type SlotDialogDay = { key: string; weekday: number; label: string };
 export type SlotScope = 'weekly' | 'date';
 export type TimeRange = { from: number; to: number };
 export type SlotDialogResult = {
-  ranges: TimeRange[]; scope: SlotScope; durationMin: number; meetingUrl: string; weekdays?: number[];
+  ranges: TimeRange[]; scope: SlotScope; meetingUrl: string; weekdays?: number[];
+  /** Packages bookable in these ranges; unset = every package. */
+  packageIds?: string[];
   /** Repeat period for weekly blocks ("YYYY-MM-DD", inclusive); unset = open-ended. */
   validFrom?: string; validUntil?: string;
 };
@@ -22,7 +25,8 @@ type Props = {
   days: SlotDialogDay[];
   from: number;
   to: number;
-  durationMin: number;
+  packages: ConsultationPackage[];
+  packageIds?: string[];
   meetingUrl: string;
   /** Whether the selected/edited days are one-off date overrides. */
   isCustom?: boolean;
@@ -66,9 +70,15 @@ function periodEnd(start: string, id: PeriodId): string | undefined {
 }
 
 /** Google-Calendar-like dialog to create (from a selection or quickly) or edit an availability block. */
-export default function SlotDialog({ mode, days, from: f0, to: t0, durationMin: d0, meetingUrl: l0, isCustom, bookedInRange, today, startDate, validUntil, onConfirm, onDelete, onClose }: Props) {
+/** Possible start times of a package within a range. */
+const startsIn = (r: TimeRange, durationMin: number) => (r.to - r.from >= durationMin ? Math.floor((r.to - r.from - durationMin) / packageStep(durationMin)) + 1 : 0);
+
+export default function SlotDialog({ mode, days, from: f0, to: t0, packages, packageIds: p0, meetingUrl: l0, isCustom, bookedInRange, today, startDate, validUntil, onConfirm, onDelete, onClose }: Props) {
   const [ranges, setRanges] = useState<TimeRange[]>([{ from: f0, to: t0 }]);
-  const [durationMin, setDuration] = useState(d0);
+  const allIds = packages.map(p => p.id);
+  const [picked, setPicked] = useState<string[]>(() => (p0 ?? allIds).filter(id => allIds.includes(id)));
+  const chosen = packages.filter(p => picked.includes(p.id));
+  const shortest = chosen.length ? Math.min(...chosen.map(p => p.durationMin)) : 30;
   const [meetingUrl, setLink] = useState(l0);
   const [scope, setScope] = useState<SlotScope>(isCustom ? 'date' : 'weekly');
   const [weekdays, setWeekdays] = useState<number[]>(mode === 'quick' ? [1, 2, 3, 4, 5] : []);
@@ -98,17 +108,18 @@ export default function SlotDialog({ mode, days, from: f0, to: t0, durationMin: 
     if (ranges.some(r => r.to <= r.from)) return 'Giờ kết thúc phải sau giờ bắt đầu.';
     const sorted = [...ranges].sort((a, b) => a.from - b.from);
     if (sorted.some((r, i) => i > 0 && r.from < sorted[i - 1].to)) return 'Các khoảng thời gian bị chồng nhau.';
-    if (ranges.some(r => r.to - r.from < durationMin)) return `Có khoảng ngắn hơn một buổi ${durationMin} phút.`;
+    if (ranges.some(r => r.to - r.from < shortest)) return `Có khoảng ngắn hơn gói ngắn nhất (${shortest} phút).`;
     return null;
   })();
-  const sessions = ranges.reduce((n, r) => n + (r.to > r.from ? Math.floor((r.to - r.from) / durationMin) : 0), 0);
+  const packageError = packages.length > 0 && chosen.length === 0 ? 'Chọn ít nhất một gói.' : null;
   const periodError = repeats && until && until < repeatStart ? 'Ngày kết thúc phải sau ngày bắt đầu.' : null;
-  const valid = !rangeError && !periodError && sessions > 0 && linkOk && (mode !== 'quick' || weekdays.length > 0);
+  const valid = !rangeError && !packageError && !periodError && linkOk && (mode !== 'quick' || weekdays.length > 0);
   const single = days.length === 1;
   const weekdayNames = [...new Set(days.map(d => WEEKDAY_LONG[d.weekday]))].join(', ');
 
   const confirm = () => onConfirm({
-    ranges: [...ranges].sort((a, b) => a.from - b.from), scope: mode === 'quick' ? 'weekly' : scope, durationMin, meetingUrl: meetingUrl.trim(),
+    ranges: [...ranges].sort((a, b) => a.from - b.from), scope: mode === 'quick' ? 'weekly' : scope, meetingUrl: meetingUrl.trim(),
+    ...(chosen.length > 0 && chosen.length < packages.length && { packageIds: chosen.map(p => p.id) }),
     ...(mode === 'quick' && { weekdays }),
     ...(repeats && until && { validFrom: repeatStart, validUntil: until }),
   });
@@ -174,12 +185,20 @@ export default function SlotDialog({ mode, days, from: f0, to: t0, durationMin: 
       </div>
 
       <div>
-        <FieldLabel>Mỗi buổi</FieldLabel>
-        <Segmented ariaLabel="Thời lượng mỗi buổi"
-          options={DURATION_OPTIONS.map(d => ({ value: d, label: `${d} phút` }))}
-          isActive={d => d === durationMin} onToggle={setDuration} />
-        {!rangeError && (
-          <p className="mt-1 text-[11px] text-zinc-500"><strong className="text-primary">{sessions}</strong> buổi {durationMin} phút mỗi ngày</p>
+        <FieldLabel icon={<Package />}>Gói được đặt</FieldLabel>
+        {packages.length === 0 ? (
+          <p className="text-[11px] rounded-lg px-3 py-2 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">Bạn chưa có gói tư vấn nào. Tạo gói ở mục “Gói tư vấn” để người đọc đặt được.</p>
+        ) : (
+          <>
+            <ChipGroup ariaLabel="Gói được đặt"
+              options={packages.map(p => ({ value: p.id, label: `${p.name} · ${p.durationMin}′${p.active ? '' : ' (đang tắt)'}` }))}
+              isActive={id => picked.includes(id)}
+              onToggle={id => setPicked(ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]))} />
+            <p className={cn('mt-1 text-[11px]', packageError ? 'text-rose-600' : 'text-zinc-500')}>
+              {packageError ?? (rangeError ? 'Người đọc chọn gói, rồi chọn giờ bắt đầu trong khoảng này.'
+                : chosen.map(p => `${p.name}: ${ranges.reduce((n, r) => n + startsIn(r, p.durationMin), 0)} giờ bắt đầu`).join(' · '))}
+            </p>
+          </>
         )}
       </div>
 

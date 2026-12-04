@@ -1,21 +1,20 @@
 import React from 'react';
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getGlossaryTermsAction, GlossaryTermSummary } from '@/features/admin/actions/glossary';
 import { getTopicTreeAction } from '@/features/admin/actions/topic';
-import { SITE_URL } from '@/lib/seo';
+import { SITE_URL, ogCardUrl } from '@/lib/seo';
 import GlossaryExplorer from '@/features/member/components/GlossaryExplorer';
 import GlossaryTermCard from '@/features/member/components/GlossaryTermCard';
-import GlossaryPagination from '@/features/member/components/GlossaryPagination';
-import MemberContainer from '@/components/layout/MemberContainer';
+import EmptyState from '@/components/shared/EmptyState';
 
 export const metadata: Metadata = {
-  title: 'Thuật ngữ',
-  description: 'Tra cứu các thuật ngữ và định nghĩa chuyên ngành được sử dụng trong các bài viết.',
+  title: 'Từ điển thuật ngữ công nghệ và kỹ thuật',
+  description: 'Tra cứu thuật ngữ lập trình, AI, DevOps, BIM và kết cấu: định nghĩa ngắn gọn bằng tiếng Việt, ví dụ và bài viết liên quan.',
+  keywords: ['thuật ngữ công nghệ', 'từ điển lập trình', 'thuật ngữ IT tiếng Việt', 'là gì', 'định nghĩa', 'thuật ngữ BIM'],
   alternates: { canonical: '/glossary' },
-  openGraph: { title: 'Thuật ngữ', description: 'Tra cứu thuật ngữ và định nghĩa chuyên ngành.', url: `${SITE_URL}/glossary`, images: [`${SITE_URL}/og?title=Thu%E1%BA%ADt%20ng%E1%BB%AF`] },
+  openGraph: { title: 'Từ điển thuật ngữ trên Lenote', description: 'Thuật ngữ lập trình, AI, DevOps và BIM giải thích bằng tiếng Việt.', url: `${SITE_URL}/glossary`, images: [ogCardUrl({ title: 'Từ điển thuật ngữ', topic: 'Thuật ngữ', desc: 'Thuật ngữ lập trình, AI, DevOps và BIM giải thích bằng tiếng Việt.' })] },
 };
-
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 export default async function GlossaryPage({
   searchParams,
@@ -39,67 +38,42 @@ export default async function GlossaryPage({
     getTopicTreeAction()
   ]);
 
-  const grouped = terms.reduce<Record<string, GlossaryTermSummary[]>>((acc, t: GlossaryTermSummary) => {
-    const first = t.term[0].toUpperCase();
-    const key = ALPHABET.includes(first) ? first : '#';
-    acc[key] = acc[key] ?? [];
-    acc[key].push(t);
-    return acc;
-  }, {});
-
-  const letters = Object.keys(grouped).sort((a, b) => a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b));
+  const href = (page: number) => {
+    const p = new URLSearchParams();
+    if (search) p.set('search', search);
+    if (letter) p.set('letter', letter);
+    if (page > 1) p.set('page', String(page));
+    const qs = p.toString();
+    return qs ? `/glossary?${qs}` : '/glossary';
+  };
 
   return (
-    <div className="min-h-screen transition-colors">
-      <MemberContainer className="pb-0 pt-0">
-        <GlossaryExplorer search={search} letter={letter} topics={topics} />
-      </MemberContainer>
-      <MemberContainer>
-        <div className="max-w-4xl mx-auto pb-24 px-4">
-          {terms.length === 0 ? (
-            <div className="py-20 text-center space-y-4">
-              <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-zinc-50 dark:bg-white/5 border border-zinc-200 dark:border-white/10 text-zinc-300 dark:text-slate-700">
-                <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
-              <p className="text-zinc-500 dark:text-slate-400 font-medium italic">Không tìm thấy thuật ngữ nào khớp với yêu cầu của bạn.</p>
-            </div>
-          ) : (
-            <div className="space-y-16" data-glossary-list>
-              {letters.map(letterKey => (
-                <div key={letterKey} className="relative group/section">
-                  <div className="flex items-center gap-6 mb-10 py-4 transition-colors">
-                    <h2 className="text-5xl font-display font-medium text-primary">
-                      {letterKey}
-                    </h2>
-                  </div>
-                  <div className="grid sm:grid-cols-2 gap-6 sm:gap-8">
-                    {grouped[letterKey].map((t: GlossaryTermSummary, i: number) => (
-                      <GlossaryTermCard
-                        key={t.id}
-                        term={t}
-                        index={i}
-                        currentSearch={search}
-                        currentLetter={letter}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-16 md:px-8 animate-in fade-in duration-500">
+      <GlossaryExplorer search={search} letter={letter} topics={topics} />
 
-              <GlossaryPagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                total={total}
-              />
-            </div>
+      {terms.length === 0 ? (
+        <EmptyState className="mt-10" art="search" title="Không tìm thấy thuật ngữ nào" description="Thử từ khoá khác hoặc bỏ bớt bộ lọc."
+          action={search || letter ? <Link href="/glossary" className="ui-link text-[15px]">Xem tất cả thuật ngữ ›</Link> : undefined} />
+      ) : (
+        <div data-glossary-list>
+          <p className="mt-16 mb-6 text-sm text-muted">
+            {search ? `${total} kết quả cho “${search}”` : letter ? `${total} thuật ngữ bắt đầu bằng ${letter}` : `${total} thuật ngữ`}
+          </p>
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {terms.map((t: GlossaryTermSummary, i: number) => (
+              <GlossaryTermCard key={t.id} term={t} index={i} currentSearch={search} currentLetter={letter} />
+            ))}
+          </ul>
+
+          {totalPages > 1 && (
+            <nav className="mt-10 flex items-center justify-center gap-3" aria-label="Trang">
+              {currentPage > 1 ? <Link href={href(currentPage - 1)} className="ui-pill ui-pill-glass">‹ Trước</Link> : <span />}
+              <span className="text-sm text-muted tabular-nums">Trang {Math.min(currentPage, totalPages)} / {totalPages}</span>
+              {currentPage < totalPages ? <Link href={href(currentPage + 1)} className="ui-pill ui-pill-glass">Sau ›</Link> : <span />}
+            </nav>
           )}
         </div>
-      </MemberContainer>
+      )}
     </div>
   );
 }
-
-
-

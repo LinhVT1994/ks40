@@ -2,19 +2,23 @@ import type { Metadata } from 'next';
 import { auth } from '@/auth';
 import WelcomeSection from '@/features/member/components/WelcomeSection';
 import FeatureCards from '@/features/member/components/FeatureCards';
+import { getTrendingAuthors } from '@/features/member/server/trending';
 import { getArticlesAction, getPopularTagsAction } from '@/features/articles/actions/article';
 import { getEnabledTopicsAction } from '@/features/admin/actions/topic';
 import { getReadHistoryAction } from '@/features/articles/actions/read-history';
 import MemberContainer from '@/components/layout/MemberContainer';
-import { SITE_NAME, SITE_URL } from '@/lib/seo';
+import { SITE_NAME, SITE_URL, ogCardUrl } from '@/lib/seo';
 import JsonLd from '@/components/shared/JsonLd';
 import BookBuddy from '@/components/shared/BookBuddy';
+import FeaturedArticles from '@/features/articles/components/FeaturedArticles';
+import { getFeaturedArticles } from '@/features/articles/server/featured';
 
 export const metadata: Metadata = {
-  title: 'Khám phá tri thức',
-  description: 'Khám phá những bài viết mới nhất, các chủ đề công nghệ thịnh hành và tri thức từ cộng đồng kỹ sư phần mềm tại Lenote.',
+  title: 'Bài viết mới về lập trình, AI, DevOps và BIM',
+  description: 'Đọc bài viết mới và nổi bật trên Lenote: lập trình, trí tuệ nhân tạo, DevOps, dữ liệu, BIM/Revit và kết cấu. Viết bằng tiếng Việt, dễ hiểu, áp dụng được ngay.',
+  keywords: ['bài viết lập trình', 'blog công nghệ tiếng Việt', 'hướng dẫn DevOps', 'AI cho lập trình viên', 'học Revit', 'BIM tiếng Việt'],
   alternates: { canonical: '/explore' },
-  openGraph: { title: 'Khám phá tri thức', description: 'Khám phá bài viết và chủ đề công nghệ từ cộng đồng Lenote.', url: `${SITE_URL}/explore`, images: [`${SITE_URL}/og?title=Kh%C3%A1m%20ph%C3%A1%20tri%20th%E1%BB%A9c`] },
+  openGraph: { title: 'Bài viết mới trên Lenote', description: 'Bài viết tiếng Việt về lập trình, AI, DevOps, dữ liệu và BIM.', url: `${SITE_URL}/explore`, images: [ogCardUrl({ title: 'Bài viết mới', topic: 'Khám phá', desc: 'Lập trình, AI, DevOps, dữ liệu và BIM bằng tiếng Việt.' })] },
 };
 
 export default async function ExplorePage() {
@@ -37,9 +41,11 @@ export default async function ExplorePage() {
     .slice(0, 15);
 
   // Discovery Articles (Strictly newest articles)
-  const { articles: discoveryArticles, totalPages: discoveryTotalPages } = await getArticlesAction({ 
-    limit: 20 
-  });
+  const [{ articles: discoveryArticles, totalPages: discoveryTotalPages }, featured, trendingAuthors] = await Promise.all([
+    getArticlesAction({ limit: 20 }),
+    getFeaturedArticles(4),
+    getTrendingAuthors(user?.id),
+  ]);
 
   const exploreJsonLd = {
     '@context': 'https://schema.org',
@@ -74,6 +80,8 @@ export default async function ExplorePage() {
         <BookBuddy className="hidden w-28 sm:block lg:w-36" />
       </div>
 
+      <FeaturedArticles />
+
       <FeatureCards
         key="explore-feed"
         // For /explore, we default to the "Discovery" (Khám phá) tab as the primary
@@ -88,6 +96,8 @@ export default async function ExplorePage() {
         currentUserId={user?.id}
         initialHistory={history as any}
         initialFeed="discovery"
+        excludeIds={featured.map(a => a.id)}
+        trendingAuthors={trendingAuthors}
       />
     </MemberContainer>
   );

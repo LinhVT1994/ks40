@@ -76,14 +76,14 @@ export default function NewSharePage() {
     <div className="flex flex-col h-screen overflow-hidden bg-zinc-50 dark:bg-slate-900">
       <AdminHeader
         breadcrumb={[
-          { label: 'Admin', href: '/admin/overview' },
+          { label: 'Studio', href: '/admin/overview' },
           { label: 'Chia sẻ file', href: '/admin/shares' },
           { label: 'Tạo gói mới' },
         ]}
       />
 
-      <div className="flex-1 overflow-y-auto p-6 md:p-12">
-        <div className="max-w-5xl mx-auto">
+      <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8">
+        <div>
 
           <div className="mb-10 border-b border-zinc-200 dark:border-white/5 pb-6">
             <h2 className="text-2xl font-bold text-zinc-800 dark:text-white">Tạo gói tài liệu</h2>

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Facebook, Link2, Linkedin, Mail, Share2, Twitter } from 'lucide-react';
+import { shareUrl as tagged } from '@/lib/traffic-source';
 
 interface ShareMenuProps {
   title?: string;
@@ -16,7 +17,8 @@ export default function ShareMenu({ title, url, trigger, align = 'right', classN
   const [copied, setCopied] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const shareUrl = url ?? (typeof window !== 'undefined' ? window.location.href : '');
+  // Clean of any utm/click-id params the current visit arrived with; each platform button adds its own utm_source.
+  const shareUrl = tagged(url ?? (typeof window !== 'undefined' ? window.location.href : ''));
   const shareTitle = title ?? (typeof document !== 'undefined' ? document.title : '');
 
   useEffect(() => {
@@ -56,7 +58,7 @@ export default function ShareMenu({ title, url, trigger, align = 'right', classN
     setOpen(o => !o);
   };
 
-  const encoded = encodeURIComponent(shareUrl);
+  const to = (source: string) => encodeURIComponent(tagged(shareUrl, source));
   const encodedTitle = encodeURIComponent(shareTitle);
 
   const items: { label: string; icon: React.ReactNode; href?: string; onClick?: () => void }[] = [
@@ -68,22 +70,22 @@ export default function ShareMenu({ title, url, trigger, align = 'right', classN
     {
       label: 'Facebook',
       icon: <Facebook className="w-4 h-4" />,
-      href: `https://www.facebook.com/sharer/sharer.php?u=${encoded}`,
+      href: `https://www.facebook.com/sharer/sharer.php?u=${to('facebook')}`,
     },
     {
       label: 'X (Twitter)',
       icon: <Twitter className="w-4 h-4" />,
-      href: `https://twitter.com/intent/tweet?url=${encoded}&text=${encodedTitle}`,
+      href: `https://twitter.com/intent/tweet?url=${to('x')}&text=${encodedTitle}`,
     },
     {
       label: 'LinkedIn',
       icon: <Linkedin className="w-4 h-4" />,
-      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encoded}`,
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${to('linkedin')}`,
     },
     {
       label: 'Email',
       icon: <Mail className="w-4 h-4" />,
-      href: `mailto:?subject=${encodedTitle}&body=${encoded}`,
+      href: `mailto:?subject=${encodedTitle}&body=${to('email')}`,
     },
   ];
 

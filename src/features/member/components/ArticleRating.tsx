@@ -140,7 +140,7 @@ function AverageDisplay({
 
 function RatingGate({ reason, progress }: { reason: string; progress?: number }) {
   return (
-    <div className="flex items-center gap-3 p-4 rounded-2xl bg-zinc-50 dark:bg-white/[0.02] border border-zinc-200 dark:border-white/10">
+    <div className="flex items-center gap-3 p-4 rounded-2xl ui-glass">
       {reason === 'unauthenticated' && (
         <>
           <LogIn className="w-5 h-5 text-zinc-400 shrink-0" />
@@ -246,7 +246,7 @@ function RatingForm({
           rows={3}
           disabled={isPending}
           placeholder="Nhận xét ngắn (tùy chọn)..."
-          className="w-full px-4 py-3 text-sm rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.02] text-zinc-800 dark:text-slate-200 placeholder-zinc-400 resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 disabled:opacity-50 transition-all"
+          className="w-full px-4 py-3 text-sm rounded-2xl ui-glass text-zinc-800 dark:text-slate-200 placeholder-zinc-400 resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 disabled:opacity-50 transition-all"
         />
         <span className="absolute bottom-2 right-3 text-[10px] text-zinc-400 tabular-nums">
           {review.length}/300
@@ -307,7 +307,7 @@ function UserReviewSummary({
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-white/[0.02] border border-zinc-200 dark:border-white/10">
+    <div className="p-4 rounded-2xl ui-glass">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1">
           {[1, 2, 3, 4, 5].map(i => (

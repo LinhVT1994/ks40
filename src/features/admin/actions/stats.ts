@@ -21,11 +21,17 @@ export async function getAdminStatsAction() {
     totalUsers,
     totalViewsResult,
     newCommentsToday,
+    pendingArticles,
+    awaitingPayments,
+    awaitingOrders,
   ] = await Promise.all([
     db.article.count(),
     db.user.count(),
     db.article.aggregate({ _sum: { viewCount: true } }),
     db.comment.count({ where: { createdAt: { gte: today } } }),
+    db.article.count({ where: { status: ArticleStatus.PENDING } }),
+    db.consultation.count({ where: { status: 'AWAITING_PAYMENT' } }),
+    db.order.count({ where: { status: 'AWAITING_PAYMENT' } }),
   ]);
 
   return {
@@ -33,6 +39,9 @@ export async function getAdminStatsAction() {
     totalUsers,
     totalViews: totalViewsResult._sum.viewCount ?? 0,
     newCommentsToday,
+    pendingArticles,
+    awaitingPayments,
+    awaitingOrders,
   };
 }
 

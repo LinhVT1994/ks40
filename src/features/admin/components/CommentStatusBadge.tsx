@@ -1,15 +1,9 @@
 import React from 'react';
 import { COMMENT_STATUS_CONFIG, CommentStatus } from '@/features/admin/data/comments';
+import { StatusDot, type Tone } from './AdminBits';
 
-interface Props {
-  status: CommentStatus;
-}
+const TONE: Record<CommentStatus, Tone> = { visible: 'green', hidden: 'gray', spam: 'red' };
 
-export default function CommentStatusBadge({ status }: Props) {
-  const config = COMMENT_STATUS_CONFIG[status];
-  return (
-    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${config.className}`}>
-      {config.label}
-    </span>
-  );
+export default function CommentStatusBadge({ status }: { status: CommentStatus }) {
+  return <StatusDot tone={TONE[status] ?? 'gray'}>{COMMENT_STATUS_CONFIG[status].label}</StatusDot>;
 }

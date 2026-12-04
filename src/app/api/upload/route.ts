@@ -1,69 +1,57 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeFile, mkdir } from 'fs/promises';
-import path from 'path';
 import { auth } from '@/auth';
+import { db } from '@/lib/db';
 import { logger } from '@/lib/logger';
-import { uploadToAzure, isAzureConfigured } from '@/lib/azure-storage';
+import { IMAGE_MAX_BYTES, sniffImage, storeImage } from '@/lib/image-store';
+import { bearer, verifyEditorToken } from '@/features/mcp/server/editor-token';
+import { verifyUploadToken } from '@/features/mcp/server/upload-token';
 
 const log = logger.child({ module: 'api/upload' });
 
-const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads');
-const MAX_SIZE   = 50 * 1024 * 1024; // 50 MB
-
 export async function POST(req: NextRequest) {
   const session  = await auth();
-  const userId   = session?.user?.id;
-  const role     = (session?.user as { role?: string })?.role;
-  const canWrite = (session?.user as { canWrite?: boolean })?.canWrite;
+  let userId   = session?.user?.id;
+  let role     = (session?.user as { role?: string })?.role;
+  let canWrite = (session?.user as { canWrite?: boolean })?.canWrite;
 
-  if (role !== 'ADMIN' && !canWrite) {
+  // No login cookie: the editor embedded in Claude sends its editor token, and an MCP client sends
+  // the upload token from create_image_upload_link.
+  if (!userId) {
+    const token = bearer(req);
+    const claim = verifyEditorToken(token) ?? verifyUploadToken(token);
+    const u = claim && await db.user.findUnique({ where: { id: claim.userId }, select: { id: true, role: true, canWrite: true, status: true } });
+    if (u && u.status === 'ACTIVE') { userId = u.id; role = u.role; canWrite = u.canWrite; }
+  }
+
+  // Sellers upload product covers too.
+  const canSell = !canWrite && role !== 'ADMIN' && !!userId
+    && !!(await db.user.findUnique({ where: { id: userId }, select: { canSell: true } }))?.canSell;
+  if (role !== 'ADMIN' && !canWrite && !canSell) {
     log.warn({ userId }, 'Upload bị từ chối: không có quyền');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const formData = await req.formData();
-  const file = formData.get('file') as File | null;
-  if (!file) return NextResponse.json({ error: 'No file' }, { status: 400 });
-  if (file.size > MAX_SIZE) {
+  const formData = await req.formData().catch(() => null);
+  const file = formData?.get('file');
+  if (!(file instanceof File)) return NextResponse.json({ error: 'No file' }, { status: 400 });
+  if (file.size > IMAGE_MAX_BYTES) {
     log.warn({ userId, fileSize: file.size }, 'Upload thất bại: file quá lớn');
     return NextResponse.json({ error: `File quá lớn (tối đa 50MB). File hiện tại: ${(file.size / 1024 / 1024).toFixed(2)}MB` }, { status: 400 });
   }
 
-  const mimeType = file.type.toLowerCase();
-  const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/x-gif'];
-  
-  if (!allowed.includes(mimeType) && !file.name.toLowerCase().endsWith('.gif')) {
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const type = sniffImage(buffer);
+  if (!type) {
     log.warn({ userId, fileType: file.type }, 'Upload thất bại: định dạng không hỗ trợ');
     return NextResponse.json({ error: 'Chỉ chấp nhận JPEG, PNG, WebP, GIF' }, { status: 400 });
   }
 
-  const isGif = mimeType === 'image/gif' || mimeType === 'image/x-gif' || file.name.toLowerCase().endsWith('.gif');
-
-  const ext = mimeType === 'image/webp' ? 'webp'
-    : mimeType === 'image/png'  ? 'png'
-    : isGif  ? 'gif'
-    : 'jpg';
-
-  const filename = `images/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const buffer   = Buffer.from(await file.arrayBuffer());
-
   try {
-    if (isAzureConfigured()) {
-      // ── Azure Blob Storage (production) ───────────────────────────
-      const url = await uploadToAzure(buffer, filename, file.type);
-      log.info({ userId, fileType: file.type, fileSize: file.size, filename }, 'Upload Azure thành công');
-      return NextResponse.json({ url });
-    } else {
-      // ── Local filesystem (dev fallback) ───────────────────────────
-      const localDir  = path.join(UPLOAD_DIR, 'images');
-      const localName = path.basename(filename);
-      await mkdir(localDir, { recursive: true });
-      await writeFile(path.join(localDir, localName), buffer);
-      log.info({ userId, fileType: file.type, fileSize: file.size, filename: localName }, 'Upload local thành công');
-      return NextResponse.json({ url: `/uploads/images/${localName}` });
-    }
+    const url = await storeImage(buffer, type);
+    log.info({ userId, fileType: type.mime, fileSize: file.size, url }, 'Upload thành công');
+    return NextResponse.json({ url });
   } catch (err) {
-    log.error({ err, userId, fileType: file.type }, 'Upload thất bại');
+    log.error({ err, userId, fileType: type.mime }, 'Upload thất bại');
     return NextResponse.json({ error: 'Lỗi server khi lưu file' }, { status: 500 });
   }
 }

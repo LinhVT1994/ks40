@@ -9,7 +9,7 @@ import UserDetailModal from './UserDetailModal';
 import AdminPagination from './AdminPagination';
 import type { User, UserRole, UserStatus } from '@/features/admin/data/users';
 import type { AdminUser } from '@/features/admin/actions/user';
-import { updateUserRoleAction, toggleUserStatusAction, toggleUserCanWriteAction } from '@/features/admin/actions/user';
+import { updateUserRoleAction, toggleUserStatusAction, toggleUserCanWriteAction, toggleUserCanConsultAction, toggleUserCanSellAction } from '@/features/admin/actions/user';
 import { Role } from '@prisma/client';
 
 type RoleFilter   = UserRole | 'all';
@@ -29,10 +29,13 @@ function toUser(u: AdminUser): User {
     role:            roleMap[u.role] ?? 'Member',
     status:          statusMap[u.status] ?? 'active',
     canWrite:        u.canWrite,
+    canConsult:      u.canConsult,
+    canSell:         u.canSell,
     joinedAt:        u.createdAt instanceof Date ? u.createdAt.toISOString().slice(0, 10) : String(u.createdAt),
     lastActive:      u.createdAt instanceof Date ? u.createdAt.toISOString().slice(0, 10) : String(u.createdAt),
     docsViewed:      u._count.readHistories,
     articlesWritten: u._count.articles,
+    contributor:     u.contributor ? { ...u.contributor, createdAt: new Date(u.contributor.createdAt).toISOString() } : null,
   };
 }
 
@@ -96,7 +99,11 @@ export default function UsersClient({
     startTransition(async () => { await toggleUserStatusAction(id); });
   };
 
-  const handleSaveUser = (id: string, changes: { role?: UserRole; canWrite?: boolean; status?: 'active' | 'locked' }) => {
+  const handleSaveUser = (id: string, changes: { role?: UserRole; canWrite?: boolean; canConsult?: boolean; canSell?: boolean; status?: 'active' | 'locked' }) => {
+    // Turning writing on answers a pending request to write for Lenote (the server does the same).
+    const approve = (u: User): Partial<User> =>
+      changes.canWrite && u.contributor?.status === 'PENDING' ? { contributor: { ...u.contributor, status: 'APPROVED' } } : {};
+
     // Optimistic update
     setLocalUsers(prev => prev.map(u => {
       if (u.id !== id) return u;
@@ -104,7 +111,10 @@ export default function UsersClient({
         ...u,
         ...(changes.role !== undefined && { role: changes.role }),
         ...(changes.canWrite !== undefined && { canWrite: changes.canWrite }),
+        ...(changes.canConsult !== undefined && { canConsult: changes.canConsult }),
+        ...(changes.canSell !== undefined && { canSell: changes.canSell }),
         ...(changes.status !== undefined && { status: changes.status }),
+        ...approve(u),
       };
     }));
     setSelectedUser(prev => {
@@ -113,7 +123,10 @@ export default function UsersClient({
         ...prev,
         ...(changes.role !== undefined && { role: changes.role }),
         ...(changes.canWrite !== undefined && { canWrite: changes.canWrite }),
+        ...(changes.canConsult !== undefined && { canConsult: changes.canConsult }),
+        ...(changes.canSell !== undefined && { canSell: changes.canSell }),
         ...(changes.status !== undefined && { status: changes.status }),
+        ...approve(prev),
       };
     });
 
@@ -122,6 +135,8 @@ export default function UsersClient({
       const promises: Promise<void>[] = [];
       if (changes.role !== undefined) promises.push(updateUserRoleAction(id, ROLE_UP_MAP[changes.role]));
       if (changes.canWrite !== undefined) promises.push(toggleUserCanWriteAction(id));
+      if (changes.canConsult !== undefined) promises.push(toggleUserCanConsultAction(id));
+      if (changes.canSell !== undefined) promises.push(toggleUserCanSellAction(id));
       if (changes.status !== undefined) promises.push(toggleUserStatusAction(id));
       await Promise.all(promises);
     });
@@ -136,7 +151,7 @@ export default function UsersClient({
 
   return (
     <>
-      <div className="flex-1 p-6 md:p-8 space-y-8">
+      <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8 space-y-8">
         <div>
           <h1 className="text-2xl font-bold text-zinc-800 dark:text-white font-display">Quản lý Người dùng</h1>
           <p className="text-sm text-zinc-500 mt-1">{total} thành viên trong hệ thống</p>

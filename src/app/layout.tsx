@@ -5,8 +5,9 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import SessionProvider from "@/components/SessionProvider";
 import JsonLd from "@/components/shared/JsonLd";
 import MaterialIconsCss from "@/components/MaterialIconsCss";
-import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_KEYWORDS } from "@/lib/seo";
+import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_TAGLINE, SITE_KEYWORDS, ogCardUrl } from "@/lib/seo";
 import { auth } from "@/auth";
+import { BRAND_LOGO_VERSION } from '@/lib/brand';
 import "./globals.css";
 
 const inter = Inter({
@@ -23,7 +24,7 @@ const dancingScript = Dancing_Script({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default:  `${SITE_NAME} — Nền tảng học tập công nghệ tinh tế`,
+    default:  `${SITE_NAME} — ${SITE_TAGLINE}`,
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
@@ -36,10 +37,10 @@ export const metadata: Metadata = {
     locale:      'vi_VN',
     url:         SITE_URL,
     siteName:    SITE_NAME,
-    title:       `${SITE_NAME} — Lan tỏa tri thức và giá trị mỗi ngày`,
+    title:       `${SITE_NAME} — ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
     images: [{ 
-      url: `/og?title=${encodeURIComponent(SITE_NAME)}&topic=${encodeURIComponent('Knowledge Platform')}&color=${encodeURIComponent('#6366f1')}`, 
+      url: ogCardUrl({ title: SITE_TAGLINE, desc: 'Bài viết, thuật ngữ và công cụ cho kỹ sư.' }), 
       width: 1200, 
       height: 630, 
       alt: SITE_NAME 
@@ -47,19 +48,19 @@ export const metadata: Metadata = {
   },
   twitter: {
     card:        'summary_large_image',
-    title:       `${SITE_NAME} — Lan tỏa tri thức và giá trị mỗi ngày`,
+    title:       `${SITE_NAME} — ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
-    images:      [`/og?title=${encodeURIComponent(SITE_NAME)}&topic=${encodeURIComponent('Knowledge Platform')}&color=${encodeURIComponent('#6366f1')}`],
+    images:      [ogCardUrl({ title: SITE_TAGLINE, desc: 'Bài viết, thuật ngữ và công cụ cho kỹ sư.' })],
   },
-  robots: { index: true, follow: true },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
   icons: {
     icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { url: `/icon.svg?v=${BRAND_LOGO_VERSION}`, type: 'image/svg+xml' },
+      { url: `/icon-192.png?v=${BRAND_LOGO_VERSION}`, sizes: '192x192', type: 'image/png' },
+      { url: `/icon-512.png?v=${BRAND_LOGO_VERSION}`, sizes: '512x512', type: 'image/png' },
     ],
-    shortcut: '/favicon.ico',
-    apple:    { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
+    shortcut: `/favicon.ico?v=${BRAND_LOGO_VERSION}`,
+    apple:    { url: `/apple-icon.png?v=${BRAND_LOGO_VERSION}`, sizes: '180x180', type: 'image/png' },
   },
   other: {
     "google-adsense-account": "ca-pub-9196783506195067",
@@ -67,7 +68,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor:   '#faf9f5',
+  themeColor:   '#f5f5f7',
   width:        'device-width',
   initialScale: 1,
 };
@@ -88,8 +89,8 @@ export default async function RootLayout({
 }>) {
   const session = await auth();
   return (
-    <html lang="vi" suppressHydrationWarning>
-      <body className={`${inter.variable} ${dancingScript.variable} font-sans antialiased min-h-screen flex flex-col relative bg-background-light dark:bg-background-dark text-zinc-800 dark:text-white transition-colors duration-300 overflow-x-hidden`}>
+    <html lang="vi" suppressHydrationWarning className={`${inter.variable} ${dancingScript.variable}`}>
+      <body className={`font-sans antialiased min-h-screen flex flex-col relative bg-background-light dark:bg-background-dark text-zinc-800 dark:text-white transition-colors duration-300 overflow-x-hidden`}>
         {/* Google tag (gtag.js) */}
         <Script async src="https://www.googletagmanager.com/gtag/js?id=G-5TFV08TJ3B" />
         <Script id="google-analytics">

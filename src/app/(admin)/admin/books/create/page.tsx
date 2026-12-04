@@ -6,12 +6,12 @@ export default function BookCreatePage() {
     <>
       <AdminHeader
         breadcrumb={[
-          { label: 'Admin', href: '/admin/overview' },
+          { label: 'Studio', href: '/admin/overview' },
           { label: 'Nội dung', href: '/admin/documents?tab=books' },
           { label: 'Thêm Lộ trình mới' },
         ]}
       />
-      <div className="flex-1 p-6 md:p-8">
+      <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8">
         <BookCreateClient />
       </div>
     </>

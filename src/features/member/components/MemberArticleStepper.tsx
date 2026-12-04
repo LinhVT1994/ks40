@@ -8,7 +8,8 @@ import MemberStep2 from './MemberStep2';
 import MemberStep3 from './MemberStep3';
 import { createMemberArticleAction, updateMemberArticleAction, submitMemberArticleAction } from '@/features/member/actions/write';
 import type { TopicItem } from '@/features/admin/actions/topic';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle, Search } from 'lucide-react';
+import ArticleSeoSheet from './ArticleSeoSheet';
 import { toast } from 'sonner';
 
 interface EditData {
@@ -25,6 +26,7 @@ interface EditData {
   thumbnailPosition: string;
   topicId: string;
   tags: string[];
+  seriesId?: string | null;
   status?: string;
   rejectionReason?: string | null;
 }
@@ -39,6 +41,8 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
   const { data: session } = useSession();
   const [isPending, startTransition] = useTransition();
   const [step, setStep] = useState(1);
+  const [seoOpen, setSeoOpen] = useState(false);
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === 'ADMIN';
   const [error, setError] = useState<string | null>(null);
 
   // Autosave status
@@ -64,6 +68,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
   const [slug, setSlug] = useState(editArticle?.slug ?? '');
   const [topicId, setTopicId] = useState(editArticle?.topicId ?? '');
   const [tags, setTags] = useState<string[]>(editArticle?.tags ?? []);
+  const [seriesId, setSeriesId] = useState<string | null>(editArticle?.seriesId ?? null);
   const [summary, setSummary] = useState(editArticle?.summary ?? '');
   const [cover, setCover] = useState(editArticle?.cover ?? '');
   const [coverPosition, setCoverPosition] = useState(editArticle?.coverPosition ?? '50% 50%');
@@ -94,7 +99,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
         title, slug, summary, overview, objectives,
         content, cover: cover || undefined, coverPosition,
         thumbnail: thumbnail || undefined, thumbnailPosition,
-        topicId, tags, readTime
+        topicId, tags, readTime, seriesId
       };
 
       try {
@@ -134,7 +139,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
     }, 2000);
 
     return () => clearTimeout(timer);
-  }, [title, slug, topicId, content, summary, overview, objectives, tags, cover, thumbnail]);
+  }, [title, slug, topicId, content, summary, overview, objectives, tags, cover, thumbnail, seriesId]);
 
   const handlePublish = () => {
     setError(null);
@@ -154,6 +159,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
       topicId,
       tags,
       readTime,
+      seriesId,
     };
 
     startTransition(async () => {
@@ -194,7 +200,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
       title, slug, summary, overview, objectives, 
       content, cover: cover || undefined, coverPosition,
       thumbnail: thumbnail || undefined, thumbnailPosition,
-      topicId, tags, readTime,
+      topicId, tags, readTime, seriesId,
     };
 
     startTransition(async () => {
@@ -244,6 +250,16 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
 
         <div className="flex items-center gap-6">
            <div className="flex items-center gap-2">
+             {/* SEO is set by admins only. It lives on the saved article, so it needs the draft to exist first (autosave creates it). */}
+             {isAdmin && <button
+               type="button"
+               onClick={() => setSeoOpen(true)}
+               disabled={!currentId}
+               title={currentId ? 'Tiêu đề, mô tả và ảnh chia sẻ cho Google và mạng xã hội' : 'Nhập tiêu đề để lưu nháp trước'}
+               className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-600 dark:text-slate-300 rounded-xl border border-zinc-300 dark:border-white/10 hover:border-primary/40 hover:text-primary transition-colors disabled:opacity-40 disabled:pointer-events-none"
+             >
+               <Search className="w-3.5 h-3.5" /> SEO
+             </button>}
              <button 
                onClick={() => router.back()}
                className="px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400 hover:text-rose-500 transition-colors mr-2"
@@ -321,6 +337,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
               slug={slug} setSlug={setSlug}
               topicId={topicId} setTopicId={setTopicId}
               tags={tags} setTags={setTags}
+              seriesId={seriesId} setSeriesId={setSeriesId}
               summary={summary} setSummary={setSummary}
               cover={cover} setCover={setCover}
               coverPosition={coverPosition} setCoverPosition={setCoverPosition}
@@ -337,6 +354,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
               content={content} setContent={setContent}
               overview={overview} setOverview={setOverview}
               objectives={objectives} setObjectives={setObjectives}
+              summary={summary || undefined}
               topic={topics.find(t => t.id === topicId)}
               tags={tags}
               cover={cover}
@@ -378,6 +396,15 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
           )}
         </div>
       </div>
+
+      {isAdmin && currentId && (
+        <ArticleSeoSheet
+          open={seoOpen}
+          onClose={() => setSeoOpen(false)}
+          articleId={currentId}
+          article={{ title, slug, summary, content, tags, cover, thumbnail }}
+        />
+      )}
 
       {/* Floating Autosave Indicator - Fixed corner position */}
       <div className="fixed bottom-6 right-6 z-[100] pointer-events-none">

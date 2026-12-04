@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 import Link from 'next/link';
+import EmptyState from '@/components/shared/EmptyState';
 
 function formatViews(n: number) {
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
@@ -31,14 +32,8 @@ export default async function BookmarksPage() {
       </div>
 
       {articles.length === 0 ? (
-        <div className="py-24 text-center rounded-3xl border border-dashed border-zinc-300 dark:border-white/10 bg-white/50 dark:bg-white/[0.02]">
-          <Bookmark className="w-10 h-10 text-zinc-300 dark:text-white/20 mx-auto mb-4" />
-          <p className="text-zinc-500 font-medium">Chưa có bài viết nào được lưu</p>
-          <p className="text-sm text-zinc-500 mt-1">Bấm vào biểu tượng bookmark trên bài viết để lưu lại</p>
-          <Link href="/" className="inline-block mt-4 px-5 py-2 rounded-xl bg-brand text-white text-sm font-semibold hover:opacity-90 transition-opacity">
-            Khám phá bài viết
-          </Link>
-        </div>
+        <EmptyState art="bookmark" title="Chưa lưu bài viết nào" description="Bấm biểu tượng lưu trên bài viết để đọc lại sau."
+          action={<Link href="/explore" className="ui-pill ui-pill-primary">Khám phá bài viết</Link>} />
       ) : (
         <div className="bg-white dark:bg-white/[0.02] border border-zinc-200 dark:border-white/5 rounded-3xl overflow-hidden divide-y divide-zinc-200 dark:divide-white/5">
           {articles.map(article => (

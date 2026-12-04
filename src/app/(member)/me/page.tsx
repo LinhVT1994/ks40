@@ -6,10 +6,15 @@ import { getMemberDraftsAction } from '@/features/member/actions/write';
 import { getFollowersAction, getFollowingAction } from '@/features/member/actions/profile-follow';
 import { getProfileArticlesAction, getPublicProfileAction } from '@/features/member/actions/profile';
 import { getArticleRatingsAction } from '@/features/articles/actions/rating';
+import { getMyProductsAction } from '@/features/shop/actions/products';
+import { getMemberReviewsSafe } from '@/features/member/server/reviews';
 import ProfileClient from '../profile/[id]/ProfileClient';
 import ProfileCover from '@/features/member/components/ProfileCover';
 import JsonLd from '@/components/shared/JsonLd';
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { title: 'Trang của tôi', robots: { index: false, follow: false } };
 
 export default async function PersonalDashboardPage() {
   const session = await auth();
@@ -29,7 +34,7 @@ export default async function PersonalDashboardPage() {
 
   const [
     bookmarks, history, drafts, followersData, followingData,
-    articlesData, ratingsData
+    articlesData, ratingsData, shop, reviews
   ] = await Promise.all([
     getBookmarksAction(),
     getReadHistoryAction(),
@@ -38,6 +43,8 @@ export default async function PersonalDashboardPage() {
     getFollowingAction(user.id),
     getProfileArticlesAction(user.id),
     canWrite ? getArticleRatingsAction({ authorId: user.id, limit: 20, includeHidden: true }) : Promise.resolve(null),
+    getMyProductsAction(),
+    getMemberReviewsSafe(user.id, user.id),
   ]);
 
   const profileUrl = `${SITE_URL}/me`;
@@ -75,7 +82,7 @@ export default async function PersonalDashboardPage() {
 
       <ProfileCover cover={user.coverImage} editable />
 
-      <div className="max-w-[1600px] mx-auto px-6 sm:px-8 lg:px-10 pt-[328px] sm:pt-[388px] lg:pt-[448px]">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-[258px] sm:pt-[348px] lg:pt-[388px]">
         <ProfileClient
           user={{
             ...user,
@@ -99,6 +106,8 @@ export default async function PersonalDashboardPage() {
           isOwner={true}
           canWrite={canWrite}
           ratingsData={ratingsData}
+          shop={shop && (shop.canSell || shop.products.length > 0) ? shop : null}
+          reviews={reviews}
         />
       </div>
     </div>

@@ -35,7 +35,7 @@ export async function toggleLikeAction(articleId: string): Promise<{ liked: bool
         article.authorId,
         'LIKE',
         `${likerName} đã thích bài viết của bạn`,
-        { link: `/article/${article.slug}` },
+        { link: `/article/${article.slug}`, email: 'likes' },
       );
     }
   }

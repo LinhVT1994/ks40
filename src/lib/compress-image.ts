@@ -49,6 +49,13 @@ export async function compressImage(
   });
 }
 
+/**
+ * An Authorization header for /api/upload where there is no login cookie: the editor embedded in
+ * Claude sets its short-lived editor token here.
+ */
+let uploadAuthorization: string | null = null;
+export function setUploadAuthorization(value: string | null) { uploadAuthorization = value; }
+
 export async function uploadImage(file: File, maxWidth: number, maxHeight: number): Promise<string> {
   let fileToUpload: File = file;
 
@@ -65,7 +72,7 @@ export async function uploadImage(file: File, maxWidth: number, maxHeight: numbe
   const form = new FormData();
   form.append('file', fileToUpload);
 
-  const res = await fetch('/api/upload', { method: 'POST', body: form });
+  const res = await fetch('/api/upload', { method: 'POST', body: form, ...(uploadAuthorization && { headers: { Authorization: uploadAuthorization } }) });
   
   if (!res.ok) {
     let errorMessage = 'Upload thất bại';

@@ -56,11 +56,11 @@ export function registerEventListeners() {
         });
       }
 
-      // Tạo notification cho tất cả users (trừ tác giả) và push ngay khi mỗi record được tạo
-      const users = await db.user.findMany({
-        where: { id: { not: payload.actorId } },
-        select: { id: true },
-      });
+      // Only the author's followers hear about a new article (and get it in their email digest).
+      const users = (await db.follow.findMany({
+        where: { followingId: payload.actorId, followerId: { not: payload.actorId }, follower: { status: 'ACTIVE' } },
+        select: { followerId: true },
+      })).map(f => ({ id: f.followerId }));
       if (users.length === 0) return;
 
       const base = {

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { BookOpen, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import type { SeriesNavItem } from '@/features/articles/actions/article';
 
-type SeriesContext = {
+export type SeriesContext = {
   series: { id: string; title: string; slug: string };
   articles: SeriesNavItem[];
   currentIndex: number;

@@ -2,7 +2,13 @@
 
 Tài liệu này dành cho **cập nhật ứng dụng**, không phải khởi tạo hệ thống.
 
-> **Bản đặt lịch tư vấn (10/2026) có 5 migration mới** (`20261001000000` → `20261001040000`): thêm bảng `ConsultationSettings`, `Consultation`, enum `ConsultationStatus` và 6 giá trị mới cho `NotificationType`. Tất cả chỉ **thêm** bảng/cột/giá trị enum, không đụng dữ liệu đang có (migration `…020000` chỉ chuyển dữ liệu trong cột `blockedDates` mới thêm ở `…010000` rồi bỏ cột đó). **Bắt buộc chạy trước khi restart app.** Sau khi deploy, admin cần nhập tài khoản ngân hàng nhận tiền thì tác giả mới đặt giá được. Xem [mục 3](#3-migration-database) và [mục 3b](#3b-cấu-hình-sau-deploy-đặt-lịch-tư-vấn). Bản này không sửa `docker-compose.yml`, không cần biến môi trường hay cron mới.
+> **Bản 12/2026 (nhánh `feature/ui-apple`) có 10 migration mới** (`20261205000000` → `20261214000000`): đánh giá thành viên, ẩn lịch tư vấn cũ, tuỳ chọn email/bản tin, chi trả hằng tháng, series của người viết, thống kê lượt xem, ghim bài, đơn đăng ký cộng tác viên, từ khoá SEO, và **ủng hộ tác giả** (`Donation`). Đều chỉ **thêm** bảng/cột/enum, không sửa hay xoá dữ liệu đang có. Đã thử: dựng DB theo schema `release-mvp`, đánh dấu các migration cũ là đã chạy, rồi `migrate deploy` áp dụng đủ 18 migration từ `20261009000000` tới `20261214000000`; `migrate diff` với `schema.prisma` trống. **Bắt buộc chạy trước khi restart app.** Biến môi trường mới (tuỳ chọn): `CRON_SECRET`, xem [mục 3c](#3c-cấu-hình-sau-deploy-bản-122026). Build bằng `npm run build -- --webpack` như cũ.
+>
+> **Bản MCP (12/2026) có migration mới** `20261202000000_mcp_auth`: bảng `ApiKey` (khóa API cá nhân và token của ứng dụng đăng nhập qua OAuth, chỉ lưu SHA-256), `OAuthClient`, `OAuthCode`. Chỉ **thêm** bảng, chạy sau các migration cửa hàng. Endpoint mới: `/api/mcp` (công khai, khóa/token tùy chọn), `/api/mcp/account` (bắt buộc đăng nhập), `/api/oauth/register`, `/api/oauth/token`, `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`, trang `/oauth/authorize`. Không cần biến môi trường mới, nhưng `NEXT_PUBLIC_BASE_URL` phải đúng tên miền thật (OAuth dùng nó làm `issuer`). Nếu Nginx chặn đường dẫn bắt đầu bằng dấu chấm, cho phép `/.well-known/oauth-*` đi vào app.
+>
+> **Bản cửa hàng (11/2026) có migration mới** `20261130000000_shop`: cột `User.canSell`, enum `ProductStatus`/`OrderStatus`, bảng `Product`, `ProductFile`, `CartItem`, `Order`, `OrderItem`; kèm `20261201000000_product_versions` (lịch sử phiên bản, gói Thường/Full). Chỉ **thêm** bảng/cột, không đụng dữ liệu đang có; chạy sau các migration tư vấn. File sản phẩm lưu trong storage riêng tư (nhóm `products/`, cùng container với tài liệu riêng tư), không cần biến môi trường mới. Sau deploy: bật **Quyền bán sản phẩm** cho người bán trong Admin → Người dùng → Chỉnh sửa. Upload file sản phẩm tối đa 100 MB: kiểm tra `client_max_body_size` của Nginx ít nhất 100m (như upload tài liệu).
+>
+> **Bản đặt lịch tư vấn (10/2026) có 8 migration mới** (`20261001000000` → `20261019000000`): thêm bảng `ConsultationSettings`, `Consultation`, enum `ConsultationStatus` và 6 giá trị mới cho `NotificationType`, cột `User.canConsult`, `Consultation.guestTimezone`, gói tư vấn và bảng `ConsultationPayout`. Tất cả chỉ **thêm** bảng/cột/giá trị enum, không đụng dữ liệu đang có (migration `…020000` chỉ chuyển dữ liệu trong cột `blockedDates` mới thêm ở `…010000` rồi bỏ cột đó; `…20261009000000` bật sẵn `canConsult` cho người đã bật nhận tư vấn). **Bắt buộc chạy trước khi restart app.** Chỉ người được admin bật **Quyền nhận tư vấn** (Admin → Người dùng → Chỉnh sửa) mới nhận đặt lịch được. Sau khi deploy, admin cần nhập tài khoản ngân hàng nhận tiền thì tác giả mới đặt giá được. Xem [mục 3](#3-migration-database) và [mục 3b](#3b-cấu-hình-sau-deploy-đặt-lịch-tư-vấn). Bản này không sửa `docker-compose.yml`, không cần biến môi trường hay cron mới.
 >
 > **Bản cập nhật ảnh bìa trang cá nhân (09/2026) có migration mới:** `20260928000000_add_user_cover_image` thêm cột `User.coverImage` (TEXT, cho phép NULL). Migration chỉ **thêm** cột, không xóa/sửa dữ liệu, nhưng **bắt buộc chạy trước khi restart app** — code mới truy vấn cột này, thiếu cột thì trang hồ sơ, `/me`, cài đặt và ảnh OG profile sẽ lỗi. Xem [mục 3](#3-migration-database). Bản này không sửa `docker-compose.yml`.
 
@@ -66,6 +72,24 @@ Các migration có thể đang pending (tùy lần deploy trước đã tới đ
 | `20261001020000_consultation_date_overrides` | Cột `dateOverrides` (giờ riêng theo ngày), chuyển dữ liệu từ `blockedDates` rồi bỏ cột đó. |
 | `20261001030000_consultation_meeting_url` | Cột `Consultation.meetingUrl` (link họp từng buổi). |
 | `20261001040000_consultation_payments` | Giá (`price`), mã thanh toán (`paymentCode`, unique), các mốc thanh toán/hoàn tiền, trạng thái `AWAITING_PAYMENT`, 2 loại thông báo thanh toán; tạo lại unique index để chỗ đang giữ (chờ thanh toán) cũng chặn đặt trùng. |
+| `20261009000000_user_can_consult` | Cột `User.canConsult` (mặc định tắt): chỉ admin cấp quyền nhận tư vấn. Người đã bật nhận tư vấn được giữ quyền. |
+| `20261009010000_consultation_guest_timezone` | Cột `Consultation.guestTimezone`: múi giờ của người đặt, để email/thông báo ghi theo giờ của họ. Lịch cũ để trống, dùng múi giờ của tác giả. |
+| `20261019000000_consultation_packages_payouts` | Cột `ConsultationSettings.packages` (gói tư vấn) và `payoutAccount` (tài khoản nhận thu nhập của tác giả), `Consultation.packageName` và `platformFee`, bảng `ConsultationPayout` (các lần trả tiền cho tác giả). Tác giả đang nhận tư vấn chưa có gói được tự tạo gói từ giá/thời lượng cũ khi đọc, không cần chuyển dữ liệu. |
+| `20261130000000_shop` | Cửa hàng: `User.canSell`, sản phẩm (`Product`, `ProductFile`), giỏ hàng (`CartItem`), đơn hàng (`Order`, `OrderItem` lưu tên, giá và phí nền tảng lúc mua). Thu nhập bán hàng dùng chung bảng `ConsultationPayout` để trả tiền. |
+| `20261201000000_product_versions` | Phiên bản và gói sản phẩm: bảng `ProductRelease` (phiên bản, ghi chú) và bảng nối file ↔ bản phát hành; `ProductFile.removedAt` (file bỏ khỏi bản mới nhất vẫn giữ cho người đã mua); `Product.fullPrice` (gói Full tùy chọn); enum `ProductTier` và cột `tier` trên `CartItem`/`OrderItem`, `OrderItem.upgrade`. Chỉ thêm bảng/cột; đơn cũ mặc định là `FULL` nên người đã mua vẫn nhận mọi bản cập nhật. |
+| `20261202000000_mcp_auth` | Đăng nhập cho MCP: `ApiKey` (khóa do người dùng tạo trong Cài đặt → MCP & API, hoặc token cấp cho ứng dụng qua OAuth; cột `canWrite`, `expiresAt`, refresh token), `OAuthClient` (ứng dụng tự đăng ký), `OAuthCode` (mã cấp quyền dùng một lần, hết hạn sau 10 phút). Chỉ thêm bảng. |
+| `20261203000000_article_seo` | SEO riêng cho từng bài: thêm 4 cột tùy chọn vào `Article` (`seoTitle`, `seoDescription`, `canonicalUrl`, `ogImage`) cùng ràng buộc độ dài và `https://`. Để trống thì trang dùng tiêu đề, tóm tắt, ảnh bìa như cũ. Chỉ thêm cột. |
+| `20261204000000_product_categories` | Danh mục cửa hàng do admin quản lý (Admin → Sản phẩm → Danh mục): bảng `ProductCategory`, tạo sẵn 5 danh mục cũ (`mcp`, `plugin`, `template`, `script`, `other`) để sản phẩm hiện có giữ nguyên danh mục. Chỉ thêm bảng. |
+| `20261205000000_member_reviews` | Bảng `MemberReview`: người đặt tư vấn hoặc mua sản phẩm đánh giá tác giả. |
+| `20261206000000_consultation_hide` | Cột `Consultation.hiddenByHost`, `hiddenByGuest` (mặc định `false`): mỗi bên tự ẩn lịch cũ khỏi danh sách của mình. |
+| `20261207000000_notification_prefs` | Enum `DigestFrequency`, bảng `NotificationPrefs`: người dùng chọn loại email và tần suất bản tin. Chưa chọn thì dùng mặc định. |
+| `20261208000000_monthly_payouts` | Chi trả hằng tháng: `ConsultationPayout.period` (dạng `YYYY-MM`, unique theo tác giả + tháng), cột `payoutId` trên `Consultation` và `OrderItem` để biết khoản nào đã được trả. |
+| `20261209000000_series_author` | Cột `Series.authorId` (cho phép NULL): người viết tự tạo series; series cũ do admin quản lý giữ `NULL`. |
+| `20261210000000_page_views` | Bảng `PageView` (lượt xem theo trang, nguồn truy cập) cho trang thống kê của người viết. Ghi qua `/api/track`. |
+| `20261211000000_article_pin` | Cột `Article.pinnedAt`: ghim tối đa 3 bài lên đầu trang hồ sơ. |
+| `20261212000000_contributor_application` | Enum `ContributorStatus`, bảng `ContributorApplication`: thành viên đăng ký viết bài, admin duyệt. |
+| `20261213000000_article_focus_keyword` | Cột `Article.focusKeyword` (≤ 100 ký tự) cho phần kiểm tra từ khoá trong tab SEO. |
+| `20261214000000_donations` | Bảng `Donation` (dùng lại enum `OrderStatus`): bạn đọc ủng hộ tác giả bằng chuyển khoản mã `LD…`; khoản đã xác nhận cộng vào thu nhập và chi trả hằng tháng. Ràng buộc số tiền > 0, lời nhắn ≤ 300 ký tự. |
 
 Xử lý **đúng một** trong các trường hợp:
 
@@ -92,7 +116,7 @@ npx tsx scripts/check-migration-state.ts
 
 Sau khi deploy, `npx prisma migrate status` phải báo `Database schema is up to date!` và chạy lại script phải thấy `"userCoverImageColumn": true` và `"consultations": { …, "state": "all" }`. Chỉ khi đó mới restart app ở bước tiếp theo.
 
-> Đã thử trên bản sao schema của `release-mvp`: `migrate deploy` áp dụng đủ 5 migration tư vấn, sau đó `prisma migrate diff` giữa DB và `schema.prisma` trống (không lệch).
+> Đã thử trên bản sao schema của `release-mvp`: `migrate deploy` áp dụng đủ 5 migration tư vấn đầu, sau đó `prisma migrate diff` giữa DB và `schema.prisma` trống (không lệch). Các migration `…20261009…` và `…20261019000000` thêm sau, chỉ thêm cột/bảng.
 
 Ảnh bìa tải lên dùng cùng nơi lưu với avatar: Azure container ảnh hiện có (thư mục `covers/`), hoặc `public/uploads/covers` nếu không cấu hình Azure — thư mục này nằm trong `public/uploads` đã mount persistent ở mục 4, không cần thêm mount mới.
 
@@ -106,11 +130,24 @@ Không có biến môi trường mới. Email thông báo đặt lịch dùng c�
 
 Vận hành hằng ngày (admin):
 
+- Tab **Đơn hàng cửa hàng**: đối chiếu đơn theo mã `LSxxxxxx` (tiền tố LS = cửa hàng, LN = tư vấn). **Đã nhận tiền** mở khóa sản phẩm cho người mua; **×** hủy đơn. Đơn quá 24 giờ chưa báo chuyển tự hủy, nhưng nếu tiền đến muộn vẫn xác nhận được. **Hoàn tiền** (sau khi đã chuyển trả thủ công) thu hồi quyền tải và trừ thu nhập người bán.
+- **Admin → Sản phẩm**: ẩn sản phẩm vi phạm khỏi cửa hàng (người đã mua vẫn tải được).
 - Tab **Chờ đối chiếu**: đối chiếu sao kê theo **mã thanh toán** (`LNxxxxxx`, là nội dung chuyển khoản) và số tiền. Đúng → **Đã nhận tiền** (yêu cầu mới tới tác giả). Không thấy giao dịch → **×** kèm lý do (giải phóng chỗ, báo cho người đặt).
-- Tab **Cần hoàn tiền**: các buổi đã trả tiền nhưng bị tác giả từ chối/bị hủy, hoặc người đặt chuyển tiền sau khi hết 30 phút giữ chỗ. Chuyển trả thủ công cho người đặt rồi bấm **Đã hoàn tiền**.
-- Tiền trả cho tác giả được xử lý ngoài hệ thống; hệ thống chỉ ghi nhận tiền vào và hoàn tiền.
+- Tab **Cần hoàn tiền**: các buổi đã trả tiền nhưng bị tác giả từ chối/bị hủy, tác giả không phản hồi trước giờ hẹn, hoặc người đặt chuyển tiền sau khi hết 30 phút giữ chỗ. Chuyển trả thủ công cho người đặt rồi bấm **Đã hoàn tiền**.
+- Tab **Thu nhập & trả tác giả**: đặt **phí nền tảng** (%, mặc định 0; chỉ áp dụng cho lịch đặt sau khi đổi). Bảng tác giả hiện thu nhập (giá − phí, chỉ tính buổi đã diễn ra), đã trả và còn phải trả. Chuyển khoản cho tác giả ngoài hệ thống (hộp thoại có QR theo tài khoản tác giả khai trong **Lịch tư vấn → Thu nhập**), rồi bấm **Đã chuyển** để ghi nhận; tác giả nhận thông báo và email.
 
 Ảnh QR lấy từ `img.vietqr.io`; CSP hiện tại (`img-src … https:`) đã cho phép, không cần sửa Nginx/CSP.
+
+## 3c. Cấu hình sau deploy: bản 12/2026
+
+1. **Ủng hộ tác giả.** Không cần cấu hình thêm: dùng tài khoản nhận tiền hệ thống (Admin → Thanh toán) và mức phí nền tảng hiện có. Nút **Donate** chỉ hiện với tác giả (có quyền viết, tư vấn hoặc bán) **đã nhập tài khoản nhận tiền** trong Cài đặt → Nhận tiền hoặc trang Thu nhập. Admin đối chiếu khoản ủng hộ ở Admin → Thanh toán → **Ủng hộ tác giả** (mã `LD…`), như đơn hàng (`LS…`) và tư vấn (`LN…`).
+2. **Việc định kỳ (tuỳ chọn).** Đặt `CRON_SECRET` (chuỗi ngẫu nhiên dài) trong `.env` production rồi gọi mỗi giờ:
+   ```bash
+   curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://lenote.dev/api/cron
+   ```
+   Endpoint gửi bản tin email đến hạn và nhắc admin chi trả hằng tháng. Không đặt `CRON_SECRET` thì endpoint trả 404 và hai việc này không chạy; phần còn lại của app vẫn bình thường.
+3. **MCP.** Có thêm công cụ tải ảnh: ảnh lưu cùng chỗ với ảnh bài viết (Azure container ảnh, hoặc `public/uploads/images`). `/api/upload` nhận ảnh tới 50 MB: kiểm tra `client_max_body_size` của Nginx (đang ≥ 100m cho tài liệu là đủ). Plugin Claude được đóng gói lại khi build (`prebuild`), phiên bản 1.5.0.
+4. **Kiểm tra nhanh sau restart:** mở một bài viết khi đã đăng nhập bằng tài khoản không phải tác giả; mở `/admin/payments?queue=donations`; mở `/settings?tab=payout` bằng tài khoản người viết.
 
 ## 4. VPS/PM2/Nginx: chạy standalone đúng cách
 
@@ -163,10 +200,11 @@ Chỉ reload Nginx sau `nginx -t` thành công. Giữ các cấu hình TLS/domai
 - Ảnh bìa: mở `/@username` của một tài khoản có sẵn (hiện nền mặc định, không lỗi). Đăng nhập, vào **Cài đặt → Hồ sơ → Ảnh bìa**: chọn một nền có sẵn, tải thử một ảnh, rồi "Về nền mặc định"; mỗi lần đổi, trang `/me` và ảnh OG `/og/profile/<id>` cập nhật theo.
 - Avatar: đổi avatar rồi mở một bài viết của chính tài khoản đó — avatar tác giả phải đổi ngay (không chờ cache 1 giờ). Với tài khoản Google: đăng xuất, đăng nhập lại bằng Google, avatar/tên đã đặt trên Lenote phải được giữ nguyên. Nếu avatar đã bị ảnh Google ghi đè từ bản cũ, tải lại avatar một lần.
 - Đặt lịch tư vấn (dùng tài khoản thử, xóa sau khi kiểm tra):
-  - Tài khoản có quyền viết: **menu tài khoản → Lịch tư vấn → Thiết lập nhận tư vấn**, kéo chọn một khung giờ trên lịch, lưu; mở **Cài đặt**, bật nhận đặt lịch và đặt giá (ví dụ 10.000đ).
+  - Admin: **Admin → Người dùng → Chỉnh sửa** tài khoản thử, bật **Quyền nhận tư vấn**. Tài khoản chưa được bật không thấy tab thiết lập.
+  - Tài khoản đó: **menu tài khoản → Lịch tư vấn → Thiết lập nhận tư vấn**, **Gói tư vấn → Tạo gói** (ví dụ 30 phút · 10.000đ), kéo chọn một khung giờ trên lịch, lưu; mở **Cài đặt**, bật nhận đặt lịch.
   - Tài khoản khác: mở trang cá nhân tác giả → **Đặt lịch tư vấn** → chọn giờ → nhập câu hỏi → **Tiếp tục thanh toán**: phải hiện QR, số tiền và mã `LN…`. Bấm **Tôi đã chuyển khoản**.
   - Admin: `/admin/payments` thấy mã đó ở **Chờ đối chiếu** → **Đã nhận tiền**; tác giả nhận thông báo và email, thấy yêu cầu ở tab **Lịch hẹn**.
-  - Tác giả từ chối → admin thấy ở **Cần hoàn tiền** → **Đã hoàn tiền**. Sau đó đặt lại giá về giá thật hoặc 0.
+  - Tác giả từ chối → admin thấy ở **Cần hoàn tiền** → **Đã hoàn tiền**. Sau đó xóa hoặc sửa gói thử. Tab **Thu nhập & trả tác giả** hiện đúng phí nền tảng và số còn phải trả khi có buổi có phí đã diễn ra.
 - Đăng nhập bằng tài khoản đang có, kiểm tra số lượng bài/người dùng và tải một file có sẵn. Bản vá yêu cầu phiên cũ đăng nhập lại; link reset mật khẩu phát hành trước bản vá phải yêu cầu lại.
 - Chạy `npx tsx scripts/audit-document-storage.ts` bằng environment production để kiểm kê **chỉ đọc**, không in URL/secret và không đổi DB. Nếu còn tài liệu Azure public cũ, xem [security-rollout.md](security-rollout.md) trước khi kết luận đã khóa hoàn toàn quyền tải.
 - Nếu bản mới lỗi: trỏ process/reverse proxy về release cũ và restart **ứng dụng**. Giữ nguyên DB, env và persistent storage; không restore DB cũ đè lên dữ liệu mới chỉ để rollback code. Code cũ bỏ qua cột `coverImage` và các bảng/cột tư vấn, nên **không cần và không được** xóa cột, bảng hay migration khi rollback.

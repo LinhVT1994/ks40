@@ -39,6 +39,15 @@ export const PAYMENT_CONFIG_KEY = 'consultation_payment';
 export const PAYMENT_HOLD_MINUTES = 30;
 export const PRICE_MAX = 50_000_000;
 
+/** Platform fee in percent of each paid session, set by admins ({ percent }). */
+export const FEE_CONFIG_KEY = 'consultation_fee';
+export const FEE_PERCENT_MAX = 50;
+
+export function parseFeePercent(input: unknown): number | null {
+  const percent = Number((input as { percent?: unknown } | null)?.percent ?? input);
+  return Number.isInteger(percent) && percent >= 0 && percent <= FEE_PERCENT_MAX ? percent : null;
+}
+
 export const bankOf = (bin: string) => BANKS.find(b => b.bin === bin);
 
 /** Bank-style holder name: uppercase ASCII letters and spaces. */
@@ -60,9 +69,12 @@ export function parsePaymentAccount(input: unknown): { ok: true; account: Paymen
 /** Avoids look-alikes (0/O, 1/I) so codes survive being typed into a banking app. */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-/** e.g. "LN7K4Q9X" — letters/digits only, since banks strip punctuation from transfer messages. */
-export function generatePaymentCode(random: (max: number) => number) {
-  let code = 'LN';
+/**
+ * e.g. "LN7K4Q9X" — letters/digits only, since banks strip punctuation from transfer messages.
+ * The prefix tells admins what it pays for: LN = consultation, LS = shop order, LD = donation.
+ */
+export function generatePaymentCode(random: (max: number) => number, prefix: 'LN' | 'LS' | 'LD' = 'LN') {
+  let code: string = prefix;
   for (let i = 0; i < 6; i++) code += CODE_ALPHABET[random(CODE_ALPHABET.length)];
   return code;
 }

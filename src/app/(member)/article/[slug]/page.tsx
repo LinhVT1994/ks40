@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { createHash } from 'node:crypto';
 import { auth } from '@/auth';
 import { getArticleBySlugStaticAction, getArticleUserInteractionAction, getArticlePreviewAction, getArticlesAction, getArticleNavigationAction, getSeriesContextAction } from '@/features/articles/actions/article';
 import type { ArticleCard } from '@/features/articles/actions/article';
@@ -19,6 +20,7 @@ import FloatingTOC from '@/features/member/components/FloatingTOC';
 import JsonLd from '@/components/shared/JsonLd';
 import { parseHeadings } from '@/lib/slugify';
 import { SITE_URL, SITE_NAME } from '@/lib/seo';
+import { getArticleSeo } from '@/features/articles/server/seo';
 import SeriesBanner from '@/features/member/components/SeriesBanner';
 import NextArticleCard from '@/features/member/components/NextArticleCard';
 import FocusMode from '@/features/member/components/FocusMode';
@@ -27,6 +29,8 @@ import BackButton from '@/components/shared/BackButton';
 import { ArticleInteractionProvider } from '@/features/articles/context/ArticleInteractionContext';
 import FloatingInteractionHub from '@/features/member/components/FloatingInteractionHub';
 import MobileInteractionBar from '@/features/member/components/MobileInteractionBar';
+import { DonateCard, DonateSetupHint } from '@/features/donations/components/DonateButton';
+import { donationSetup } from '@/features/donations/server/core';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,24 +38,38 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticlePreviewAction(slug);
+  const [article, seo] = await Promise.all([getArticlePreviewAction(slug), getArticleSeo(slug)]);
   if (!article) return {};
 
+  // Author-set SEO fields win; otherwise title, summary, thumbnail/cover and this URL.
   const isPrivate   = article.audience === 'PRIVATE';
-  const title       = article.title;
-  const fullTitle   = `${article.title} | ${SITE_NAME}`;
-  const description = article.summary ?? `Đọc bài viết ${article.title} trên ${SITE_NAME}`;
-  const rawImage    = article.thumbnail ?? article.cover;
-  const ogImage     = rawImage
-    ? (rawImage.startsWith('http') ? rawImage : `${SITE_URL}${rawImage}`)
-    : `${SITE_URL}/og?title=${encodeURIComponent(article.title)}&author=${encodeURIComponent(article.author?.name ?? 'Unknown')}&topic=${encodeURIComponent(article.topic?.label ?? '')}&color=${encodeURIComponent(article.topic?.color ?? '#64748b')}`;
+  const title       = seo?.seoTitle ?? article.title;
+  const fullTitle   = `${title} | ${SITE_NAME}`;
+  const description = seo?.seoDescription ?? article.summary ?? `Đọc bài viết ${article.title} trên ${SITE_NAME}`;
+  // An author-set share image wins; otherwise the generated card (title, author, picture) in the site style.
+  // The version changes with the fields drawn on it, so social crawlers refetch after edits.
+  const cardVersion = createHash('sha256').update(JSON.stringify([article.title, article.summary, article.thumbnail, article.cover, article.topic?.label, article.readTime, article.author?.name])).digest('hex').slice(0, 12);
+  const ogImage     = seo?.ogImage
+    ? (seo.ogImage.startsWith('http') ? seo.ogImage : `${SITE_URL}${seo.ogImage}`)
+    : `${SITE_URL}/og/article/${encodeURIComponent(slug)}?v=${cardVersion}`;
+
+  // Tags are what the author says the article is about; topic and author widen it to related searches.
+  const keywords = [...new Set([
+    ...article.tags.map(t => t.tag.name),
+    ...(article.topic?.label ? [article.topic.label] : []),
+    article.author?.name,
+  ].filter((k): k is string => !!k))];
 
   return {
     title,
     description,
+    keywords,
+    authors: [{ name: article.author.name, url: `${SITE_URL}/@${article.author.id}` }],
+    category: article.topic?.label,
     robots: isPrivate
       ? { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } }
-      : { index: true,  follow: true },
+      // max-image-preview:large lets Google show the article's image (large) beside the result and in Discover.
+      : { index: true,  follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
     openGraph: {
       title: fullTitle,
       description,
@@ -67,7 +85,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       images: [ogImage],
     },
-    alternates: { canonical: `/article/${slug}` },
+    alternates: { canonical: seo?.canonicalUrl ?? `/article/${slug}` },
   };
 }
 
@@ -89,7 +107,7 @@ export default async function ArticleDetailPage({ params }: Props) {
 
   const seriesId = article?.seriesId ?? null;
 
-  const [comments, { articles }, authorInfo, navigation, seriesCtx, userInteraction, ratingSummary, initialAnnotations, authorAnnotations] = await Promise.all([
+  const [comments, { articles }, authorInfo, navigation, seriesCtx, userInteraction, ratingSummary, initialAnnotations, authorAnnotations, donations] = await Promise.all([
     !isGated ? getCommentsAction(data.id) : Promise.resolve([]),
     getArticlesAction({ limit: 20 }),
     authorId ? getAuthorInfoStaticAction(authorId, userId) : Promise.resolve(null),
@@ -99,6 +117,7 @@ export default async function ArticleDetailPage({ params }: Props) {
     !isGated ? getArticleRatingSummaryAction(data.id) : Promise.resolve(null),
     !isGated && userId ? getArticleAnnotationsAction(data.id) : Promise.resolve([]),
     !isGated ? getArticleAuthorAnnotationsAction(data.id) : Promise.resolve([]),
+    !isGated && authorId ? donationSetup(authorId) : Promise.resolve('none' as const),
   ]);
 
   const isAuthor = !!userId && userId === (article?.authorId ?? authorId);
@@ -139,7 +158,8 @@ export default async function ArticleDetailPage({ params }: Props) {
   };
 
   const isPublic = data.audience === 'PUBLIC';
-  const rawImage = data.thumbnail ?? data.cover ?? null;
+  const seo      = await getArticleSeo(slug);
+  const rawImage = data.thumbnail ?? data.cover ?? seo?.ogImage ?? null;
   const image    = rawImage
     ? (rawImage.startsWith('http') ? rawImage : `${SITE_URL}${rawImage}`)
     : null;
@@ -155,7 +175,7 @@ export default async function ArticleDetailPage({ params }: Props) {
     '@context': 'https://schema.org',
     '@type':    'BlogPosting',
     headline:   data.title,
-    description: data.summary ?? '',
+    description: seo?.seoDescription ?? data.summary ?? '',
     ...(image && { image }),
     author: { '@type': 'Person', name: data.author.name },
     publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL, logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` } },
@@ -222,8 +242,8 @@ export default async function ArticleDetailPage({ params }: Props) {
           {!isGated && (
             <>
               <div data-focus-hide className="hidden xl:block absolute right-full top-0 h-full pointer-events-none">
-                <div className="sticky top-28 pr-12 xl:pr-14 2xl:pr-24 transition-all pointer-events-auto">
-                  <aside className="xl:w-60 2xl:w-64">
+                <div className="sticky top-28 pr-12 xl:pr-14 2xl:pr-24 transition-all">
+                  <aside className="xl:w-60 2xl:w-64 pointer-events-auto">
                     <FloatingTOC headings={headings} />
                   </aside>
                 </div>
@@ -231,7 +251,7 @@ export default async function ArticleDetailPage({ params }: Props) {
 
               <div className="hidden xl:block absolute left-full top-0 h-full pointer-events-none">
                 <div data-focus-hide className="sticky top-28 pl-12 xl:pl-14 2xl:pl-24 transition-all pointer-events-auto">
-                  <FloatingInteractionHub />
+                  <FloatingInteractionHub donation={donations} articleId={data.id} />
                 </div>
               </div>
             </>
@@ -288,6 +308,14 @@ export default async function ArticleDetailPage({ params }: Props) {
                     <NextArticleCard article={(articleWithInteraction as any).nextArticle} />
                   )}
                 </div>
+                {/* Readers get the card; the author sees where it goes, or how to turn it on. */}
+                {donations === 'ready' && !isAuthor && (
+                  <DonateCard articleId={data.id} author={{ id: authorId, name: data.author?.name ?? 'tác giả', image: data.author?.image ?? null }} />
+                )}
+                {donations === 'needs-account' && isAuthor && (
+                  // On wide screens the right panel says this instead.
+                  <div className="xl:hidden"><DonateSetupHint /></div>
+                )}
                 {ratingSummary && (
                   <ArticleRating
                     articleId={data.id}

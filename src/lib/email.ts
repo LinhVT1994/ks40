@@ -1,103 +1,134 @@
 import { Resend } from 'resend';
+import { SITE_URL } from '@/lib/seo';
+
+/** Slogan under the logo in every email. */
+export const EMAIL_SLOGAN = 'Viết, học và chia sẻ kiến thức cùng cộng đồng Lenote.dev.';
+import { BRAND_LOGO_VERSION } from '@/lib/brand';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+/** Logo, wordmark and the site's tagline under them, shared by every email. */
+const brandHeader = (logo = 36) => `<table cellpadding="0" cellspacing="0" role="presentation"><tr>
+  <td style="vertical-align:middle;padding-right:10px;"><img src="${SITE_URL}/icon-192.png?v=${BRAND_LOGO_VERSION}" width="${logo}" height="${logo}" alt="" style="display:block;border:0;"></td>
+  <td style="vertical-align:middle;">
+    <div style="font-size:20px;line-height:1.1;color:#1d1d1f;"><strong style="font-weight:700;">Lenote</strong><span style="color:#0071e3;">.dev</span></div>
+    <div style="margin-top:3px;font-size:12px;line-height:1.3;color:#86868b;">${escapeHtml(EMAIL_SLOGAN).replace('Lenote.dev', '<strong style="font-weight:700;color:#1d1d1f;">Lenote</strong><span style="color:#0071e3;">.dev</span>')}</div>
+  </td>
+</tr></table>`;
+
+/** HTML for the password reset email. Pure, so it can be previewed (see /dev/emails). */
+export function passwordResetEmailHtml(email: string, resetUrl: string): string {
+  return consultationEmailHtml({
+    heading: 'Đặt lại mật khẩu',
+    lines: [`Chào bạn, chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản **${email}**. Nếu đây là bạn, hãy nhấn nút bên dưới để tạo mật khẩu mới.`],
+    ctaUrl: resetUrl,
+    ctaLabel: 'Đặt lại mật khẩu',
+    note: 'Liên kết này hết hạn sau **30 phút**. Nếu bạn không yêu cầu, hãy bỏ qua email này, mật khẩu của bạn vẫn giữ nguyên.',
+    footer: 'Bạn nhận email này vì có yêu cầu đặt lại mật khẩu trên Lenote.dev.',
+  });
+}
 
 export async function sendPasswordResetEmail(email: string, resetUrl: string) {
   await resend.emails.send({
     from: 'Lenote <no-reply@lenote.dev>',
     to: email,
     subject: 'Đặt lại mật khẩu Lenote',
-    html: `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Đặt lại mật khẩu</title>
-        </head>
-        <body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-          <table border="0" cellpadding="0" cellspacing="0" width="100%" style="table-layout:fixed;">
-            <tr>
-              <td align="center" style="padding:40px 0;">
-                <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:480px;background-color:#ffffff;border-radius:24px;overflow:hidden;box-shadow:0 10px 15px -3px rgba(0,0,0,0.1);">
-                  <!-- Header -->
-                  <tr>
-                    <td style="padding:32px 32px 16px;">
-                      <div style="font-size:24px;font-weight:800;color:#2563eb;letter-spacing:-0.5px;">Lenote</div>
-                    </td>
-                  </tr>
-                  
-                  <!-- Content -->
-                  <tr>
-                    <td style="padding:0 32px 32px;">
-                      <h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#1e293b;line-height:1.2;">Đặt lại mật khẩu</h1>
-                      <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#475569;">
-                        Chào bạn, chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản <strong style="color:#1e293b;">${email}</strong>. 
-                        Nếu đây là bạn, hãy nhấn vào nút bên dưới để tạo mật khẩu mới.
-                      </p>
-                      
-                      <!-- Button -->
-                      <table border="0" cellpadding="0" cellspacing="0" width="100%">
-                        <tr>
-                          <td align="left">
-                            <a href="${resetUrl}" style="display:inline-block;padding:14px 32px;background-color:#2563eb;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;border-radius:12px;box-shadow:0 4px 6px -1px rgba(37,99,235,0.2);">
-                              Đặt lại mật khẩu
-                            </a>
-                          </td>
-                        </tr>
-                      </table>
-                      
-                      <div style="margin-top:24px;padding:16px;background-color:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;">
-                        <p style="margin:0;font-size:13px;color:#64748b;line-height:1.5;">
-                          <strong>Lưu ý:</strong> Liên kết này sẽ hết hạn sau <span style="color:#2563eb;font-weight:600;">30 phút</span>. 
-                          Nếu bạn không thực hiện yêu cầu này, hãy bỏ qua email này một cách an toàn.
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                  
-                  <!-- Footer -->
-                  <tr>
-                    <td style="padding:24px 32px;background-color:#f8fafc;border-top:1px solid #e2e8f0;">
-                      <p style="margin:0;font-size:12px;color:#94a3b8;text-align:center;">
-                        © ${new Date().getFullYear()} Lenote. Tiết kiệm thời gian, tối ưu tri thức.
-                      </p>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-          </table>
-        </body>
-      </html>
-    `,
+    html: passwordResetEmailHtml(email, resetUrl),
   });
 }
 
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+/** A linked entry in an email list; the first one with an image is shown large. */
+export type EmailItem = { title: string; url: string; meta?: string; summary?: string; image?: string };
+
+export type ConsultationEmail = {
+  to: string; subject: string; heading: string; ctaUrl: string; ctaLabel: string;
+  /** Paragraphs; wrap the key parts in `**…**` to show them in bold. */
+  lines: string[];
+  /** Small boxed note under the button, e.g. when a link expires. Supports `**…**`. */
+  note?: string;
+  /** Optional list, e.g. the articles in a digest. */
+  items?: EmailItem[];
+  /** Why the reader gets this email; defaults to the consultation wording. */
+  footer?: string;
+  /** Link under the footer, e.g. to turn this kind of email off. */
+  footerLink?: { label: string; url: string };
+};
+
+/** `**text**` in an (already escaped) line becomes bold, for names, times, amounts and codes. */
+const emphasize = (html: string) => html.replace(/\*\*(.+?)\*\*/g, '<strong style="font-weight:600;color:#0071e3;">$1</strong>');
+
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+/** Article list: the first item as a large card with its image, the rest as rows with a thumbnail. */
+function emailItemsHtml(items: EmailItem[]): string {
+  const [first, ...rest] = items;
+  const text = (i: EmailItem, size: number, summaryLen: number) => `
+      <a href="${encodeURI(i.url)}" style="display:block;font-size:${size}px;font-weight:600;line-height:1.3;letter-spacing:-0.01em;color:#1d1d1f;text-decoration:none;">${escapeHtml(i.title)}</a>
+      ${i.summary ? `<div style="margin-top:6px;font-size:14px;line-height:1.5;color:#6e6e73;">${escapeHtml(clip(i.summary, summaryLen))}</div>` : ''}
+      ${i.meta ? `<div style="margin-top:6px;font-size:12px;color:#86868b;">${escapeHtml(i.meta)}</div>` : ''}`;
+  const hero = `<tr><td style="padding:4px 0 20px;">
+      ${first.image ? `<a href="${encodeURI(first.url)}" style="display:block;margin-bottom:14px;"><img src="${encodeURI(first.image)}" width="424" alt="" style="display:block;width:100%;max-width:424px;height:auto;aspect-ratio:1.91/1;object-fit:cover;border-radius:16px;border:0;background:#f5f5f7;"></a>` : ''}
+      ${text(first, 19, 160)}
+    </td></tr>`;
+  const rows = rest.map(i => `<tr><td style="padding:16px 0;border-top:1px solid #e5e5ea;">
+      <table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr>
+        ${i.image ? `<td width="96" style="width:96px;padding-right:14px;vertical-align:top;"><a href="${encodeURI(i.url)}"><img src="${encodeURI(i.image)}" width="96" height="72" alt="" style="display:block;width:96px;height:72px;object-fit:cover;border-radius:12px;border:0;background:#f5f5f7;"></a></td>` : ''}
+        <td style="vertical-align:top;">${text(i, 16, 100)}</td>
+      </tr></table>
+    </td></tr>`).join('');
+  return `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:8px 0 8px;">${hero}${rows}</table>`;
+}
+
+const FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const plain = (s: string) => s.replace(/\*\*/g, '');
+
+/** HTML for every transactional email, in the site's style. Pure, so it can be previewed (/dev/emails) and tested. */
+export function consultationEmailHtml(opts: Omit<ConsultationEmail, 'to' | 'subject'>): string {
+  const body = opts.lines.map((l, i) => `<p style="margin:0 0 14px;font-size:${i === 0 ? 16 : 15}px;line-height:1.7;color:#424245;">${emphasize(escapeHtml(l))}</p>`).join('');
+  const items = opts.items?.length ? emailItemsHtml(opts.items) : '';
+  const note = opts.note ? `<div style="margin-top:24px;padding:14px 16px;border-radius:14px;background:#f2f7fe;font-size:13px;line-height:1.6;color:#424245;">${emphasize(escapeHtml(opts.note))}</div>` : '';
+  const footer = escapeHtml(opts.footer ?? 'Bạn nhận email này vì có lịch tư vấn trên Lenote.dev.');
+  const link = (label: string, url: string) => `<a href="${encodeURI(url)}" style="color:#6e6e73;text-decoration:none;">${escapeHtml(label)}</a>`;
+  const links = [link('Trang chủ', `${SITE_URL}/`), opts.footerLink ? link(opts.footerLink.label, opts.footerLink.url) : link('Cài đặt thông báo', `${SITE_URL}/settings?tab=notifications`)].join('<span style="color:#c7c7cc;">&nbsp;&nbsp;·&nbsp;&nbsp;</span>');
+  // Shown after the subject in the inbox list.
+  const preheader = escapeHtml(plain(opts.lines[0] ?? opts.heading)).slice(0, 140);
+  return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="color-scheme" content="light"><title>${escapeHtml(opts.heading)}</title></head>
+        <body style="margin:0;padding:0;background:#f5f5f7;font-family:${FONT};-webkit-font-smoothing:antialiased;">
+          <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${preheader}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+          <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#f5f5f7;"><tr><td align="center" style="padding:40px 16px 32px;">
+            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:520px;background:#ffffff;border-radius:24px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 12px 32px rgba(0,0,0,0.06);">
+              <tr><td style="height:5px;line-height:5px;font-size:0;background:#0071e3;background-image:linear-gradient(90deg,#0071e3,#5ac8fa);">&nbsp;</td></tr>
+              <tr><td style="padding:28px 32px 22px;border-bottom:1px dashed #d2d2d7;">${brandHeader()}</td></tr>
+              <tr><td style="padding:28px 32px 36px;">
+                <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;color:#1d1d1f;">${escapeHtml(opts.heading)}</h1>
+                ${body}${items}
+                <table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:20px;"><tr><td style="border-radius:999px;background:#0071e3;box-shadow:0 6px 16px rgba(0,113,227,0.25);">
+                  <a href="${encodeURI(opts.ctaUrl)}" style="display:inline-block;padding:13px 26px;border-radius:999px;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;line-height:1;">${escapeHtml(opts.ctaLabel)}&nbsp;&nbsp;→</a>
+                </td></tr></table>
+                ${note}
+              </td></tr>
+            </table>
+            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:520px;"><tr><td align="center" style="padding:24px 24px 0;font-size:12px;line-height:1.7;color:#86868b;">
+              <div style="margin-bottom:6px;">${links}</div>
+              <div>${footer}</div>
+              <div style="margin-top:6px;color:#aeaeb2;">© ${new Date().getFullYear()} Lenote.dev</div>
+            </td></tr></table>
+          </td></tr></table>
+        </body></html>`;
+}
 
 /** Simple transactional email for consultation events. Never throws — failures are logged. */
-export async function sendConsultationEmail(opts: { to: string; subject: string; heading: string; lines: string[]; ctaUrl: string; ctaLabel: string }) {
+export async function sendConsultationEmail(opts: ConsultationEmail) {
   if (!process.env.RESEND_API_KEY) return;
   try {
-    const body = opts.lines.map(l => `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#475569;">${escapeHtml(l)}</p>`).join('');
     await resend.emails.send({
       from: 'Lenote <no-reply@lenote.dev>',
       to: opts.to,
       subject: opts.subject,
-      html: `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-        <body style="margin:0;padding:0;background:#faf9f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-          <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px;">
-            <table width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:20px;border:1px solid #e8cfc1;">
-              <tr><td style="padding:28px 28px 8px;font-size:22px;font-weight:700;color:#ae563b;">lenote.dev</td></tr>
-              <tr><td style="padding:0 28px 28px;">
-                <h1 style="margin:0 0 16px;font-size:20px;color:#26251f;">${escapeHtml(opts.heading)}</h1>
-                ${body}
-                <a href="${encodeURI(opts.ctaUrl)}" style="display:inline-block;margin-top:8px;padding:12px 20px;border-radius:12px;background:#ae563b;color:#fff;text-decoration:none;font-weight:600;font-size:14px;">${escapeHtml(opts.ctaLabel)}</a>
-              </td></tr>
-            </table>
-          </td></tr></table>
-        </body></html>`,
+      html: consultationEmailHtml(opts),
     });
   } catch (err) {
     console.error('[sendConsultationEmail] failed', { subject: opts.subject, err });

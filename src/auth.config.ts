@@ -14,6 +14,8 @@ export const authConfig: NextAuthConfig = {
         (session.user as { status?: string }).status               = token.status as string;
         (session.user as { onboardingDone?: boolean }).onboardingDone = token.onboardingDone as boolean;
         (session.user as { canWrite?: boolean }).canWrite          = (token.canWrite as boolean) ?? false;
+        (session.user as { canConsult?: boolean }).canConsult      = (token.canConsult as boolean) ?? false;
+        (session.user as { canSell?: boolean }).canSell            = (token.canSell as boolean) ?? false;
       }
       return session;
     },

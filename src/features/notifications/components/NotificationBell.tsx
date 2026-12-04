@@ -45,8 +45,8 @@ function NotifItem({
   const inner = (
     <div
       onClick={() => onRead(notif.id)}
-      className={`flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.03] ${
-        !notif.read ? 'bg-primary/[0.03] dark:bg-primary/[0.05]' : ''
+      className={`flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-white/55 dark:hover:bg-white/[0.06] ${
+        !notif.read ? 'bg-primary/[0.06] dark:bg-primary/[0.1]' : ''
       }`}
     >
       <div className={`p-2 rounded-xl shrink-0 mt-0.5 ${cfg.bg}`}>
@@ -115,13 +115,19 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  // Desktop panel is portalled to <body> (a glass panel nested in the glass top bar can only blur the bar itself), so it is placed from the bell's position.
+  const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null);
   
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
-    const checkMobile = () => setIsMobile(window.innerWidth < 640);
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 640);
+      const r = containerRef.current?.getBoundingClientRect();
+      if (r) setAnchor({ top: r.bottom + 10, right: window.innerWidth - r.right });
+    };
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
@@ -147,14 +153,15 @@ export default function NotificationBell() {
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={isMobile ? { opacity: 0, y: 20 } : { opacity: 0, scale: 0.95, y: -10 }}
       transition={{ duration: 0.15, ease: 'easeOut' }}
+      style={isMobile || !anchor ? undefined : { top: anchor.top, right: anchor.right }}
       className={
         isMobile
-          ? "fixed inset-0 z-[200000] bg-surface flex flex-col"
-          : "absolute right-0 top-[calc(100%+8px)] w-96 border border-zinc-200 dark:border-white/10 rounded-2xl shadow-2xl z-[200000] overflow-hidden bg-surface flex flex-col max-h-[500px] origin-top-right"
+          ? "ui-glass-popover is-sheet fixed inset-0 z-[200000] flex flex-col"
+          : "ui-glass-popover fixed w-96 rounded-3xl z-[200000] overflow-hidden flex flex-col max-h-[500px] origin-top-right"
       }
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-5 sm:px-4 sm:py-3.5 border-b border-zinc-200 dark:border-white/5 bg-white/50 dark:bg-zinc-900/50 backdrop-blur-md">
+      <div className="flex items-center justify-between px-6 py-5 sm:px-4 sm:py-3.5 border-b border-black/[0.06] dark:border-white/[0.07]">
         <div className="flex items-center gap-2">
           <h3 className="text-base sm:text-sm font-bold text-zinc-800 dark:text-white">Thông báo</h3>
           {unreadCount > 0 && (
@@ -183,7 +190,7 @@ export default function NotificationBell() {
       </div>
 
       {/* List */}
-      <div className="flex-1 overflow-y-auto divide-y divide-zinc-200 dark:divide-white/5 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.06] custom-scrollbar">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-12 gap-3 text-zinc-500">
             <div className="w-5 h-5 border-2 border-zinc-300 border-t-primary rounded-full animate-spin" />
@@ -207,7 +214,7 @@ export default function NotificationBell() {
 
       {/* Footer */}
       {notifications.length > 0 && (
-        <div className="px-6 py-4 sm:px-4 sm:py-2.5 border-t border-zinc-200 dark:border-white/5 bg-zinc-50/50 dark:bg-white/[0.02]">
+        <div className="px-6 py-4 sm:px-4 sm:py-2.5 border-t border-black/[0.06] dark:border-white/[0.07]">
           <a
             href="/notifications"
             className="text-xs font-bold text-primary hover:underline flex items-center justify-center w-full"
@@ -222,7 +229,11 @@ export default function NotificationBell() {
   return (
     <div className="relative" ref={containerRef}>
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          const r = containerRef.current?.getBoundingClientRect();
+          if (r) setAnchor({ top: r.bottom + 10, right: window.innerWidth - r.right });
+          setOpen((v) => !v);
+        }}
         className={`relative p-2 rounded-full transition-all active:scale-90 ${
           open
             ? 'bg-primary/10 text-primary'
@@ -233,13 +244,8 @@ export default function NotificationBell() {
         <BellIcon count={unreadCount} />
       </button>
 
-      <AnimatePresence>
-        {open && (
-          isMobile 
-            ? createPortal(dropdownContent, document.body)
-            : dropdownContent
-        )}
-      </AnimatePresence>
+      {/* AnimatePresence skips portals among its children, so the portal wraps it. */}
+      {createPortal(<AnimatePresence>{open && dropdownContent}</AnimatePresence>, document.body)}
     </div>
   );
 }

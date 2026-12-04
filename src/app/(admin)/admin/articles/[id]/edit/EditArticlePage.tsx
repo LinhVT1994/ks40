@@ -130,7 +130,7 @@ export default function EditArticlePage({ article }: { article: ArticleWithTags 
       <AdminHeader
         draftingTitle={step >= 2 ? title : undefined}
         breadcrumb={[
-          { label: 'Admin', href: '/admin/overview' },
+          { label: 'Studio', href: '/admin/overview' },
           { label: 'Bài viết', href: '/admin/documents' },
           { label: 'Chỉnh sửa' },
         ]}

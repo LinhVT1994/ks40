@@ -6,8 +6,11 @@ import {
   getOverallGrowthAction, 
   getEngagementMetricsAction, 
   getTopicPerformanceAction, 
-  getDetailedContentStatsAction 
+  getDetailedContentStatsAction,
+  getTrafficAnalyticsAction,
+  getRevenueAnalyticsAction,
 } from '@/features/admin/actions/analytics';
+import { TrafficSection, RevenueSection } from '@/features/admin/components/Analytics/TrafficAndRevenue';
 import { SITE_NAME } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -17,23 +20,25 @@ export const metadata: Metadata = {
 
 export default async function AdminAnalyticsPage() {
   // Fetch all analytics data in parallel on the server
-  const [growth, metrics, topics, topContent] = await Promise.all([
+  const [growth, metrics, topics, topContent, traffic, revenue] = await Promise.all([
     getOverallGrowthAction(),
     getEngagementMetricsAction(),
     getTopicPerformanceAction(),
     getDetailedContentStatsAction(),
+    getTrafficAnalyticsAction(30),
+    getRevenueAnalyticsAction(6),
   ]);
 
   return (
     <>
       <AdminHeader 
         breadcrumb={[
-          { label: 'Admin', href: '/admin/overview' }, 
+          { label: 'Studio', href: '/admin/overview' }, 
           { label: 'Phân tích' }
         ]} 
       />
-      <div className="flex-1 p-4 md:p-6 lg:p-10 bg-zinc-50 dark:bg-slate-900 min-h-screen">
-        <div className="max-w-7xl mx-auto space-y-10">
+      <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8">
+        <div className="space-y-10">
           {/* Page Intro */}
           <div className="flex flex-col gap-2">
             <h1 className="text-3xl font-semibold text-zinc-800 dark:text-white tracking-tighter font-display">
@@ -43,6 +48,9 @@ export default async function AdminAnalyticsPage() {
               Cái nhìn sâu sắc về hiệu suất nội dung và sự phát triển của cộng đồng.
             </p>
           </div>
+
+          <TrafficSection data={traffic} />
+          <RevenueSection data={revenue} />
 
           <AnalyticsDashboard 
             growth={growth}

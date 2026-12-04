@@ -2,13 +2,15 @@
 
 import React, { useState, useTransition } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { Edit2, Trash2, Search, BookOpen, X, Loader2, CheckCircle2, Clock, AlertCircle, EyeOff } from 'lucide-react';
+import { Edit2, Trash2, Search, BookOpen, X, Loader2 } from 'lucide-react';
 import { deleteGlossaryTermAction } from '@/features/admin/actions/glossary';
 import type { getGlossaryTermsAction } from '@/features/admin/actions/glossary';
 import type { TopicItem } from '@/features/admin/actions/topic';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { ArticleStatus } from '@prisma/client';
+import Avatar from '@/components/shared/Avatar';
+import { StatusDot, TopicLabel, type Tone } from './AdminBits';
 
 type Terms = Awaited<ReturnType<typeof getGlossaryTermsAction>>['terms'];
 type Term = Terms[number];
@@ -17,24 +19,17 @@ function formatDate(date: Date) {
   return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(date));
 }
 
+const STATUS: Record<string, { label: string; tone: Tone }> = {
+  PUBLISHED: { label: 'Công khai', tone: 'green' },
+  PENDING:   { label: 'Chờ duyệt', tone: 'amber' },
+  DRAFT:     { label: 'Bản nháp',  tone: 'gray' },
+  REJECTED:  { label: 'Từ chối',   tone: 'red' },
+  SCHEDULED: { label: 'Lên lịch',  tone: 'blue' },
+};
+
 function StatusBadge({ status }: { status: ArticleStatus }) {
-  const configs = {
-    [ArticleStatus.PUBLISHED]: { label: 'Công khai', icon: CheckCircle2, color: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' },
-    [ArticleStatus.PENDING]: { label: 'Chờ duyệt', icon: Clock, color: 'text-amber-500 bg-amber-500/10 border-amber-500/20' },
-    [ArticleStatus.DRAFT]: { label: 'Bản nháp', icon: Edit2, color: 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20' },
-    [ArticleStatus.REJECTED]: { label: 'Từ chối', icon: AlertCircle, color: 'text-rose-500 bg-rose-500/10 border-rose-500/20' },
-    [ArticleStatus.SCHEDULED]: { label: 'Lên lịch', icon: Clock, color: 'text-blue-500 bg-blue-500/10 border-blue-500/20' },
-  };
-
-  const config = configs[status] || configs[ArticleStatus.DRAFT];
-  const Icon = config.icon;
-
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border ${config.color}`}>
-      <Icon className="w-3 h-3" />
-      {config.label}
-    </span>
-  );
+  const c = STATUS[status] ?? STATUS.DRAFT;
+  return <StatusDot tone={c.tone}>{c.label}</StatusDot>;
 }
 
 interface GlossaryClientProps {
@@ -205,70 +200,60 @@ export default function GlossaryClient({ terms, total, totalPages, currentPage, 
           <p className="text-zinc-500 dark:text-slate-400 font-medium">Chưa có thuật ngữ nào</p>
         </div>
       ) : (
-        <div className={`rounded-2xl border border-zinc-200 dark:border-white/10 overflow-hidden bg-white dark:bg-slate-900 transition-all duration-300 ${isSearching || isPending ? 'opacity-50 grayscale-[0.5] pointer-events-none' : 'opacity-100'}`}>
+        <div className={`ui-admin-card overflow-hidden transition-all duration-300 ${isSearching || isPending ? 'opacity-50 grayscale-[0.5] pointer-events-none' : 'opacity-100'}`}>
           <table className="w-full text-sm">
-            <thead className="bg-zinc-50 dark:bg-white/[0.03] border-b border-zinc-200 dark:border-white/10">
+            <thead>
               <tr>
-                <th className="px-5 py-3 text-left font-semibold text-zinc-500 dark:text-slate-500">Thuật ngữ</th>
-                <th className="px-5 py-3 text-left font-semibold text-zinc-500 dark:text-slate-500 hidden md:table-cell">Định nghĩa ngắn</th>
-                <th className="px-5 py-3 text-left font-semibold text-zinc-500 dark:text-slate-500 hidden lg:table-cell">Chủ đề</th>
-                <th className="px-5 py-3 text-left font-semibold text-zinc-500 dark:text-slate-500">Trạng thái</th>
-                <th className="px-5 py-3 text-left font-semibold text-zinc-500 dark:text-slate-500 hidden xl:table-cell">Người đóng góp</th>
-                <th className="px-5 py-3 text-left font-semibold text-zinc-500 dark:text-slate-500 hidden lg:table-cell">Ngày tạo</th>
+                <th className="px-5 py-3 text-left">Thuật ngữ</th>
+                <th className="px-5 py-3 text-left hidden md:table-cell">Định nghĩa ngắn</th>
+                <th className="px-5 py-3 text-left hidden lg:table-cell">Chủ đề</th>
+                <th className="px-5 py-3 text-left">Trạng thái</th>
+                <th className="px-5 py-3 text-left hidden xl:table-cell">Người đóng góp</th>
+                <th className="px-5 py-3 text-left hidden lg:table-cell">Ngày tạo</th>
                 <th className="px-5 py-3" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-white/5">
+            <tbody className="divide-y divide-card-line/70">
               {terms.map(t => (
-                <tr key={t.id} className="group hover:bg-zinc-50/50 dark:hover:bg-white/[0.02] transition-colors">
-                  <td className="px-5 py-4">
-                    <div className="font-semibold text-zinc-800 dark:text-white">{t.term}</div>
-                    <div className="text-xs text-zinc-400 dark:text-slate-500 font-mono mt-0.5">{t.slug}</div>
+                <tr key={t.id} className="group">
+                  <td className="px-5 py-3">
+                    <Link href={`/admin/glossary/${t.id}/edit`} className="font-semibold text-ink hover:text-primary transition-colors">{t.term}</Link>
+                    <div className="text-xs text-muted font-mono mt-0.5">{t.slug}</div>
                   </td>
-                  <td className="px-5 py-4 hidden md:table-cell">
-                    <p className="text-zinc-600 dark:text-slate-400 line-clamp-2 max-w-xs">{t.shortDef}</p>
+                  <td className="px-5 py-3 hidden md:table-cell">
+                    <p className="text-[13px] text-ink/80 line-clamp-2 max-w-sm leading-relaxed">{t.shortDef}</p>
                   </td>
-                  <td className="px-5 py-4 hidden lg:table-cell">
-                    {t.topic ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold" style={{ backgroundColor: `${t.topic.color ?? '#64748b'}20`, color: t.topic.color ?? '#64748b' }}>
-                        {t.topic.label}
-                      </span>
-                    ) : (
-                      <span className="text-zinc-400 dark:text-slate-500 text-xs">—</span>
-                    )}
+                  <td className="px-5 py-3 hidden lg:table-cell">
+                    <TopicLabel label={t.topic?.label} color={t.topic?.color} />
                   </td>
-                  <td className="px-5 py-4">
+                  <td className="px-5 py-3">
                     <StatusBadge status={t.status as ArticleStatus} />
                   </td>
-                  <td className="px-5 py-4 hidden xl:table-cell">
+                  <td className="px-5 py-3 hidden xl:table-cell">
                     {t.author ? (
                       <div className="flex items-center gap-2">
-                        <img 
-                          src={t.author.image || '/default-avatar.png'} 
-                          alt={t.author.name} 
-                          className="w-6 h-6 rounded-full border border-zinc-200 dark:border-white/10" 
-                        />
-                        <span className="text-xs font-medium text-zinc-600 dark:text-slate-400">{t.author.name}</span>
+                        <Avatar src={t.author.image} name={t.author.name} size={24} className="!border-0" />
+                        <span className="text-[13px] text-ink/80">{t.author.name}</span>
                       </div>
                     ) : (
                       <span className="text-zinc-400 dark:text-slate-500 text-xs">—</span>
                     )}
                   </td>
-                  <td className="px-5 py-4 text-zinc-400 dark:text-slate-500 hidden lg:table-cell text-xs">
+                  <td className="px-5 py-3 text-muted hidden lg:table-cell text-[13px] tabular-nums">
                     {formatDate(t.createdAt)}
                   </td>
-                  <td className="px-5 py-4">
-                    <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <td className="px-5 py-3">
+                    <div className="flex items-center justify-end gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity">
                       <Link
                         href={`/admin/glossary/${t.id}/edit`}
-                        className="p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/10 text-zinc-400 hover:text-zinc-700 dark:hover:text-white transition-colors"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink transition-colors"
                       >
                         <Edit2 className="w-4 h-4" />
                       </Link>
                       <button
                         onClick={() => handleDelete(t)}
                         disabled={isPending}
-                        className="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-500/10 text-zinc-400 hover:text-rose-500 transition-colors"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-rose-500/10 hover:text-rose-500 transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

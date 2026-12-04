@@ -161,10 +161,12 @@ export async function getChapterAdminAction(id: string) {
 
 export async function createChapterAction(bookId: string, data: ChapterFormData): Promise<ActionResult> {
   await requireAdmin();
-  const slug = data.slug || slugify(data.title);
-
-  const existing = await db.chapter.findUnique({ where: { bookId_slug: { bookId, slug } } });
-  if (existing) return { success: false, error: 'Slug chapter đã tồn tại trong book này.' };
+  // The editor has no slug field, so a taken slug (e.g. "chuong-3" after deleting a chapter) gets a numeric suffix.
+  const base = data.slug || slugify(data.title);
+  let slug = base;
+  for (let n = 2; await db.chapter.findUnique({ where: { bookId_slug: { bookId, slug } }, select: { id: true } }); n++) {
+    slug = `${base}-${n}`;
+  }
 
   // Shift existing chapters if order conflicts
   await db.chapter.updateMany({

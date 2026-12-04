@@ -133,7 +133,7 @@ export default function CommentsClient({
   };
 
   return (
-    <div className="flex-1 p-6 md:p-8 space-y-5">
+    <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8 space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-zinc-800 dark:text-white font-display">Quản lý bình luận</h1>
         <p className="text-sm text-zinc-500 mt-1">Quản lý bình luận trong hệ thống</p>

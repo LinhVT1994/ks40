@@ -11,6 +11,12 @@ import {
 } from '../../actions/payment-admin';
 import { BANKS, bankOf, formatVnd, normalizeAccountName, vietQrUrl, type PaymentAccount } from '../../lib/payment';
 import { Select, fieldClass } from '../dialog-ui';
+import type { AdminEarnings } from '../../actions/earnings';
+import EarningsAdmin from './EarningsAdmin';
+import OrdersAdmin from '@/features/shop/components/admin/OrdersAdmin';
+import DonationsAdmin from '@/features/donations/components/DonationsAdmin';
+import type { AdminDonationRow, DonationQueue } from '@/features/donations/actions/admin';
+import type { AdminOrderRow, OrderQueue } from '@/features/shop/actions/admin';
 import { cn } from '@/lib/utils';
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -92,7 +98,7 @@ function StatusCell({ r }: { r: AdminPaymentRow }) {
   const [label, cls] =
     r.status === 'AWAITING_PAYMENT' ? (r.reportedAt ? ['Đã báo chuyển', 'bg-sky-50 text-sky-700'] : ['Chờ chuyển khoản', 'bg-amber-50 text-amber-700'])
     : r.refundedAt ? ['Đã hoàn tiền', 'bg-zinc-100 text-zinc-600']
-    : r.paidAt && (r.status === 'DECLINED' || r.status === 'CANCELLED') ? ['Cần hoàn tiền', 'bg-rose-50 text-rose-700']
+    : r.needsRefund ? ['Cần hoàn tiền', 'bg-rose-50 text-rose-700']
     : r.status === 'CANCELLED' && r.reportedAt && !r.paidAt ? ['Báo chuyển sau khi hết hạn', 'bg-sky-50 text-sky-700']
     : r.paidAt ? ['Đã thanh toán', 'bg-emerald-50 text-emerald-700']
     : ['Đã hủy', 'bg-zinc-100 text-zinc-500'];
@@ -109,7 +115,7 @@ function Actions({ r }: { r: AdminPaymentRow }) {
     router.refresh();
   });
   const late = r.status === 'CANCELLED' && !!r.reportedAt && !r.paidAt;
-  const needsRefund = !!r.paidAt && !r.refundedAt && (r.status === 'DECLINED' || r.status === 'CANCELLED');
+  const needsRefund = r.needsRefund;
 
   if (isPending) return <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />;
   return (
@@ -131,28 +137,38 @@ function Actions({ r }: { r: AdminPaymentRow }) {
   );
 }
 
-const QUEUE_TABS: { key: PaymentQueue; label: string }[] = [
+export type PaymentsTab = PaymentQueue | 'orders' | 'donations' | 'earnings';
+
+const QUEUE_TABS: { key: PaymentsTab; label: string }[] = [
   { key: 'awaiting', label: 'Chờ đối chiếu' },
   { key: 'refund', label: 'Cần hoàn tiền' },
   { key: 'all', label: 'Tất cả' },
+  { key: 'orders', label: 'Đơn hàng cửa hàng' },
+  { key: 'donations', label: 'Ủng hộ tác giả' },
+  { key: 'earnings', label: 'Thu nhập & trả tác giả' },
 ];
 
-export default function PaymentsClient({ account, queue, q, rows, counts }: {
+export default function PaymentsClient({ account, queue, q, rows, counts, earnings, orders, donations }: {
   account: PaymentAccount | null;
-  queue: PaymentQueue;
+  queue: PaymentsTab;
+  earnings: AdminEarnings | null;
+  /** Shop orders (rows only on the orders tab; the count feeds its badge everywhere). */
+  orders: { queue: OrderQueue; rows: AdminOrderRow[]; awaitingCount: number };
+  /** Readers' donations, same shape as orders. */
+  donations: { queue: DonationQueue; rows: AdminDonationRow[]; awaitingCount: number };
   q: string;
   rows: AdminPaymentRow[];
   counts: { awaiting: number; reported: number; refund: number };
 }) {
   const router = useRouter();
   const [search, setSearch] = useState(q);
-  const href = (next: PaymentQueue, query = q) => `/admin/payments?queue=${next}${query ? `&q=${encodeURIComponent(query)}` : ''}`;
-  const badge: Partial<Record<PaymentQueue, number>> = { awaiting: counts.awaiting, refund: counts.refund };
+  const href = (next: PaymentsTab, query = q) => `/admin/payments?queue=${next}${query ? `&q=${encodeURIComponent(query)}` : ''}`;
+  const badge: Partial<Record<PaymentsTab, number>> = { awaiting: counts.awaiting, refund: counts.refund, orders: orders.awaitingCount, donations: donations.awaitingCount };
 
   return (
-    <div className="flex-1 p-6 md:p-8 space-y-6 max-w-6xl">
+    <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold font-display">Thanh toán tư vấn</h1>
+        <h1 className="text-2xl font-bold font-display">Thanh toán</h1>
         <p className="text-sm text-zinc-500 mt-1">Đối chiếu sao kê theo mã thanh toán (nội dung chuyển khoản), xác nhận để gửi yêu cầu tới tác giả, và theo dõi hoàn tiền.</p>
       </div>
 
@@ -169,14 +185,14 @@ export default function PaymentsClient({ account, queue, q, rows, counts }: {
               </Link>
             ))}
           </nav>
-          <form onSubmit={e => { e.preventDefault(); router.replace(href(queue, search.trim())); }} className="relative mb-2">
+          {queue !== 'earnings' && <form onSubmit={e => { e.preventDefault(); router.replace(href(queue, search.trim())); }} className="relative mb-2">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Mã LN…, tên hoặc email" aria-label="Tìm giao dịch"
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Mã LN/LS/LD…, tên hoặc email" aria-label="Tìm giao dịch"
               className={cn(fieldClass, 'h-9 w-64 pl-9')} />
-          </form>
+          </form>}
         </div>
 
-        {rows.length === 0 ? (
+        {queue === 'earnings' || queue === 'orders' || queue === 'donations' ? null : rows.length === 0 ? (
           <p className="py-14 text-center text-sm text-zinc-500">{queue === 'awaiting' ? 'Không có khoản nào chờ đối chiếu.' : queue === 'refund' ? 'Không có khoản nào cần hoàn tiền.' : 'Chưa có giao dịch.'}</p>
         ) : (
           <div className="overflow-x-auto">
@@ -201,7 +217,7 @@ export default function PaymentsClient({ account, queue, q, rows, counts }: {
                       <p className="text-xs text-zinc-500">{r.guest.email}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="text-zinc-800 dark:text-white">{r.host.name}</p>
+                      <p className="text-zinc-800 dark:text-white">{r.host.name}{r.packageName && <span className="text-zinc-500"> · {r.packageName}</span>}</p>
                       <p className="text-xs text-zinc-500 tabular-nums">{fmt(r.startAt)}</p>
                     </td>
                     <td className="px-4 py-3">
@@ -219,6 +235,10 @@ export default function PaymentsClient({ account, queue, q, rows, counts }: {
           </div>
         )}
       </section>
+
+      {queue === 'earnings' && earnings && <EarningsAdmin data={earnings} />}
+      {queue === 'orders' && <OrdersAdmin queue={orders.queue} rows={orders.rows} q={q} />}
+      {queue === 'donations' && <DonationsAdmin queue={donations.queue} rows={donations.rows} q={q} />}
     </div>
   );
 }

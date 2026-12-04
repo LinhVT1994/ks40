@@ -4,7 +4,12 @@ import React, { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+
+// Dev convenience: `next dev` prefills a local test account from .env.local. Never applies to production builds.
+const DEV_LOGIN = process.env.NODE_ENV === 'development'
+  ? { email: process.env.NEXT_PUBLIC_DEV_LOGIN_EMAIL ?? '', password: process.env.NEXT_PUBLIC_DEV_LOGIN_PASSWORD ?? '' }
+  : { email: '', password: '' };
 
 export default function LoginForm() {
   const searchParams = useSearchParams();
@@ -14,7 +19,7 @@ export default function LoginForm() {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [initialEmail, setInitialEmail] = useState('');
+  const [initialEmail, setInitialEmail] = useState(DEV_LOGIN.email);
 
   React.useEffect(() => {
     const saved = localStorage.getItem('remembered_email');
@@ -64,79 +69,65 @@ export default function LoginForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
         <div className="px-4 py-2.5 sm:py-3 rounded-lg bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 text-sm">
           {error}
         </div>
       )}
 
-      <div>
-        <label className="block text-xs font-semibold uppercase tracking-widest mb-1.5 sm:mb-2 text-zinc-500 dark:text-slate-500 px-1" htmlFor="email">Email</label>
-        <input
-          className="w-full bg-zinc-50 dark:bg-black/30 border border-zinc-200 dark:border-white/10 rounded-xl px-4 py-2.5 sm:py-3 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-zinc-300 dark:placeholder:text-zinc-700"
-          id="email"
-          name="email"
-          defaultValue={initialEmail}
-          key={initialEmail}
-          placeholder="example@lenote.dev"
-          type="email"
-          required
-          disabled={isPending}
-        />
-      </div>
-
-      <div>
-        <div className="flex justify-between items-center mb-1.5 sm:mb-2 px-1">
-          <label className="block text-xs font-semibold uppercase tracking-widest text-zinc-500 dark:text-slate-500" htmlFor="password">Mật khẩu</label>
-          <Link href="/forgot-password" alt-target="true" className="text-[10px] font-semibold uppercase tracking-wider text-primary hover:text-primary/80 transition-colors">Quên mật khẩu?</Link>
-        </div>
-        <div className="relative">
+      <div className="ui-field">
+        <label className="ui-field-label" htmlFor="email">Email</label>
+        <div className="ui-input-wrap">
+          <Mail className="ui-input-icon" aria-hidden="true" />
           <input
-            className="w-full bg-zinc-50 dark:bg-black/30 border border-zinc-200 dark:border-white/10 rounded-xl px-4 py-2.5 sm:py-3 pr-10 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-zinc-300 dark:placeholder:text-zinc-700"
-            id="password"
-            name="password"
-            placeholder="••••••••"
-            type={showPassword ? 'text' : 'password'}
+            className="ui-input has-icon"
+            id="email"
+            name="email"
+            defaultValue={initialEmail}
+            key={initialEmail}
+            placeholder="ban@email.com"
+            type="email"
+            autoComplete="email"
             required
             disabled={isPending}
           />
-          <button
-            type="button"
-            onClick={() => setShowPassword(v => !v)}
-            aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-primary transition-colors p-1"
-          >
+        </div>
+      </div>
+
+      <div className="ui-field">
+        <div className="ui-field-label">
+          <label htmlFor="password">Mật khẩu</label>
+          <Link href="/forgot-password">Quên mật khẩu?</Link>
+        </div>
+        <div className="ui-input-wrap">
+          <Lock className="ui-input-icon" aria-hidden="true" />
+          <input
+            className="ui-input has-icon has-action"
+            id="password"
+            name="password"
+            placeholder="Nhập mật khẩu"
+            defaultValue={DEV_LOGIN.password}
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            required
+            disabled={isPending}
+          />
+          <button type="button" className="ui-input-action" onClick={() => setShowPassword(v => !v)}
+            aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>
             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 group/check px-1">
-        <div className="relative flex items-center">
-          <input
-            type="checkbox"
-            id="remember"
-            name="remember"
-            defaultChecked
-            className="peer w-4 h-4 appearance-none rounded-md border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-black/30 checked:bg-brand checked:border-primary transition-all cursor-pointer"
-          />
-          <svg className="absolute w-2.5 h-2.5 pointer-events-none hidden peer-checked:block left-0.5" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        </div>
-        <label htmlFor="remember" className="text-[11px] font-bold text-zinc-500 dark:text-slate-500 hover:text-primary transition-colors cursor-pointer select-none">
-          Ghi nhớ đăng nhập
-        </label>
-      </div>
+      <label className="ui-check">
+        <input type="checkbox" id="remember" name="remember" defaultChecked />
+        Ghi nhớ đăng nhập
+      </label>
 
-      <button
-        className="w-full bg-brand text-white font-semibold rounded-xl px-4 py-3.5 sm:py-4 text-sm hover:bg-brand-hover active:scale-[0.98] transition-all mt-4 sm:mt-6 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-        type="submit"
-        disabled={isPending}
-      >
-        {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-        {isPending ? 'Đang xác thực...' : 'Đăng nhập vào hệ thống'}
+      <button className="ui-submit !mt-6" type="submit" disabled={isPending}>
+        {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+        {isPending ? 'Đang đăng nhập…' : 'Đăng nhập'}
       </button>
     </form>
   );

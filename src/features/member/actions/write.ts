@@ -2,10 +2,11 @@
 
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { ArticleStatus, ArticleAudience, ArticleBadge, NotificationType } from '@prisma/client';
 import { createNotificationAction } from '@/lib/notifications';
 import { eventBus, EVENTS } from '@/lib/events/bus';
+import { createDraft, updateDraft, submitForReview } from '../server/articles';
 
 type ActionResult = { success: true; id: string } | { success: false; error: string };
 
@@ -23,6 +24,7 @@ export type MemberArticleFormData = {
   topicId: string;
   tags?: string[];
   readTime?: number;
+  seriesId?: string | null;
 };
 
 async function requireWriter() {
@@ -44,54 +46,18 @@ async function requireWriter() {
   return user;
 }
 
-async function upsertTags(tagNames: string[]): Promise<string[]> {
-  const ids: string[] = [];
-  for (const name of tagNames) {
-    const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const tag = await db.tag.upsert({
-      where: { slug },
-      update: {},
-      create: { name: name.trim(), slug },
-    });
-    ids.push(tag.id);
-  }
-  return ids;
+/** SEO overrides are set by admins only (ArticleSeoSheet, MCP); strip them from anyone else's payload. */
+const SEO_KEYS = ['seoTitle', 'seoDescription', 'canonicalUrl', 'ogImage'] as const;
+function withoutSeoUnlessAdmin<T extends object>(user: { role: string }, data: T): T {
+  if (user.role === 'ADMIN') return data;
+  const copy = { ...data } as Record<string, unknown>;
+  for (const k of SEO_KEYS) delete copy[k];
+  return copy as T;
 }
 
 export async function createMemberArticleAction(data: MemberArticleFormData): Promise<ActionResult> {
   const user = await requireWriter();
-
-  const existing = await db.article.findUnique({ where: { slug: data.slug } });
-  if (existing) return { success: false, error: 'Slug đã tồn tại.' };
-
-  const topic = await db.topic.findUnique({ where: { id: data.topicId } });
-  if (!topic) return { success: false, error: 'Chủ đề không hợp lệ hoặc không tồn tại.' };
-
-  const tagIds = await upsertTags(data.tags ?? []);
-
-  const article = await db.article.create({
-    data: {
-      title: data.title,
-      slug: data.slug,
-      summary: data.summary,
-      overview: data.overview,
-      objectives: data.objectives,
-      content: data.content,
-      cover: data.cover,
-      coverPosition: data.coverPosition,
-      thumbnail: data.thumbnail,
-      thumbnailPosition: data.thumbnailPosition,
-      topicId: data.topicId,
-      audience: 'MEMBERS',
-      status: 'DRAFT',
-      readTime: data.readTime ?? 5,
-      authorId: user.id,
-      tags: { create: tagIds.map(tagId => ({ tagId })) },
-    },
-  });
-
-  revalidatePath(`/@${user.username || user.id}`);
-  return { success: true, id: article.id };
+  return createDraft(user, withoutSeoUnlessAdmin(user, data));
 }
 
 export async function updateArticleQuickAction(
@@ -172,103 +138,64 @@ export async function updateArticleQuickAction(
 
 export async function updateMemberArticleAction(id: string, data: Partial<MemberArticleFormData>): Promise<ActionResult> {
   const user = await requireWriter();
-
-  const article = await db.article.findUnique({ where: { id } });
-  if (!article) return { success: false, error: 'Bài viết không tồn tại.' };
-  if (article.authorId !== user.id) return { success: false, error: 'Bạn chỉ có thể sửa bài viết của mình.' };
-  if (article.status === 'PUBLISHED') return { success: false, error: 'Không thể sửa bài đã được duyệt. Liên hệ admin.' };
-
-  if (data.tags !== undefined) {
-    const tagIds = await upsertTags(data.tags);
-    await db.articleTag.deleteMany({ where: { articleId: id } });
-    await db.articleTag.createMany({ data: tagIds.map(tagId => ({ articleId: id, tagId })) });
-  }
-
-  await db.article.update({
-    where: { id },
-    data: {
-      ...(data.title && { title: data.title }),
-      ...(data.slug && { slug: data.slug }),
-      ...(data.summary !== undefined && { summary: data.summary }),
-      ...(data.overview !== undefined && { overview: data.overview }),
-      ...(data.objectives !== undefined && { objectives: data.objectives }),
-      ...(data.content !== undefined && { content: data.content }),
-      ...(data.cover !== undefined && { cover: data.cover }),
-      ...(data.coverPosition !== undefined && { coverPosition: data.coverPosition }),
-      ...(data.thumbnail !== undefined && { thumbnail: data.thumbnail }),
-      ...(data.thumbnailPosition !== undefined && { thumbnailPosition: data.thumbnailPosition }),
-      ...(data.topicId && { topicId: data.topicId }),
-      ...(data.readTime && { readTime: data.readTime }),
-    },
-  });
-
-  revalidatePath(`/@${user.username || user.id}`);
-  return { success: true, id };
+  return updateDraft(user, id, withoutSeoUnlessAdmin(user, data));
 }
 
-export async function deleteMemberArticleAction(id: string): Promise<ActionResult> {
-  const user = await requireWriter();
+/** The signed-in user, for actions on articles they already own (writing rights are not needed to remove or pin their own). */
+async function requireUser() {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) throw new Error('Unauthorized');
+  const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, username: true } });
+  if (!user) throw new Error('Unauthorized');
+  return user;
+}
 
-  const article = await db.article.findUnique({ where: { id } });
+/** Deletes one of the author's own articles, published ones included; its comments, likes, ratings and bookmarks go with it. */
+export async function deleteMemberArticleAction(id: string): Promise<ActionResult> {
+  const user = await requireUser();
+
+  const article = await db.article.findUnique({ where: { id }, select: { authorId: true, status: true, slug: true } });
   if (!article) return { success: false, error: 'Bài viết không tồn tại.' };
   if (article.authorId !== user.id) return { success: false, error: 'Bạn chỉ có thể xoá bài viết của mình.' };
-  if (article.status === 'PUBLISHED') return { success: false, error: 'Không thể xoá bài đã được duyệt. Liên hệ admin.' };
 
   await db.article.delete({ where: { id } });
 
   revalidatePath(`/@${user.username || user.id}`);
+  revalidatePath('/me');
+  if (article.status === 'PUBLISHED') {
+    updateTag('articles');
+    revalidatePath('/');
+    revalidatePath(`/article/${article.slug}`);
+  }
   return { success: true, id };
 }
 
-export async function submitMemberArticleAction(id: string): Promise<ActionResult> {
-  const user = await requireWriter();
+const MAX_PINNED = 3;
 
-  const article = await db.article.findUnique({ where: { id } });
-  if (!article) return { success: false, error: 'Bài viết không tồn tại.' };
-  if (article.authorId !== user.id) return { success: false, error: 'Bạn chỉ có thể gửi bài viết của mình.' };
-  
-  if (article.status !== 'DRAFT' && article.status !== 'REJECTED') {
-    return { success: false, error: 'Bài viết đang được xử lý, không thể gửi lại.' };
+/** Pins or unpins one of the author's published articles at the top of their profile (at most three pinned). */
+export async function togglePinArticleAction(id: string): Promise<{ success: true; pinnedAt: Date | null } | { success: false; error: string }> {
+  const user = await requireUser();
+
+  const article = await db.article.findUnique({ where: { id }, select: { authorId: true, status: true, pinnedAt: true } });
+  if (!article || article.authorId !== user.id) return { success: false, error: 'Bài viết không tồn tại.' };
+  if (article.status !== 'PUBLISHED') return { success: false, error: 'Chỉ ghim được bài đã đăng.' };
+
+  if (!article.pinnedAt) {
+    const pinned = await db.article.count({ where: { authorId: user.id, status: 'PUBLISHED', pinnedAt: { not: null } } });
+    if (pinned >= MAX_PINNED) return { success: false, error: `Chỉ ghim tối đa ${MAX_PINNED} bài. Bỏ ghim một bài trước.` };
   }
 
-  const isResubmit = article.status === 'REJECTED';
-
-  await db.article.update({
-    where: { id },
-    data: {
-      status: 'PENDING',
-      // Xoá lý do từ chối cũ khi resubmit để UI admin/member không hiển thị stale
-      ...(isResubmit && { rejectionReason: null }),
-    },
-  });
-
-  // Notify Admins — song song và không chặn response nếu 1 admin lỗi
-  const admins = await db.user.findMany({
-    where: { role: 'ADMIN' },
-    select: { id: true }
-  });
-
-  const title = isResubmit
-    ? `Yêu cầu phê duyệt lại`
-    : `Yêu cầu phê duyệt mới`;
-  const message = isResubmit
-    ? `${user.name || 'Thành viên'} vừa gửi lại bài viết "${article.title}" sau chỉnh sửa.`
-    : `Bài viết "${article.title}" vừa được gửi bởi ${user.name || 'Thành viên'}.`;
-
-  await Promise.allSettled(
-    admins.map(admin =>
-      createNotificationAction(
-        admin.id,
-        NotificationType.ARTICLE_SUBMITTED,
-        title,
-        { message, link: `/admin/documents?tab=pending` },
-      ),
-    ),
-  );
+  const pinnedAt = article.pinnedAt ? null : new Date();
+  await db.article.update({ where: { id }, data: { pinnedAt } });
 
   revalidatePath(`/@${user.username || user.id}`);
-  revalidatePath('/admin/documents');
-  return { success: true, id };
+  revalidatePath('/me');
+  return { success: true, pinnedAt };
+}
+
+export async function submitMemberArticleAction(id: string): Promise<ActionResult> {
+  return submitForReview(await requireWriter(), id);
 }
 
 export async function getMemberDraftsAction(): Promise<{
@@ -329,4 +256,58 @@ export async function getMemberArticleByIdAction(id: string) {
 
   if (!article || article.authorId !== userId) return null;
   return article;
+}
+
+// ── Per-article SEO (ArticleSeoSheet) ────────────────────────────────
+
+export type ArticleSeoFields = { seoTitle: string; seoDescription: string; canonicalUrl: string; ogImage: string; focusKeyword: string };
+
+/** Current SEO overrides of any article. Admins only: SEO is set by admins, not by authors. */
+export async function getArticleSeoAction(id: string): Promise<(ArticleSeoFields & { status: ArticleStatus; canEdit: boolean }) | null> {
+  const user = await requireWriter();
+  if (user.role !== 'ADMIN') return null;
+  const a = await db.article.findUnique({
+    where: { id },
+    select: { status: true, seoTitle: true, seoDescription: true, canonicalUrl: true, ogImage: true, focusKeyword: true },
+  });
+  if (!a) return null;
+  return {
+    seoTitle: a.seoTitle ?? '', seoDescription: a.seoDescription ?? '', canonicalUrl: a.canonicalUrl ?? '', ogImage: a.ogImage ?? '',
+    focusKeyword: a.focusKeyword ?? '',
+    status: a.status, canEdit: true,
+  };
+}
+
+/** Save the four SEO overrides; empty fields fall back to the title, summary, own URL and cover. */
+export async function saveArticleSeoAction(id: string, input: ArticleSeoFields): Promise<ActionResult> {
+  const user = await requireWriter();
+  if (user.role !== 'ADMIN') return { success: false, error: 'Chỉ quản trị viên mới đặt được SEO.' };
+  const clean = (s: string) => s.replace(/\s+/g, ' ').trim() || null;
+  const data = {
+    seoTitle: clean(input.seoTitle),
+    seoDescription: clean(input.seoDescription),
+    canonicalUrl: clean(input.canonicalUrl),
+    ogImage: clean(input.ogImage),
+    focusKeyword: clean(input.focusKeyword ?? ''),
+  };
+  // Same limits as the database CHECK constraints (migration 20261203000000_article_seo).
+  if (data.seoTitle && data.seoTitle.length > 100) return { success: false, error: 'Tiêu đề SEO tối đa 100 ký tự.' };
+  if (data.seoDescription && data.seoDescription.length > 300) return { success: false, error: 'Mô tả SEO tối đa 300 ký tự.' };
+  if (data.focusKeyword && data.focusKeyword.length > 100) return { success: false, error: 'Từ khoá chính tối đa 100 ký tự.' };
+  for (const [field, label] of [['canonicalUrl', 'Canonical URL'], ['ogImage', 'Ảnh chia sẻ']] as const) {
+    const v = data[field];
+    if (!v) continue;
+    const isUpload = field === 'ogImage' && v.startsWith('/');
+    try {
+      if (!isUpload && new URL(v).protocol !== 'https:') throw new Error();
+    } catch {
+      return { success: false, error: `${label} phải là đường dẫn https:// đầy đủ.` };
+    }
+  }
+
+  const a = await db.article.findUnique({ where: { id }, select: { slug: true } });
+  if (!a) return { success: false, error: 'Bài viết không tồn tại.' };
+  await db.article.update({ where: { id }, data });
+  revalidatePath(`/article/${a.slug}`);
+  return { success: true, id };
 }

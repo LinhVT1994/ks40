@@ -61,21 +61,22 @@
 }
 
 @theme {
-  /* Warm neutral surfaces and terracotta accents, inspired by Claude. */
-  --color-primary: #a65136;
+  /* Apple-like neutrals: light grey canvas, white surfaces, one system blue. */
+  --color-primary: #0071e3;
   --animate-wiggle: wiggle 0.5s ease-in-out;
-  --color-accent-purple: #b58466;
-  
-  --color-background-light: #faf9f5;
-  --color-background-dark: #22211e;
-  --color-surface: #fffefa;
+  --color-accent-purple: #6e56cf;
 
-  --background-rgb: 250, 249, 245;
-  --foreground-rgb: 38, 37, 31;
-  
-  /* Font */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: Georgia, "Times New Roman", serif;
+  --color-background-light: #f5f5f7;
+  --color-background-dark: #000000;
+  --color-surface: #ffffff;
+
+  --background-rgb: 245, 245, 247;
+  --foreground-rgb: 29, 29, 31;
+
+  /* System font first (SF Pro on Apple devices), Inter elsewhere. Both cover Vietnamese. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Segoe UI", ui-sans-serif, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), "Segoe UI", ui-sans-serif, sans-serif;
+  --font-reading: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Segoe UI", ui-sans-serif, sans-serif;
 
   /* Focus Mode Defaults */
   --focus-zoom: 1;
@@ -83,7 +84,7 @@
 
 @layer base {
   :root {
-    --color-surface: #fffefa;
+    --color-surface: #ffffff;
   }
 
   body {
@@ -92,16 +93,17 @@
 
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display font-bold tracking-tight text-zinc-900 dark:text-slate-200;
+    @apply font-display font-semibold tracking-tight text-zinc-900 dark:text-slate-200;
+    font-optical-sizing: auto;
   }
 
 
   .dark {
-    --color-primary: #e3a184;
-    --color-accent-purple: #cfb39b;
-    --background-rgb: 34, 33, 30;
-    --foreground-rgb: 239, 238, 232;
-    --color-surface: #2b2924;
+    --color-primary: #2997ff;
+    --color-accent-purple: #a78bfa;
+    --background-rgb: 0, 0, 0;
+    --foreground-rgb: 245, 245, 247;
+    --color-surface: #1c1c1e;
   }
 
   button:not(:disabled) {
@@ -375,8 +377,8 @@ html.dark .focus-toc-line {
   width: 260px;
   height: 100vh;
   background: var(--ui-panel);
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border-right: 1px solid rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
@@ -425,8 +427,8 @@ html.dark .focus-toc-panel {
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   background: rgba(10, 10, 10, 0.85);
-  backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 9999px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255,255,255,0.04);
@@ -943,8 +945,8 @@ blockquote:hover div:last-child::after {
 .ks-force-opaque {
   background-color: #ffffff !important;
   opacity: 1 !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   z-index: 99999 !important;
 }
 
@@ -953,15 +955,14 @@ blockquote:hover div:last-child::after {
   color: #f8fafc !important;
 }
 
-/* Force justify alignment for article content */
+/* Article text is set ragged-right: justified Vietnamese opens uneven gaps between words. */
 .markdown-content p, 
 .markdown-content li,
 [data-article-content] p,
 [data-article-content] li,
 .prose p,
 .prose li {
-  text-align: justify !important;
-  text-justify: inter-word !important;
+  text-align: left;
 }
 
 /* Ensure headings are still left-aligned if needed, or follow their own rules */

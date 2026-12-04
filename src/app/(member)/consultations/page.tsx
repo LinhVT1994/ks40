@@ -26,6 +26,8 @@ export default async function ConsultationsPage({ searchParams }: { searchParams
 
   const [{ tab }, mine, items] = await Promise.all([searchParams, getMyConsultationSettingsAction(), getMyConsultationsAction()]);
   const canHost = !!mine?.canHost;
+  // Earnings moved to their own page (they include shop sales too).
+  if (tab === 'earnings') redirect('/earnings');
   const activeTab = tab === 'settings' && canHost ? 'settings' : 'bookings';
   const pendingForMe = countAwaitingResponse(items);
 
@@ -54,9 +56,9 @@ export default async function ConsultationsPage({ searchParams }: { searchParams
       </nav>
 
       {activeTab === 'settings' ? (
-        <ConsultationSettingsForm initial={mine?.settings ?? null} bookedCells={mine?.bookedCells ?? {}} paymentReady={!!mine?.paymentReady} profileHref={`/@${session.user.username || session.user.id}`} />
+        <ConsultationSettingsForm initial={mine?.settings ?? null} bookedCells={mine?.bookedCells ?? {}} paymentReady={!!mine?.paymentReady} feePercent={mine?.feePercent ?? 0} profileHref={`/@${session.user.username || session.user.id}`} />
       ) : (
-        <ConsultationList items={items} defaultMeetingUrl={mine?.settings?.meetingUrl ?? ''} />
+        <ConsultationList items={items} defaultMeetingUrl={mine?.defaultMeetingUrl ?? ''} />
       )}
     </div>
   );

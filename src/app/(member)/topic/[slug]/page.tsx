@@ -6,7 +6,7 @@ import { getTopicBySlugAction, getTopicTreeAction, getTopicFollowStatus } from '
 import type { TopicItem } from '@/features/admin/actions/topic';
 import { db } from '@/lib/db';
 import TopicPageClient from '@/features/member/components/TopicPageClient';
-import { SITE_URL, SITE_NAME } from '@/lib/seo';
+import { SITE_URL, SITE_NAME, ogCardUrl } from '@/lib/seo';
 import JsonLd from '@/components/shared/JsonLd';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -16,15 +16,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const topic = await getTopicBySlugAction(slug);
   if (!topic) return {};
 
-  const title       = topic.label;
-  const description = (topic as any).description ?? `Khám phá lộ trình học tập, bài viết chuyên sâu và tài liệu về ${topic.label} trên ${SITE_NAME}. Kiến thức thực chiến từ các chuyên gia.`;
-  const ogImage     = `${SITE_URL}/og?title=${encodeURIComponent(topic.label)}&topic=${encodeURIComponent(topic.label)}&color=${encodeURIComponent(topic.color ?? '#64748b')}`;
+  const count       = await db.article.count({ where: { topicId: topic.id, status: 'PUBLISHED' } });
+  // "Lập trình" reads "học lập trình" mid-sentence; acronyms like "BIM & CAD" stay as they are.
+  const inText      = /^\p{Lu}\p{Ll}/u.test(topic.label) ? topic.label[0].toLocaleLowerCase('vi') + topic.label.slice(1) : topic.label;
+  // Keyword-first title: what people type ("học X", "X tiếng Việt") plus the topic name.
+  const title       = `${topic.label}: bài viết và hướng dẫn tiếng Việt`;
+  const description = (topic as any).description
+    ?? `${count > 0 ? `${count} bài viết` : 'Bài viết'} về ${inText} bằng tiếng Việt trên ${SITE_NAME}: hướng dẫn từ cơ bản đến nâng cao, kinh nghiệm thực tế và thuật ngữ chuyên ngành.`;
+  const keywords    = [topic.label, `học ${inText}`, `${inText} tiếng Việt`, `tài liệu ${inText}`, `hướng dẫn ${inText}`, SITE_NAME];
+  const ogImage     = ogCardUrl({ title: topic.label, topic: 'Chủ đề', desc: `${count > 0 ? `${count} bài viết` : 'Bài viết'} và hướng dẫn tiếng Việt về ${inText}.` });
 
   return {
     title,
     description,
+    keywords,
     alternates: { canonical: `/topic/${slug}` },
-    robots:     { index: true, follow: true },
+    // Empty topics are thin pages: keep them out of the index until they have articles.
+    robots:     count > 0 ? { index: true, follow: true } : { index: false, follow: true },
     openGraph: {
       type:        'website',
       url:         `${SITE_URL}/topic/${slug}`,

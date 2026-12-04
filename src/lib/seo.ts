@@ -6,22 +6,32 @@
 export const SITE_URL  = (process.env.NEXT_PUBLIC_BASE_URL ?? 'https://lenote.dev').replace(/\/+$/, '');
 export const SITE_NAME = 'Lenote';
 export const SITE_DESCRIPTION =
-  'Lenote — Nền tảng học tập công nghệ tinh tế. Chia sẻ tri thức chuyên sâu về System Design, AI/ML, DevOps và phát triển sự nghiệp IT dành cho cộng đồng kỹ sư phần mềm Việt Nam.';
+  'Lenote: bài viết chuyên sâu bằng tiếng Việt về lập trình, AI, DevOps, dữ liệu, BIM/Revit và kết cấu, do người làm nghề viết. Kèm thuật ngữ chuyên ngành, công cụ và plugin cho kỹ sư.';
+/** Short, keyword-first tagline used in the home page title. */
+export const SITE_TAGLINE = 'Kiến thức lập trình, AI, DevOps và BIM bằng tiếng Việt';
 export const SITE_KEYWORDS = [
   'Lenote',
   'Lenote.dev',
-  'chia sẻ tri thức công nghệ',
-  'kỹ sư phần mềm chia sẻ',
-  'system design chuyên sâu',
-  'kiến trúc phần mềm',
-  'digital garden tiếng Việt',
-  'second brain cho lập trình viên',
-  'phát triển sự nghiệp IT',
-  'bài học chuyên sâu AI ML',
-  'blog công nghệ tinh tế',
-  'tư duy lập trình viên',
-  'senior developer tips',
-  'viết lách công nghệ',
-  'cộng đồng lập trình Việt Nam',
-  'hướng dẫn DevOps thực chiến',
+  'blog lập trình tiếng Việt',
+  'học lập trình',
+  'kiến thức lập trình',
+  'trí tuệ nhân tạo',
+  'AI cho lập trình viên',
+  'DevOps',
+  'Docker Kubernetes',
+  'khoa học dữ liệu',
+  'BIM',
+  'Revit',
+  'kỹ sư xây dựng',
+  'kết cấu',
+  'thuật ngữ công nghệ',
+  'MCP server',
+  'plugin Revit',
+  'tài liệu kỹ thuật tiếng Việt',
 ];
+
+/** Absolute URL of the generic share card (`/og`) for a page without its own picture. */
+export function ogCardUrl(card: { title: string; topic?: string; desc?: string; author?: string }) {
+  const params = new URLSearchParams(Object.entries(card).filter((e): e is [string, string] => !!e[1]));
+  return `${SITE_URL}/og?${params}`;
+}

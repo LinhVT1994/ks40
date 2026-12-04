@@ -1,43 +1,67 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from 'react';
+import { usePathname } from 'next/navigation';
 import type { Session } from 'next-auth';
 import {
-  ArrowUpRight, Bell, BookOpen, Bookmark, Compass, FolderOpen, History,
-  Menu, PanelLeftClose, PanelLeftOpen, PenLine, Search, Settings, ShieldCheck, X,
+  ArrowUpRight, BookOpen, Bookmark, Compass, FolderOpen, History,
+  Library, Menu, Moon, PenLine, Search, Settings, ShieldCheck, ShoppingCart, Store, Sun, Users, X,
   type LucideIcon,
 } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { useThemeSwitch } from '@/hooks/useThemeSwitch';
 import AnnouncementBanner from '@/components/AnnouncementBanner';
 import type { SiteAnnouncement } from '@/features/admin/actions/config';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import BrandLogo from '@/components/shared/BrandLogo';
 import NotificationBell from '@/features/notifications/components/NotificationBell';
 import HeaderSearch from './HeaderSearch';
+import SearchOverlay from './SearchOverlay';
 import UserMenu from './UserMenu';
+import CartButton from '@/features/shop/components/CartButton';
+
+const noopSubscribe = () => () => {};
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
 export default function MemberHeader({
   announcement,
   session,
+  booksEnabled = false,
 }: {
   announcement?: SiteAnnouncement | null;
   session?: Session | null;
+  /** Admin switch (Cài đặt → Tính năng) for the "Sách" menu item. */
+  booksEnabled?: boolean;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const user = session?.user as (NonNullable<Session['user']> & { canWrite?: boolean; role?: string }) | undefined;
   const isLoggedIn = !!user;
   const isWriting = pathname.startsWith('/write');
-  const isReader = pathname.startsWith('/article/') || /^\/books\/[^/]+\/[^/]+/.test(pathname);
-  const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { resolvedTheme } = useTheme();
+  const { toggle: toggleThemeAt } = useThemeSwitch();
+  const toggleTheme = (e: ReactMouseEvent) => toggleThemeAt(e);
+  // next-themes only knows the theme in the browser: false while server rendering, true after hydration.
+  const themeReady = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const closeSearch = useCallback(() => setMobileSearchOpen(false), []);
   const sidebarRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const topbarRef = useRef<HTMLElement>(null);
+
+  // The bar starts clear and frosts up over the first 120px of scroll; CSS reads --bar-p (0 → 1).
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      topbarRef.current?.style.setProperty('--bar-p', String(Math.min(window.scrollY / 120, 1)));
+    };
+    const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); if (frame) window.cancelAnimationFrame(frame); };
+  }, [pathname]);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -70,7 +94,7 @@ export default function MemberHeader({
       }
     };
     const desktop = window.matchMedia('(min-width: 1024px)');
-    const onResize = () => { if (desktop.matches && !isReader) setMobileMenuOpen(false); };
+    const onResize = () => { if (desktop.matches) setMobileMenuOpen(false); };
     document.addEventListener('keydown', onKeyDown);
     desktop.addEventListener('change', onResize);
     return () => {
@@ -80,7 +104,7 @@ export default function MemberHeader({
       desktop.removeEventListener('change', onResize);
       previousFocus?.focus();
     };
-  }, [mobileMenuOpen, isReader]);
+  }, [mobileMenuOpen]);
 
   if (isWriting) return null;
 
@@ -88,15 +112,16 @@ export default function MemberHeader({
     { href: isLoggedIn ? '/' : '/explore', label: 'Khám phá', icon: Compass },
     { href: '/topics', label: 'Chủ đề', icon: FolderOpen },
     { href: '/glossary', label: 'Thuật ngữ', icon: BookOpen },
+    ...(booksEnabled ? [{ href: '/books', label: 'Sách', icon: Library }] : []),
+    { href: '/authors', label: 'Cộng đồng', icon: Users },
+    { href: '/shop', label: 'Cửa hàng', icon: Store },
   ];
   const personalNav: NavItem[] = [
     { href: '/bookmarks', label: 'Bài viết đã lưu', icon: Bookmark },
     { href: '/history', label: 'Lịch sử đọc', icon: History },
-    { href: '/notifications', label: 'Thông báo', icon: Bell },
+    { href: '/cart', label: 'Giỏ hàng', icon: ShoppingCart },
   ];
   const active = (href: string) => pathname === href || (href !== '/' && pathname.startsWith(href + '/'));
-  const pageLabel = [...mainNav, ...personalNav].find(item => active(item.href))?.label
-    ?? (pathname === '/' ? 'Không gian tri thức' : isReader ? 'Không gian đọc' : 'Lenote');
 
   const renderNav = (item: NavItem) => (
     <Link key={item.href} href={item.href} title={item.label}
@@ -112,17 +137,17 @@ export default function MemberHeader({
     <>
       {mobileMenuOpen && <button type="button" className="ui-sidebar-backdrop" aria-label="Đóng menu điều hướng" onClick={() => setMobileMenuOpen(false)} />}
       <aside id="member-sidebar" ref={sidebarRef} data-focus-hide
-        data-collapsed={collapsed && !isReader} data-open={mobileMenuOpen} data-reader={isReader}
+        data-open={mobileMenuOpen}
         onTransitionEnd={event => {
           if (event.target === event.currentTarget && event.propertyName === 'transform' && mobileMenuOpen) closeButtonRef.current?.focus();
         }}
         className="ui-sidebar" aria-label="Điều hướng Lenote" role={mobileMenuOpen ? 'dialog' : undefined} aria-modal={mobileMenuOpen ? true : undefined}>
         <div className="ui-sidebar-brand">
           <Link href="/" onClick={() => setMobileMenuOpen(false)} className="flex min-w-0 items-center gap-2.5" aria-label="Lenote — Trang chủ">
-            <BrandLogo size={30} /><span className="ui-sidebar-label ui-wordmark">lenote<span>.dev</span></span>
+            <BrandLogo size={28} /><span className="ui-sidebar-label ui-wordmark">Lenote<span>.dev</span></span>
           </Link>
           <button ref={closeButtonRef} type="button" onClick={() => setMobileMenuOpen(false)}
-            className={`ui-icon-button ${isReader ? '' : 'lg:hidden'}`} aria-label="Đóng thanh điều hướng"><X size={18} /></button>
+            className="ui-icon-button" aria-label="Đóng thanh điều hướng"><X size={18} /></button>
         </div>
 
         <div className="px-3 pb-5">
@@ -137,10 +162,6 @@ export default function MemberHeader({
           <nav aria-label="Thư viện" className="space-y-1">
             <p className="ui-sidebar-label ui-sidebar-heading">Thư viện</p>
             {mainNav.map(renderNav)}
-            <button type="button" disabled className="ui-sidebar-link w-full text-left opacity-60" title="Sách & lộ trình — Sắp có">
-              <BookOpen size={17} strokeWidth={1.7} />
-              <span className="ui-sidebar-label flex flex-1 items-center justify-between gap-2">Sách & lộ trình <span className="text-[10px] text-muted">Sắp có</span></span>
-            </button>
           </nav>
           {isLoggedIn && <nav aria-label="Không gian cá nhân" className="mt-7 space-y-1">
             <p className="ui-sidebar-label ui-sidebar-heading">Không gian của bạn</p>
@@ -155,6 +176,14 @@ export default function MemberHeader({
         <div className="border-t border-line p-3">
           {user?.role === 'ADMIN' && renderNav({href:'/admin/overview',label:'Quản trị nội dung',icon:ShieldCheck})}
           {isLoggedIn && renderNav({href:'/settings',label:'Cài đặt',icon:Settings})}
+          {themeReady && (
+            <button type="button" onClick={toggleTheme} className="ui-sidebar-link w-full text-left">
+              {resolvedTheme === 'dark'
+                ? <Sun key="sun" size={17} strokeWidth={1.7} className="ui-theme-icon" />
+                : <Moon key="moon" size={17} strokeWidth={1.7} className="ui-theme-icon" />}
+              <span className="ui-sidebar-label">{resolvedTheme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}</span>
+            </button>
+          )}
           <Link href={isLoggedIn ? '/me' : '/login'} onClick={() => setMobileMenuOpen(false)}
             className="ui-sidebar-link mt-1" title={isLoggedIn ? 'Hồ sơ của bạn' : 'Đăng nhập'}>
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{user?.name?.charAt(0).toUpperCase() || 'L'}</span>
@@ -164,41 +193,38 @@ export default function MemberHeader({
         </div>
       </aside>
 
-      <header className="ui-member-topbar" data-focus-hide>
+      <header ref={topbarRef} className="ui-member-topbar" data-focus-hide>
         {announcement && <AnnouncementBanner announcement={announcement} />}
-        <div className="flex min-h-16 items-center justify-between gap-3 px-4 lg:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <button type="button" className={`ui-icon-button ${isReader ? '' : 'lg:hidden'}`}
+        <div className="ui-topbar-inner">
+          {/* lg:min-w-max: in the topbar grid the logo column must not shrink under the nav. */}
+          <div className="flex min-w-0 items-center gap-1 lg:min-w-max">
+            <button type="button" className="ui-icon-button lg:hidden"
               aria-label="Mở menu điều hướng" aria-controls="member-sidebar" aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(true)}><Menu size={19} /></button>
-            {!isReader && <button type="button" className="ui-icon-button hidden lg:inline-flex"
-              aria-label={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'} aria-controls="member-sidebar" aria-expanded={!collapsed}
-              onClick={() => setCollapsed(value => !value)}>{collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button>}
-            <span className="truncate text-sm text-muted hidden sm:block">{pageLabel}</span>
-            <Link href="/" className="ui-wordmark sm:hidden">lenote<span>.dev</span></Link>
+            <Link href="/" className="flex items-center gap-2" aria-label="lenote.dev — Trang chủ">
+              <BrandLogo size={28} /><span className="ui-wordmark">Lenote<span>.dev</span></span>
+            </Link>
           </div>
-          <div className="flex shrink-0 items-center gap-2 md:gap-3">
-            <div className="hidden md:block"><HeaderSearch /></div>
-            <button type="button" className="ui-icon-button md:hidden" aria-label={mobileSearchOpen ? 'Đóng tìm kiếm' : 'Mở tìm kiếm'}
-              aria-expanded={mobileSearchOpen} onClick={() => setMobileSearchOpen(value => !value)}>
-              {mobileSearchOpen ? <X size={18} /> : <Search size={18} />}
+          <nav aria-label="Điều hướng chính" className="ui-topnav">
+            {mainNav.map(item => (
+              <Link key={item.href} href={item.href} aria-current={active(item.href) ? 'page' : undefined}
+                className={active(item.href) ? 'is-active' : undefined}>{item.label}</Link>
+            ))}
+          </nav>
+          <div className="flex shrink-0 items-center justify-end gap-1 md:gap-1.5">
+            <div className="hidden 2xl:block"><HeaderSearch /></div>
+            <button type="button" className="ui-icon-button 2xl:hidden" aria-label="Mở tìm kiếm" aria-haspopup="dialog"
+              aria-expanded={mobileSearchOpen} onClick={() => setMobileSearchOpen(true)}>
+              <Search size={18} />
             </button>
-            <ThemeToggle />
-            <NotificationBell />
-            <UserMenu />
+            {/* On phones the cart lives in the side menu, so the bar keeps room for the logo. */}
+            {isLoggedIn && <div className="hidden sm:contents"><CartButton /></div>}
+            {isLoggedIn && <NotificationBell />}
+            {isLoggedIn && user?.canWrite && <Link href="/write" className="ui-topbar-cta hidden md:inline-flex"><PenLine size={14} /> Viết bài</Link>}
+            {isLoggedIn ? <UserMenu /> : <Link href="/login" className="ui-topbar-cta">Đăng nhập</Link>}
           </div>
         </div>
-        {mobileSearchOpen && <form role="search" className="border-t border-line px-4 py-3 md:hidden"
-          onSubmit={event => { event.preventDefault(); if (query.trim()) { router.push(`/search?q=${encodeURIComponent(query.trim())}`); setMobileSearchOpen(false); } }}>
-          <label htmlFor="mobile-search" className="sr-only">Tìm kiếm bài viết</label>
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-panel p-2">
-            <Search size={16} className="ml-2 text-muted" />
-            <input id="mobile-search" autoFocus value={query} onChange={event => setQuery(event.target.value)}
-              onKeyDown={event => { if (event.key === 'Escape') setMobileSearchOpen(false); }}
-              className="min-w-0 flex-1 bg-transparent p-1 text-base text-ink outline-none" placeholder="Bạn muốn tìm điều gì?" />
-            <button type="submit" className="rounded-lg bg-brand p-2 text-white" aria-label="Tìm kiếm"><ArrowUpRight size={16} /></button>
-          </div>
-        </form>}
+        {mobileSearchOpen && <SearchOverlay onClose={closeSearch} />}
       </header>
     </>
   );

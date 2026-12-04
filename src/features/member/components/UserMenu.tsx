@@ -4,15 +4,17 @@ import { useState, useRef, useEffect, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useTheme } from "next-themes";
+import { useThemeSwitch } from "@/hooks/useThemeSwitch";
 import { useSession } from "next-auth/react";
-import { Sun, Moon, User, Settings, LogOut, ShieldCheck, CalendarClock } from "lucide-react";
+import { Sun, Moon, User, Settings, LogOut, ShieldCheck, CalendarClock, Receipt, Store, Wallet } from "lucide-react";
 import { signOut } from "next-auth/react";
 import Avatar from "@/components/shared/Avatar";
 
 export default function UserMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
+  const { toggle: toggleTheme } = useThemeSwitch();
   const { data: session } = useSession();
   const menuRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -78,7 +80,7 @@ export default function UserMenu() {
         aria-expanded={isOpen}
         className="flex items-center gap-3 px-2 py-1 rounded-xl transition-all hover:bg-zinc-100 dark:hover:bg-white/5 group outline-none"
       >
-        <div className="text-right hidden sm:block">
+        <div className="text-right hidden sm:block lg:hidden 2xl:block">
           <p className="text-xs font-bold text-primary transition-colors group-hover:text-primary/80">{user?.name ?? '...'}</p>
           <p className="text-[10px] text-zinc-500">{roleLabel}</p>
         </div>
@@ -120,6 +122,31 @@ export default function UserMenu() {
               <CalendarClock className="w-4 h-4" /> Lịch tư vấn
             </a>
             <a
+              href="/orders"
+              className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              <Receipt className="w-4 h-4" /> Đơn hàng
+            </a>
+            {user?.canSell && (
+              <a
+                href="/shop/manage"
+                className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+                onClick={() => setIsOpen(false)}
+              >
+                <Store className="w-4 h-4" /> Cửa hàng của tôi
+              </a>
+            )}
+            {(user?.canSell || user?.canConsult || user?.canWrite) && (
+              <a
+                href="/earnings"
+                className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+                onClick={() => setIsOpen(false)}
+              >
+                <Wallet className="w-4 h-4" /> Thu nhập
+              </a>
+            )}
+            <a
               href="/settings"
               className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
               onClick={() => setIsOpen(false)}
@@ -132,11 +159,11 @@ export default function UserMenu() {
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Chế độ tối</span>
               <button
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                onClick={e => toggleTheme(e)}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${theme === 'dark' ? 'bg-brand' : 'bg-zinc-200'}`}
               >
                 <div className={`transform transition-transform duration-200 ease-in-out bg-white rounded-full w-4 h-4 shadow-sm flex items-center justify-center ${theme === 'dark' ? 'translate-x-6' : 'translate-x-1'}`}>
-                  {theme === 'dark' ? <Moon className="w-2.5 h-2.5 text-primary" /> : <Sun className="w-2.5 h-2.5 text-orange-400" />}
+                  {theme === 'dark' ? <Moon key="moon" className="ui-theme-icon w-2.5 h-2.5 text-primary" /> : <Sun key="sun" className="ui-theme-icon w-2.5 h-2.5 text-orange-400" />}
                 </div>
               </button>
             </div>

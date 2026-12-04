@@ -69,7 +69,7 @@ export default function BookCreateClient() {
 
   return (
     <div className="flex-1 overflow-y-auto bg-transparent pb-24">
-      <div className="max-w-5xl mx-auto space-y-10">
+      <div className="space-y-10">
 
         {/* Header (Matching Article) */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-zinc-200 dark:border-white/5 pb-6">

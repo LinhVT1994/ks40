@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { getSiteFeatures } from '@/lib/features';
 import { getChapterAction } from '@/features/member/actions/book';
 import { parseHeadings } from '@/lib/slugify';
 import ChapterReaderLayout from '@/features/member/components/ChapterReaderLayout';
@@ -10,7 +11,8 @@ export default async function BookReaderPage({
 }) {
   const { slug, chapterSlug } = await params;
 
-  notFound(); // tạm thời tắt — xóa dòng này để bật lại
+  // Books are off unless an admin turns them on in Cài đặt → Tính năng.
+  if (!(await getSiteFeatures()).books) notFound();
   const data = await getChapterAction(slug, chapterSlug);
   if (!data) notFound();
 

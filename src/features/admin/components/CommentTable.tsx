@@ -1,6 +1,6 @@
 import React, { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Eye, EyeOff, ShieldAlert, Trash2, MessageSquareOff, MessageSquarePlus, Send, X, Check, Loader2, MoreVertical } from 'lucide-react';
+import { Eye, EyeOff, ShieldAlert, Trash2, MessageSquareOff, MessageSquarePlus, Send, X, Check, Loader2, MoreVertical, ThumbsUp, MessageCircle } from 'lucide-react';
 import Avatar from '@/components/shared/Avatar';
 
 import { Comment, CommentStatus } from '@/features/admin/data/comments';
@@ -98,19 +98,19 @@ export default function CommentTable({
   replyingId, onReplyingIdChange
 }: Props) {
   return (
-    <div className="bg-white dark:bg-white/[0.02] border border-zinc-200 dark:border-white/5 rounded-2xl shadow-sm relative flex flex-col min-w-[900px]">
+    <div className="ui-admin-card relative flex flex-col min-w-[960px]">
       {/* Header */}
-      <div className="grid grid-cols-[180px_4fr_40px_2fr_100px_80px] gap-x-4 px-6 py-3 border-b border-zinc-200 dark:border-white/5 text-[11px] font-bold uppercase tracking-widest text-zinc-500 dark:text-slate-200 bg-zinc-50/90 dark:bg-slate-900/90 backdrop-blur-md rounded-t-2xl sticky top-[65px] md:top-[73px] z-20">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,4fr)_36px_minmax(0,2fr)_96px_104px] gap-x-4 px-6 py-3 border-b border-card-line text-xs font-medium text-muted bg-panel/90 backdrop-blur-md rounded-t-[1.25rem] sticky top-14 z-20">
         <div className="">Người dùng</div>
         <div className="">Nội dung</div>
         <div className="text-center">&nbsp;</div>
         <div className="">Bài viết</div>
         <div className="">Thời gian</div>
-        <div className="text-center">Trạng thái</div>
+        <div>Trạng thái</div>
       </div>
 
       {/* Body */}
-      <div className="divide-y divide-zinc-200 dark:divide-white/5 overflow-hidden">
+      <div className="divide-y divide-card-line/70 overflow-hidden">
         {comments.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-zinc-500">
             <MessageSquareOff className="w-10 h-10 mb-3 opacity-40" />
@@ -125,27 +125,27 @@ export default function CommentTable({
               <React.Fragment key={comment.id}>
                 <div 
                   onContextMenu={(e) => onContextMenu(e, comment)}
-                  className={`relative grid grid-cols-[180px_4fr_40px_2fr_100px_80px] gap-x-4 items-center px-6 py-4 transition-colors group cursor-default ${isReplying ? 'bg-primary/[0.02]' : 'hover:bg-zinc-50 dark:hover:bg-white/[0.02]'}`}
+                  className={`relative grid grid-cols-[minmax(0,2fr)_minmax(0,4fr)_36px_minmax(0,2fr)_96px_104px] gap-x-4 items-center px-6 py-3 transition-colors group cursor-default ${isReplying ? 'bg-primary/[0.04]' : 'hover:bg-ink/[0.025]'}`}
                 >
                   {/* Author */}
-                  <div className="flex items-center gap-3 pr-3 min-w-0">
-                    <Avatar src={null} name={comment.author.name} size={32} className="shrink-0" />
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar src={null} name={comment.author.name} size={32} className="shrink-0 !border-0" />
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-zinc-800 dark:text-white truncate group-hover:text-primary transition-colors">
+                      <p className="text-sm font-semibold text-ink truncate">
                         {comment.author.name}
                       </p>
-                      <p className="text-[11px] text-zinc-500 dark:text-slate-300 truncate">{comment.author.email}</p>
+                      <p className="text-xs text-muted truncate">{comment.author.email}</p>
                     </div>
                   </div>
 
                   {/* Content */}
-                  <div className="pr-4 min-w-0">
-                    <p className="text-sm text-zinc-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                  <div className="min-w-0">
+                    <p className="text-[13px] text-ink/85 line-clamp-2 leading-relaxed">
                       {comment.content}
                     </p>
-                    <div className="flex items-center gap-3 mt-1">
-                      <span className="text-[11px] font-medium text-zinc-500 dark:text-slate-300">👍 {comment.likes}</span>
-                      <span className="text-[11px] font-medium text-zinc-500 dark:text-slate-300">💬 {comment.replies}</span>
+                    <div className="flex items-center gap-3 mt-1 text-xs text-muted tabular-nums">
+                      <span className="inline-flex items-center gap-1"><ThumbsUp className="h-3 w-3" />{comment.likes}</span>
+                      <span className="inline-flex items-center gap-1"><MessageCircle className="h-3 w-3" />{comment.replies}</span>
                     </div>
                   </div>
 
@@ -154,7 +154,7 @@ export default function CommentTable({
                     <Tooltip label="Thao tác nhanh">
                       <button 
                         onClick={(e) => onMoreClick(e, comment)}
-                        className="p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/10 text-zinc-500 hover:text-primary transition-all cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink transition-colors cursor-pointer"
                       >
                         <MoreVertical className="w-4 h-4" />
                       </button>
@@ -162,11 +162,11 @@ export default function CommentTable({
                   </div>
 
                   {/* Article */}
-                  <div className="pr-4 min-w-0">
+                  <div className="min-w-0">
                     <Link
                       href={`/article/${comment.article.slug}`}
                       target="_blank"
-                      className="text-sm text-primary hover:text-primary/100 transition-colors truncate font-bold block"
+                      className="text-[13px] text-ink/85 hover:text-primary transition-colors line-clamp-2 leading-snug block"
                     >
                       {comment.article.title}
                     </Link>
@@ -174,12 +174,12 @@ export default function CommentTable({
 
                   {/* Date */}
                   <div className="">
-                    <p className="text-[11px] font-bold text-zinc-500 dark:text-slate-300">{date}</p>
-                    <p className="text-[11px] text-zinc-500 dark:text-slate-400">{time}</p>
+                    <p className="text-[13px] text-ink/85 tabular-nums">{date}</p>
+                    <p className="text-xs text-muted tabular-nums">{time}</p>
                   </div>
 
                   {/* Status */}
-                  <div className="text-center">
+                  <div>
                     <CommentStatusBadge status={comment.status} />
                   </div>
                 </div>

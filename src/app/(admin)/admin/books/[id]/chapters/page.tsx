@@ -12,13 +12,13 @@ export default async function BookChaptersPage({ params }: { params: Promise<{ i
     <div className="flex-1 w-full min-h-screen bg-zinc-50 dark:bg-slate-900 flex flex-col">
       <AdminHeader
         breadcrumb={[
-          { label: 'Admin', href: '/admin/overview' },
+          { label: 'Studio', href: '/admin/overview' },
           { label: 'Nội dung', href: '/admin/documents?tab=books' },
           { label: book.title },
           { label: 'Sửa Chapters' },
         ]}
       />
-      <div className="flex-1 p-6 md:p-8">
+      <div className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8">
         <BookEditorClient book={book} />
       </div>
     </div>

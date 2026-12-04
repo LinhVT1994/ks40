@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, BookOpen, Clock, Share2, Sparkles } from 'lucide-react';
 import { getGlossaryTermBySlugAction, getGlossaryTermsAction, GlossaryTermSummary } from '@/features/admin/actions/glossary';
-import { SITE_NAME } from '@/lib/seo';
+import { SITE_NAME, ogCardUrl } from '@/lib/seo';
 import MemberContainer from '@/components/layout/MemberContainer';
 import MarkdownViewer from '@/components/shared/MarkdownViewer';
 import AuthorCard from '@/features/member/components/AuthorCard';
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       authors: [term.author?.name || SITE_NAME],
       images: [
         {
-          url: `${baseUrl}/og?title=${encodeURIComponent(term.term)}&topic=${encodeURIComponent(term.topic?.label || 'Thuật ngữ')}`,
+          url: ogCardUrl({ title: term.term, topic: term.topic?.label ? `Thuật ngữ · ${term.topic.label}` : 'Thuật ngữ', desc: description }),
           width: 1200,
           height: 630,
           alt: term.term,
@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       card: 'summary_large_image',
       title,
       description,
-      images: [`${baseUrl}/og?title=${encodeURIComponent(term.term)}&topic=${encodeURIComponent(term.topic?.label || 'Thuật ngữ')}`],
+      images: [ogCardUrl({ title: term.term, topic: term.topic?.label ? `Thuật ngữ · ${term.topic.label}` : 'Thuật ngữ', desc: description })],
     },
   };
 }

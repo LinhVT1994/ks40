@@ -45,7 +45,6 @@ export default function FloatingTOC({
 
 
   const interaction = useInteractionOptional();
-  const sidebarsVisible = interaction?.sidebarsVisible ?? true;
   const showSidebars = interaction?.showSidebars ?? (() => {});
   const hideSidebars = interaction?.hideSidebars ?? (() => {});
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -223,13 +222,13 @@ export default function FloatingTOC({
           pt-12 pb-6 flex flex-col
           /* Sidebar Mode (≥ xl) */
           xl:static xl:left-auto xl:top-auto xl:translate-x-0 xl:translate-y-0
-          xl:w-full xl:max-h-[calc(100vh-160px)] xl:rounded-none xl:bg-transparent xl:dark:bg-transparent
+          xl:w-full xl:max-h-[calc(100vh-9rem)] xl:rounded-none xl:bg-transparent xl:dark:bg-transparent
           xl:backdrop-blur-0 xl:shadow-none xl:border-0 xl:pt-0 xl:pb-0 xl:pointer-events-auto
           ${isOpen
             ? 'opacity-100 pointer-events-auto'
             : 'opacity-0 pointer-events-none'
           }
-          ${sidebarsVisible ? 'xl:opacity-0 xl:hover:opacity-100 xl:pointer-events-auto' : 'xl:opacity-0'}
+          xl:opacity-100 xl:pointer-events-auto
           ${focusActive ? 'xl:!opacity-0 xl:pointer-events-none' : ''}
           transition-opacity duration-500
           group
@@ -252,8 +251,7 @@ export default function FloatingTOC({
         </button>
 
         <nav className={`flex flex-col overflow-y-auto flex-1 xl:max-h-none ${isLeft ? 'pl-5 pr-4 xl:pl-0 xl:pr-0' : 'pr-5 pl-4 items-end xl:pr-0 xl:pl-0'}`}>
-          <div className={`px-3 mb-6 flex items-center gap-3 text-[11px] font-semibold text-primary/50 dark:text-primary/40 uppercase tracking-[0.4em] ${isLeft ? '' : 'flex-row-reverse'}`}>
-             <div className="w-1.5 h-1.5 rounded-full bg-brand" />
+          <div className={`px-4 mb-3 text-[13px] font-semibold text-ink ${isLeft ? '' : 'text-right'}`}>
              Mục lục
           </div>
           
