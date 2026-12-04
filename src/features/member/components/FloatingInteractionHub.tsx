@@ -7,15 +7,28 @@ import Avatar from '@/components/shared/Avatar';
 import FollowPill from './FollowPill';
 import Link from 'next/link';
 import ShareMenu from '@/components/shared/ShareMenu';
+import { useSession } from 'next-auth/react';
+import { Coffee } from 'lucide-react';
+import DonateButton from '@/features/donations/components/DonateButton';
+
+/** Donate stands out in warm pink next to the blue Follow; the author's own status uses a soft tint of it. */
+const donateXs = 'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white bg-gradient-to-r from-rose-500 to-pink-500 shadow-[0_4px_12px_-6px_rgb(244_63_94/0.8)] transition-all hover:from-rose-600 hover:to-pink-600 active:scale-95 [&>svg]:h-3.5 [&>svg]:w-3.5';
+const pillXs = 'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-rose-600 bg-rose-50 ring-1 ring-rose-200 transition-colors hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-500/15 dark:ring-rose-400/30 dark:hover:bg-rose-500/25 [&>svg]:h-3.5 [&>svg]:w-3.5';
 
 export default function FloatingInteractionHub({ 
   className,
-  hideAuthor = false 
+  hideAuthor = false,
+  donation = 'none',
+  articleId,
 }: { 
   className?: string;
   hideAuthor?: boolean;
+  /** Whether the author can receive donations ('needs-account': a creator without a payout account yet). */
+  donation?: 'ready' | 'needs-account' | 'none';
+  articleId?: string;
 }) {
   const interaction = useInteractionOptional();
+  const { data: session } = useSession();
   
   const liked = interaction?.liked ?? false;
   const likes = interaction?.likes ?? 0;
@@ -100,7 +113,21 @@ export default function FloatingInteractionHub({
             </div>
           )}
 
-          <FollowPill following={isFollowing} pending={followPending} onClick={handleFollow} size="xs" />
+          {session?.user?.id && session.user.id === author.id ? (
+            // The author: where donations stand, instead of following themselves.
+            donation === 'ready' ? (
+              <Link href="/earnings" className={pillXs} title="Bạn đọc đang thấy nút Donate ở bài này"><Coffee /> Đang nhận ủng hộ</Link>
+            ) : donation === 'needs-account' ? (
+              <Link href="/settings?tab=payout" className={pillXs} title="Thêm tài khoản nhận tiền để bạn đọc có thể ủng hộ bạn"><Coffee /> Bật nhận ủng hộ</Link>
+            ) : null
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <FollowPill following={isFollowing} pending={followPending} onClick={handleFollow} size="xs" />
+              {donation === 'ready' && author.id && (
+                <DonateButton recipientId={author.id} recipientName={author.name} articleId={articleId} className={donateXs} />
+              )}
+            </div>
+          )}
         </div>
       )}
 

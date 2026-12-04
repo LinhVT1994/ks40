@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState, useTransition } from 'react';
-import { HandHeart, Loader2 } from 'lucide-react';
+import { Coffee, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, FieldLabel, GhostButton, PrimaryButton, fieldClass } from '@/features/consultations/components/dialog-ui';
 import PaymentPanel from '@/features/consultations/components/PaymentPanel';
@@ -58,7 +58,7 @@ export default function DonateDialog({ recipientId, recipientName, articleId, on
 
   if (loading) {
     return (
-      <Dialog titleId={titleId} title={title} icon={<HandHeart />} onClose={onClose} footer={<span />}>
+      <Dialog titleId={titleId} title={title} icon={<Coffee />} onClose={onClose} footer={<span />}>
         <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 animate-spin text-zinc-400" /></div>
       </Dialog>
     );
@@ -66,7 +66,7 @@ export default function DonateDialog({ recipientId, recipientName, articleId, on
 
   if (pending) {
     return (
-      <Dialog titleId={titleId} title={title} icon={<HandHeart />} onClose={onClose} size="lg"
+      <Dialog titleId={titleId} title={title} icon={<Coffee />} onClose={onClose} size="lg"
         footer={<>
           {!pending.payment.reported ? <GhostButton onClick={cancel} disabled={isPending}>Hủy khoản này</GhostButton> : <span />}
           <GhostButton onClick={onClose}>Đóng</GhostButton>
@@ -78,11 +78,11 @@ export default function DonateDialog({ recipientId, recipientName, articleId, on
   }
 
   return (
-    <Dialog titleId={titleId} title={title} icon={<HandHeart />} onClose={onClose}
+    <Dialog titleId={titleId} title={title} icon={<Coffee />} onClose={onClose}
       footer={<>
         <GhostButton onClick={onClose}>Để sau</GhostButton>
         <PrimaryButton onClick={submit} disabled={isPending || !check.ok}>
-          {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <HandHeart className="w-4 h-4" />}
+          {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Coffee className="w-4 h-4" />}
           Ủng hộ {check.ok ? formatVnd(check.amount) : ''}
         </PrimaryButton>
       </>}>

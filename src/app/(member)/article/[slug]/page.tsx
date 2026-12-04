@@ -251,7 +251,7 @@ export default async function ArticleDetailPage({ params }: Props) {
 
               <div className="hidden xl:block absolute left-full top-0 h-full pointer-events-none">
                 <div data-focus-hide className="sticky top-28 pl-12 xl:pl-14 2xl:pl-24 transition-all pointer-events-auto">
-                  <FloatingInteractionHub />
+                  <FloatingInteractionHub donation={donations} articleId={data.id} />
                 </div>
               </div>
             </>
@@ -312,7 +312,10 @@ export default async function ArticleDetailPage({ params }: Props) {
                 {donations === 'ready' && !isAuthor && (
                   <DonateCard articleId={data.id} author={{ id: authorId, name: data.author?.name ?? 'tác giả', image: data.author?.image ?? null }} />
                 )}
-                {donations === 'needs-account' && isAuthor && <DonateSetupHint />}
+                {donations === 'needs-account' && isAuthor && (
+                  // On wide screens the right panel says this instead.
+                  <div className="xl:hidden"><DonateSetupHint /></div>
+                )}
                 {ratingSummary && (
                   <ArticleRating
                     articleId={data.id}
