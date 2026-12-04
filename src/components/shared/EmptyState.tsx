@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
  * a soft tinted back layer and a ground shadow. Decorative; the text next to them carries the meaning.
  * Colours work on light and dark backgrounds, so there is no dark variant.
  */
-export type EmptyArt = 'articles' | 'search' | 'shop' | 'people' | 'bookmark' | 'bell' | 'comment' | 'history' | 'drafts' | 'lost';
+export type EmptyArt = 'articles' | 'search' | 'shop' | 'people' | 'bookmark' | 'bell' | 'comment' | 'history' | 'drafts' | 'lost' | 'broken';
 
 const BLUE_A = '#3ea0ff';
 const BLUE_B = '#0058d6';
@@ -72,6 +72,20 @@ function Art({ art, id }: { art: EmptyArt; id: string }) {
         <Sheet x={58} y={22} w={88} h={110} fill={g} />
         <path d="M88 66Q88 50 102 50Q116 50 116 63Q116 72 106 77Q102 79 102 86" fill="none" stroke="#ffffff" strokeWidth="9" strokeLinecap="round" />
         <circle cx="102" cy="104" r="5.5" fill="#ffffff" />
+      </>;
+    case 'broken':
+      // A sheet torn in two, the halves drifting apart.
+      return <>
+        <Sheet x={50} y={30} w={88} h={104} fill={BACK} back rotate={-8} />
+        <g transform="translate(-8 4) rotate(-8 84 78)">
+          <path d="M72 24H100L94 44L104 60L92 78L102 96L90 114L98 132H72Q60 132 60 120V36Q60 24 72 24Z" fill={g} />
+          <Lines x={70} y={58} widths={[20, 14, 18]} />
+        </g>
+        <g transform="translate(8 -2) rotate(8 120 78)">
+          <path d="M106 24H128L148 44V120Q148 132 136 132H104L112 114L100 96L110 78L98 60L108 44Z" fill={g} />
+          <path d="M128 24V37Q128 44 135 44H148Z" fill="#ffffff" />
+          <Lines x={112} y={58} widths={[26, 18, 22]} />
+        </g>
       </>;
     case 'shop':
       return <>
