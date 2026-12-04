@@ -5,7 +5,7 @@ description: Tra cứu kiến thức trên Lenote (lenote.dev) — bài viết, 
 
 # Lenote
 
-Lenote là nền tảng bài viết, từ điển thuật ngữ và cửa hàng công cụ tiếng Việt. Plugin này kết nối MCP server `lenote`. Không có khóa thì chỉ đọc nội dung công khai; đặt biến môi trường `LENOTE_API_KEY` (tạo trong Cài đặt → MCP & API trên lenote.dev) để dùng tài khoản: đọc bài theo quyền, xem bài của mình và viết bài.
+Lenote là nền tảng bài viết, từ điển thuật ngữ và cửa hàng công cụ tiếng Việt. Plugin này kết nối MCP server `lenote` bằng tài khoản Lenote: lần đầu, người dùng gõ `/mcp`, chọn `lenote` → Authenticate, đăng nhập lenote.dev trên trình duyệt và bấm Cho phép. Sau đó đọc bài theo quyền tài khoản, xem bài của mình và viết bài. Nếu công cụ `lenote` chưa có hoặc báo cần xác thực, hướng dẫn người dùng làm bước trên.
 
 ## Công cụ
 
@@ -17,11 +17,27 @@ Lenote là nền tảng bài viết, từ điển thuật ngữ và cửa hàng 
 | Tra thuật ngữ | `search_glossary`, rồi `get_glossary_term` |
 | Tìm sản phẩm trong cửa hàng | `search_products` (`category`: slug danh mục; slug sai sẽ trả về danh sách danh mục hiện có) |
 | Xem giá, mô tả, lịch sử phiên bản của sản phẩm | `get_product` |
-| Tài khoản đang kết nối và quyền | `get_my_account` (chỉ khi có khóa) |
+| Tài khoản đang kết nối và quyền | `get_my_account` |
 | Bài của tôi (nháp, chờ duyệt, bị từ chối) | `list_my_articles`, `get_my_article` |
-| Viết bài | `create_article_draft` → `update_article_draft` → `submit_article` (khóa phải có quyền viết) |
+| Viết bài | `create_article_draft` → `update_article_draft` → `submit_article` (cần cho phép quyền viết khi đăng nhập) |
 | Đăng ngay, không qua duyệt (chỉ quản trị viên) | `publish_article` (`audience`: PUBLIC, MEMBERS, PREMIUM) |
 | Sửa title, meta description, ảnh chia sẻ, canonical | `update_article_seo` (quản trị viên sửa được cả bài đã đăng) |
+| Hiệu suất bài đã đăng | `get_writing_analytics` (`days`: 7, 30, 90; `article`) |
+| Đọc và đăng bình luận | `list_comments`, `post_comment` (`reply_to` để trả lời) |
+| Quản lý bình luận trên bài của mình | `manage_comments`, `moderate_comment` |
+| Đưa bình luận nháp cho người dùng duyệt trong khung | `propose_comment_replies` |
+
+## Lệnh nhanh
+
+| Lệnh | Việc làm |
+| --- | --- |
+| `/lenote:bai-cua-toi` | Danh sách bài của tôi và việc cần làm tiếp |
+| `/lenote:viet-bai <chủ đề>` | Viết bài, lưu nháp, sửa theo góp ý, gửi duyệt khi đồng ý |
+| `/lenote:tra-loi-binh-luan` | Soạn trả lời cho bình luận chưa trả lời, duyệt rồi đăng |
+| `/lenote:binh-luan <link bài>` | Soạn bình luận cho một bài, duyệt rồi đăng |
+| `/lenote:phan-tich` | Hiệu suất bài viết và gợi ý |
+
+**Bình luận hiện công khai và báo cho người khác: chỉ gọi `post_comment` sau khi người dùng đã duyệt nội dung.**
 
 ## Cách dùng tốt
 

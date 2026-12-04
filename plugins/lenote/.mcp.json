@@ -2,10 +2,7 @@
   "mcpServers": {
     "lenote": {
       "type": "http",
-      "url": "https://lenote.dev/api/mcp",
-      "headers": {
-        "Authorization": "Bearer ${LENOTE_API_KEY:-}"
-      }
+      "url": "${LENOTE_MCP_URL:-https://lenote.dev/api/mcp/account}"
     }
   }
 }
