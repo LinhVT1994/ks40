@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Lock, UserCheck, FileText, Eye, Calendar, Clock, PenLine, CalendarClock, Store, Save, Loader2 } from 'lucide-react';
 import { User, UserRole, ROLE_CONFIG, STATUS_CONFIG, USER_ROLES } from '@/features/admin/data/users';
+import ContributorRequest from './ContributorRequest';
 
 interface Props {
   user: User | null;
@@ -197,6 +198,11 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
                   </span>
                 </button>
               </div>
+
+              {/* Contributor request (from onboarding) */}
+              {user.contributor && (
+                <ContributorRequest userId={user.id} request={user.contributor} granting={currentCanWrite && !user.canWrite} />
+              )}
 
               {/* canConsult */}
               <div>

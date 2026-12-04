@@ -14,6 +14,8 @@ export interface User {
   docsViewed: number;
   articlesWritten: number;
   lastActive: string;
+  /** Their request to write for Lenote, if any. */
+  contributor?: { fields: string[]; description: string; status: 'PENDING' | 'APPROVED' | 'DECLINED'; createdAt: string } | null;
 }
 
 export const ROLE_CONFIG: Record<UserRole, { label: string; className: string }> = {

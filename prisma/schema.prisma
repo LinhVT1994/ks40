@@ -47,6 +47,7 @@ model User {
   readHistories     ReadHistory[]
   sharedPackages    SharedPackage[]
   onboarding        UserOnboarding?
+  contributorApplication ContributorApplication?
   notes             Note[]
   topicFollows      TopicFollow[]
   ratings           ArticleRating[]
@@ -103,6 +104,29 @@ model UserOnboarding {
   updatedAt        DateTime    @updatedAt
   codeTheme        String?     @default("dracula")
   user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// A member's request to write for Lenote, made at the end of onboarding. Admins grant it by turning on canWrite.
+model ContributorApplication {
+  id          String            @id @default(cuid())
+  userId      String            @unique
+  /// The top-level topics (fields) they want to write about.
+  topicIds    String[]
+  /// What they do and what they would write about, in their words.
+  description String
+  status      ContributorStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  reviewedAt  DateTime?
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+}
+
+enum ContributorStatus {
+  PENDING
+  APPROVED
+  DECLINED
 }
 
 model OccupationOption {

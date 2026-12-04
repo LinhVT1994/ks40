@@ -35,6 +35,7 @@ function toUser(u: AdminUser): User {
     lastActive:      u.createdAt instanceof Date ? u.createdAt.toISOString().slice(0, 10) : String(u.createdAt),
     docsViewed:      u._count.readHistories,
     articlesWritten: u._count.articles,
+    contributor:     u.contributor ? { ...u.contributor, createdAt: new Date(u.contributor.createdAt).toISOString() } : null,
   };
 }
 
@@ -99,6 +100,10 @@ export default function UsersClient({
   };
 
   const handleSaveUser = (id: string, changes: { role?: UserRole; canWrite?: boolean; canConsult?: boolean; canSell?: boolean; status?: 'active' | 'locked' }) => {
+    // Turning writing on answers a pending request to write for Lenote (the server does the same).
+    const approve = (u: User): Partial<User> =>
+      changes.canWrite && u.contributor?.status === 'PENDING' ? { contributor: { ...u.contributor, status: 'APPROVED' } } : {};
+
     // Optimistic update
     setLocalUsers(prev => prev.map(u => {
       if (u.id !== id) return u;
@@ -109,6 +114,7 @@ export default function UsersClient({
         ...(changes.canConsult !== undefined && { canConsult: changes.canConsult }),
         ...(changes.canSell !== undefined && { canSell: changes.canSell }),
         ...(changes.status !== undefined && { status: changes.status }),
+        ...approve(u),
       };
     }));
     setSelectedUser(prev => {
@@ -120,6 +126,7 @@ export default function UsersClient({
         ...(changes.canConsult !== undefined && { canConsult: changes.canConsult }),
         ...(changes.canSell !== undefined && { canSell: changes.canSell }),
         ...(changes.status !== undefined && { status: changes.status }),
+        ...approve(prev),
       };
     });
 
