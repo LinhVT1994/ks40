@@ -3,12 +3,14 @@ import { CORS } from '@/features/mcp/server/http';
 import { publicOrigin } from '@/features/mcp/server/oauth';
 import { SCOPES } from '@/features/mcp/lib/oauth';
 
-/** RFC 9728 metadata for the MCP endpoints: where to sign in. */
+/** RFC 9728 metadata for the MCP endpoints and the Brain API: where to sign in. */
 export async function GET(req: NextRequest, ctx: RouteContext<'/.well-known/oauth-protected-resource/[[...path]]'>) {
   const { path } = await ctx.params;
   const origin = publicOrigin(req);
   const sub = path?.join('/');
-  const resource = sub === 'api/mcp' ? `${origin}/api/mcp` : `${origin}/api/mcp/account`;
+  const resource = sub === 'api/mcp' ? `${origin}/api/mcp`
+    : sub === 'api/brain' ? `${origin}/api/brain`
+    : `${origin}/api/mcp/account`;
   return NextResponse.json({
     resource,
     authorization_servers: [origin],

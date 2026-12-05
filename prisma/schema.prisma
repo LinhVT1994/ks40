@@ -69,6 +69,10 @@ model User {
   oauthCodes             OAuthCode[]
   donationsGiven         Donation[]              @relation("DonationDonor")
   donationsReceived      Donation[]              @relation("DonationRecipient")
+  brainProjects          BrainProject[]
+  brainFingerprints      BrainFingerprint[]
+  brainRecords           BrainRecord[]
+  brainLogs              BrainLog[]
 }
 
 model Note {
@@ -1060,4 +1064,113 @@ model Donation {
   @@index([donorId, createdAt])
   @@index([status, createdAt])
   @@index([payoutId])
+}
+
+/// Lenote Brain: a user's own store for what their tools send (chat sessions, JSON records, logs), grouped by project.
+model BrainProject {
+  id           String             @id @default(cuid())
+  userId       String
+  name         String
+  /// Free text the client keeps up to date, such as "in_progress" or "done".
+  status       String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  /// When anything was last sent to the project.
+  lastActiveAt DateTime           @default(now())
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fingerprints BrainFingerprint[]
+  sessions     BrainSession[]
+  records      BrainRecord[]
+  logs         BrainLog[]
+
+  @@index([userId, lastActiveAt])
+}
+
+/// Something a client always sees for the same project (a Revit ProjectInformation.UniqueId, a git remote…),
+/// so it finds the project again without the user naming it. Unique per user.
+model BrainFingerprint {
+  id        String       @id @default(cuid())
+  userId    String
+  projectId String
+  value     String
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   BrainProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, value])
+  @@index([projectId])
+}
+
+/// One chat session, named by the client (`key`), created by its first record or log.
+model BrainSession {
+  id        String        @id @default(cuid())
+  projectId String
+  key       String
+  title     String?
+  startedAt DateTime      @default(now())
+  lastAt    DateTime      @default(now())
+  endedAt   DateTime?
+  project   BrainProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  records   BrainRecord[]
+  logs      BrainLog[]
+
+  @@unique([projectId, key])
+  @@index([projectId, lastAt])
+}
+
+/// A JSON document as the client sent it: a chat message, a status, a note… `kind` is the client's own label.
+model BrainRecord {
+  id        String        @id @default(cuid())
+  userId    String
+  projectId String
+  sessionId String?
+  kind      String?
+  data      Json
+  /// Bytes of `data` as sent, for the user's storage quota.
+  size      Int
+  /// From the Idempotency-Key header, so a retried request is not stored twice.
+  dedupeKey String?
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   BrainProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  session   BrainSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, dedupeKey])
+  @@index([projectId, createdAt])
+  @@index([projectId, kind, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([userId])
+}
+
+enum BrainLogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+}
+
+/// A log line. Old lines are deleted by the cron job after BRAIN_LOG_RETENTION_DAYS.
+model BrainLog {
+  id        String        @id @default(cuid())
+  userId    String
+  projectId String
+  sessionId String?
+  level     BrainLogLevel @default(INFO)
+  message   String
+  source    String?
+  data      Json?
+  /// When it happened, as the client says (logs are often sent in batches later).
+  at        DateTime      @default(now())
+  dedupeKey String?
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   BrainProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  session   BrainSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, dedupeKey])
+  @@index([projectId, at])
+  @@index([projectId, level, at])
+  @@index([sessionId, at])
+  @@index([userId])
+  @@index([createdAt])
 }

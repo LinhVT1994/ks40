@@ -92,6 +92,7 @@ Các migration có thể đang pending (tùy lần deploy trước đã tới đ
 | `20261212000000_contributor_application` | Enum `ContributorStatus`, bảng `ContributorApplication`: thành viên đăng ký viết bài, admin duyệt. |
 | `20261213000000_article_focus_keyword` | Cột `Article.focusKeyword` (≤ 100 ký tự) cho phần kiểm tra từ khoá trong tab SEO. |
 | `20261214000000_donations` | Bảng `Donation` (dùng lại enum `OrderStatus`): bạn đọc ủng hộ tác giả bằng chuyển khoản mã `LD…`; khoản đã xác nhận cộng vào thu nhập và chi trả hằng tháng. Ràng buộc số tiền > 0, lời nhắn ≤ 300 ký tự. |
+| `20261215000000_brain` | Lenote Brain (nhánh `feature/second-brain`): bảng `BrainProject`, `BrainFingerprint`, `BrainSession`, `BrainRecord`, `BrainLog` và enum `BrainLogLevel`. Chỉ thêm mới. Log cũ hơn 90 ngày được xoá bởi `/api/cron` (cần `CRON_SECRET`). |
 
 Xử lý **đúng một** trong các trường hợp:
 
