@@ -49,11 +49,13 @@ npm test
 npm run build -- --webpack
 ```
 
-Chỉ pull vào đúng nhánh/thư mục ứng dụng đã xác nhận. Nếu server có thay đổi local hoặc pull không fast-forward được: dừng lại, không `reset --hard`/`git clean` để ép deploy. `--webpack` là phương án build đã kiểm chứng cho bản này; không tác động DB. Build thất bại thì giữ nguyên bản đang phục vụ — **chưa chạy migration khi build chưa thành công**.
+Chỉ pull vào đúng nhánh/thư mục ứng dụng đã xác nhận. Nếu server có thay đổi local hoặc pull không fast-forward được: dừng lại, không `reset --hard`/`git clean` để ép deploy. `--webpack` là phương án build đã kiểm chứng cho bản này; không tác động DB. Build thất bại thì giữ nguyên bản đang phục vụ.
+
+> **Thứ tự build và migration.** Build **đọc database thật** để tạo `sitemap.xml` (bài viết, sản phẩm, series…). Nếu bản mới thêm bảng mà sitemap dùng tới (ví dụ `Product` của cửa hàng) thì build trên database chưa migrate sẽ dừng ở bước prerender với lỗi `P2021 … table public.Product does not exist`. Khi đó **chạy migration trước** (mục 3: backup → `migrate status` → `migrate deploy`), rồi build lại. Làm vậy an toàn vì migration chỉ thêm bảng/cột, app cũ vẫn chạy bình thường trên schema mới. Lần deploy 12/2026 (từ bản 28/9 lên `15267ec`) đã phải đi theo thứ tự này: `npm ci` → `npm test` → backup → `migrate deploy` (23 migration) → build → chạy thử ở cổng nội bộ → chuyển PM2.
 
 ## 3. Migration database
 
-Thứ tự: **build thành công → backup → `migrate status` → `migrate deploy` → restart app**. Các migration chỉ thêm bảng/cột (cột mới cho phép NULL hoặc có default) nên app cũ đang chạy không bị ảnh hưởng trong lúc chờ restart.
+Thứ tự: **`npm ci` + `npm test` qua → backup → `migrate status` → `migrate deploy` → build → chạy thử → restart app**. Có thể build trước rồi mới migrate khi bản mới không cần bảng mới để build, nhưng migrate trước luôn chạy được. Các migration chỉ thêm bảng/cột (cột mới cho phép NULL hoặc có default) nên app cũ đang chạy không bị ảnh hưởng trong lúc chờ restart.
 
 Chạy trong thư mục release mới, với environment production (đúng `DATABASE_URL`):
 
