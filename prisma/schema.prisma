@@ -55,6 +55,7 @@ model User {
   glossaryTerms          GlossaryTerm[]
   glossaryLikes          GlossaryLike[]
   glossaryBookmarks      GlossaryBookmark[]
+  shorts                 Short[]
   consultationSettings   ConsultationSettings?
   hostedConsultations    Consultation[]          @relation("ConsultationHost")
   bookedConsultations    Consultation[]          @relation("ConsultationGuest")
@@ -209,6 +210,7 @@ model Topic {
   articles      Article[]
   followers     TopicFollow[]
   glossaryTerms GlossaryTerm[]
+  shorts        Short[]
 
   @@index([parentId])
 }
@@ -275,6 +277,7 @@ model Article {
   ratings           ArticleRating[]
   annotations       ArticleAnnotation[]
   donations         Donation[]
+  shorts            Short[]
 
   @@index([status, publishedAt])
   @@index([authorId])
@@ -541,6 +544,37 @@ model GlossaryTerm {
   bookmarks  GlossaryBookmark[]
 
   @@index([slug])
+  @@index([topicId])
+  @@index([authorId])
+}
+
+/// A short vertical video, usually summing up an article. The video itself is a YouTube Short the author posted
+/// on their channel; Lenote keeps its id and plays it in an embed (no YouTube API).
+model Short {
+  id          String        @id @default(cuid())
+  /// The 11-character YouTube video id, for a Short posted on YouTube; or null when the video was uploaded to Lenote.
+  youtubeId   String?
+  /// An uploaded video file (Azure Blob in production, /uploads/videos locally); null for a YouTube Short.
+  videoUrl    String?
+  /// The still image shown before the video plays: taken from one of the uploaded video's frames.
+  posterUrl   String?
+  title       String
+  caption     String?
+  /// The article the short sums up; readers get a "read the full article" link.
+  articleId   String?
+  article     Article?      @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  topicId     String?
+  topic       Topic?        @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  authorId    String
+  author      User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  status      ArticleStatus @default(PUBLISHED)
+  viewCount   Int           @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([articleId])
   @@index([topicId])
   @@index([authorId])
 }

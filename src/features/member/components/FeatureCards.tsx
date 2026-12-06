@@ -14,6 +14,8 @@ import { toggleBookmarkAction, getBookmarksAction } from '@/features/articles/ac
 import type { TopicItem } from '@/features/admin/actions/topic';
 import ArticleListItem from '@/features/articles/components/ArticleListItem';
 import { EmptyIllustration } from '@/components/shared/EmptyState';
+import ShortsRail from '@/features/shorts/components/ShortsRail';
+import type { RailShort } from '@/features/shorts/actions';
 
 function formatViews(n: number) {
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
@@ -39,6 +41,8 @@ export default function FeatureCards({
   initialFeed = 'followed',
   excludeIds = [],
   trendingAuthors = [],
+  shorts = [],
+  hideShorts = false,
 }: {
   initialFollowedArticles: ArticleCard[];
   initialFollowedTotalPages: number;
@@ -57,6 +61,10 @@ export default function FeatureCards({
   excludeIds?: string[];
   /** Writers for the "Thịnh hành → Tác giả" tab. */
   trendingAuthors?: TrendingAuthor[];
+  /** The newest shorts, shown as a row inside the browse feed. */
+  shorts?: RailShort[];
+  /** Hide everything Shorts in this feed: the row and the Short badge on articles. */
+  hideShorts?: boolean;
 }) {
   const [activeFeed, setActiveFeed] = useState<'followed' | 'discovery' | 'saved'>(
     !isLoggedIn ? 'discovery' : initialFeed
@@ -104,6 +112,7 @@ export default function FeatureCards({
   }, [activeFeed, followedPage, discoveryPage, savedPage]);
 
   const hasMore = currentPage < currentTotalPages;
+  const showShorts = !hideShorts && shorts.length > 0 && activeFeed !== 'saved' && activeTimeframe === 'all';
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -390,13 +399,16 @@ export default function FeatureCards({
 
           <div className="flex flex-col">
             {currentArticles.length > 0 ? (
-              currentArticles.map((article) => (
+              currentArticles.map((article, i) => (
                 <React.Fragment key={article.id}>
                   <ArticleListItem 
                     article={article}
                     isBookmarked={bookmarked.get(article.id)}
                     onBookmark={handleBookmark}
+                    hideShort={hideShorts}
                   />
+                  {/* The Shorts row, after a few articles (or after the last when there are fewer), in the browse feeds */}
+                  {showShorts && i === Math.min(3, currentArticles.length - 1) && <ShortsRail shorts={shorts} />}
                 </React.Fragment>
               ))
             ) : (

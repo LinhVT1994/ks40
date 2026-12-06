@@ -1,12 +1,14 @@
 'use client';
 
-import type React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Heart, MessageCircle, Clock, Eye, Bookmark, Star, Lock } from 'lucide-react';
+import { Heart, MessageCircle, Clock, Eye, Bookmark, Star, Lock, Play } from 'lucide-react';
 import { GlanceTrigger } from '@/features/member/components/GlancePreview';
 import { cn } from '@/lib/utils';
 import type { ArticleCard } from '@/features/articles/actions/article';
+import ShortModal from '@/features/shorts/components/ShortModal';
+import HoverVideo, { canHover } from '@/features/shorts/components/HoverVideo';
 
 
 interface ArticleListItemProps {
@@ -49,8 +51,15 @@ export default function ArticleListItem({
   isBookmarked,
   onBookmark,
   highlight,
-}: ArticleListItemProps) {
+  hideShort = false,
+}: ArticleListItemProps & { hideShort?: boolean }) {
+  // Pages that hide Shorts drop the badge, the hover preview and the modal together.
+  const short = hideShort ? undefined : article.short;
   const renderText = (text: string) => (highlight ? highlight(text) : text);
+  const [watching, setWatching] = useState(false);
+  // Resting the pointer on an article with an uploaded Short previews it, silently, in the thumbnail.
+  const [previewing, setPreviewing] = useState(false);
+  const preview = short?.videoUrl;
 
   const authorHref = `/@${article.author.username || article.author.id}`;
   const bookmark = onBookmark && (
@@ -65,7 +74,9 @@ export default function ArticleListItem({
   );
 
   return (
-    <article className="group relative ui-article-row">
+    <article className="group relative ui-article-row"
+      onMouseEnter={preview ? () => { if (canHover()) setPreviewing(true); } : undefined}
+      onMouseLeave={preview ? () => setPreviewing(false) : undefined}>
       <GlanceTrigger article={article}>
         <div className="relative flex items-center gap-4 p-4 sm:gap-7 sm:p-6 cursor-pointer">
           {/* The whole row opens the article; links inside sit above this. */}
@@ -124,9 +135,20 @@ export default function ArticleListItem({
                 <span className="line-clamp-2">{article.topic.label}</span>
               </div>
             )}
+            {preview && <HoverVideo src={preview} active={previewing} />}
+            {/* The article has a video summary: play it here, over the list */}
+            {short && (
+              <button type="button" onClick={e => { e.preventDefault(); e.stopPropagation(); setWatching(true); }}
+                title={`Xem Short: ${short.title}`} aria-label={`Xem Short tóm tắt: ${short.title}`}
+                className="pointer-events-auto absolute bottom-1.5 left-1.5 z-30 inline-flex items-center gap-1 rounded-full bg-black/65 py-1 pl-1.5 pr-2 text-[10px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-md transition-colors hover:bg-black/80 sm:bottom-2 sm:left-2 sm:text-[11px]">
+                <span className="grid h-4 w-4 place-items-center rounded-full bg-white text-zinc-900"><Play className="ml-px h-2.5 w-2.5 fill-current" /></span>
+                Short
+              </button>
+            )}
           </div>
         </div>
       </GlanceTrigger>
+      {watching && short && <ShortModal short={short} onClose={() => setWatching(false)} />}
     </article>
   );
 }

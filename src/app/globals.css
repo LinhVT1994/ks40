@@ -1025,3 +1025,15 @@ blockquote:hover div:last-child::after {
 .lenote-visual p.lenote-dropcap .lenote-tag { color: var(--color-amber-600); }
 .lenote-visual a[href^="glossary:"] { color: var(--color-emerald-600); text-decoration-style: dotted; text-underline-offset: 4px; }
 .dark .lenote-visual a[href^="glossary:"] { color: var(--color-emerald-400); }
+
+/* Shorts: the "tap for sound" hint shows for a few seconds, then fades away. */
+@keyframes lenote-fade-hint { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.lenote-fade-hint { animation: lenote-fade-hint 4s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .lenote-fade-hint { animation: none; } }
+
+/* Scrolls, without showing a scrollbar (the Shorts feed and its side panel). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar { display: none; }
+}

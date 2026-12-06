@@ -7,7 +7,7 @@ import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, FileText, Users, MessageSquare,
   Settings, PanelLeftClose, PanelLeftOpen, ArrowUpRight,
-  Activity, Bell, Share2, BarChart3, BookMarked, Wallet, Store, Brain,
+  Activity, Bell, Share2, BarChart3, BookMarked, Wallet, Store, Brain, Clapperboard,
 } from 'lucide-react';
 
 type NavItem = { href: string; icon: React.ElementType; label: string };
@@ -20,6 +20,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   { label: 'Nội dung', items: [
     { href: '/admin/documents',     icon: FileText,        label: 'Bài viết' },
     { href: '/admin/glossary',      icon: BookMarked,      label: 'Thuật ngữ' },
+    { href: '/admin/shorts',        icon: Clapperboard,    label: 'Shorts' },
     { href: '/admin/comments',      icon: MessageSquare,   label: 'Bình luận' },
     { href: '/admin/shares',        icon: Share2,          label: 'Chia sẻ file' },
   ] },

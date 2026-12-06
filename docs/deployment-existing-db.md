@@ -98,6 +98,7 @@ Các migration có thể đang pending (tùy lần deploy trước đã tới đ
 | `20261218000000_brain_memory_links` | Bảng `BrainMemoryLink`: liên kết giữa các memory (vì sao, dẫn tới, cây quyết định). Chỉ thêm mới. |
 | `20261219000000_brain_memory_review` | Cột `BrainMemory.reviewedAt` (memory đã được xem lại). |
 | `20261220000000_activity_brain_admin` | Thêm giá trị `BRAIN_ADMIN_ACCESS` vào enum `ActivityType`: ghi vào Nhật ký hoạt động mỗi lần admin xem hay sửa dữ liệu Brain của người dùng. |
+| `20261221000000_shorts` | Bảng `Short`: video ngắn tóm tắt bài viết (link YouTube hoặc file video tải lên Azure Blob `videos/`, ảnh bìa, bài viết, chủ đề, lượt xem). Chỉ thêm mới. |
 
 Xử lý **đúng một** trong các trường hợp:
 

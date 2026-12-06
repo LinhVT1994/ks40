@@ -5,6 +5,7 @@ import FeatureCards from './FeatureCards';
 import { getFeaturedArticles } from '@/features/articles/server/featured';
 import { getTrendingAuthors } from '@/features/member/server/trending';
 import type { TopicItem } from '@/features/admin/actions/topic';
+import { getLatestShortsAction } from '@/features/shorts/actions';
 
 interface FeedLoaderProps {
   isLoggedIn: boolean;
@@ -36,12 +37,14 @@ export default async function FeedLoader({
     history,
     featured,
     trendingAuthors,
+    shorts,
   ] = await Promise.all([
     getForYouArticlesAction({ limit: 20, userId, role }),
     getArticlesAction({ limit: 20 }),
     getReadHistoryAction().catch(() => []),
     getFeaturedArticles(4),
     getTrendingAuthors(userId),
+    getLatestShortsAction(12).catch(() => []),
   ]);
 
   return (
@@ -60,6 +63,7 @@ export default async function FeedLoader({
       initialFeed="discovery"
       excludeIds={featured.map(a => a.id)}
       trendingAuthors={trendingAuthors}
+      shorts={shorts}
     />
   );
 }

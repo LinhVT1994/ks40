@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Mo
 import { usePathname } from 'next/navigation';
 import type { Session } from 'next-auth';
 import {
-  ArrowUpRight, BookOpen, Bookmark, Brain, Compass, FolderOpen, History,
+  ArrowUpRight, BookOpen, Bookmark, Brain, Clapperboard, Compass, FolderOpen, History,
   Library, Menu, Moon, PenLine, Search, Settings, ShieldCheck, ShoppingCart, Store, Sun, Users, X,
   type LucideIcon,
 } from 'lucide-react';
@@ -109,10 +109,13 @@ export default function MemberHeader({
 
   if (isWriting) return null;
 
+  // Shorts is hidden from the menu for now; /shorts still opens. Flip to true to show it again.
+  const showShorts = false;
   const mainNav: NavItem[] = [
     { href: isLoggedIn ? '/' : '/explore', label: 'Khám phá', icon: Compass },
     { href: '/topics', label: 'Chủ đề', icon: FolderOpen },
     { href: '/glossary', label: 'Thuật ngữ', icon: BookOpen },
+    ...(showShorts ? [{ href: '/shorts', label: 'Shorts', icon: Clapperboard }] : []),
     ...(booksEnabled ? [{ href: '/books', label: 'Sách', icon: Library }] : []),
     { href: '/authors', label: 'Cộng đồng', icon: Users },
     { href: '/shop', label: 'Cửa hàng', icon: Store },
@@ -120,6 +123,7 @@ export default function MemberHeader({
   const personalNav: NavItem[] = [
     { href: '/bookmarks', label: 'Bài viết đã lưu', icon: Bookmark },
     { href: '/history', label: 'Lịch sử đọc', icon: History },
+    ...(user?.canWrite || user?.role === 'ADMIN' ? [{ href: '/write/shorts', label: 'Short của tôi', icon: Clapperboard }] : []),
     ...(showBrainLink(user?.role) ? [{ href: brainEntryUrl(), label: 'Brain', icon: Brain }] : []),
     { href: '/cart', label: 'Giỏ hàng', icon: ShoppingCart },
   ];

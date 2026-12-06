@@ -14,7 +14,7 @@ export default function MemberFooter() {
 
   // Pages where we HIDE the footer to maintain a distraction-free "app" feel
   const hideOn = ['/settings', '/bookmarks', '/history', '/notifications', '/search'];
-  const isWritePage = pathname.startsWith('/write');
+  const isWritePage = pathname.startsWith('/write') || pathname.startsWith('/shorts');
   const username = (session?.user as any)?.username;
   const isMyProfile = session?.user?.id && (
     pathname === `/profile/${session.user.id}` || 
