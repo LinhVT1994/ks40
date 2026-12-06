@@ -6,7 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { formatDistanceToNow, format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import {
-  UserPlus, FileText, MessageSquare, Star, Bell,
+  UserPlus, FileText, MessageSquare, Star, Bell, Brain,
   Search, X,
 } from 'lucide-react';
 import type { Activity, User } from '@prisma/client';
@@ -28,6 +28,7 @@ const TYPE_CONFIG: Record<string, {
   COMMENT_POSTED:    { icon: MessageSquare, color: 'text-violet-500',  bg: 'bg-violet-500/10',  ring: 'ring-violet-500/20',  label: 'Bình luận'   },
   USER_UPGRADED:     { icon: Star,          color: 'text-amber-500',   bg: 'bg-amber-500/10',   ring: 'ring-amber-500/20',   label: 'Nâng cấp'    },
   SYSTEM_ALERT:      { icon: Bell,          color: 'text-rose-500',    bg: 'bg-rose-500/10',    ring: 'ring-rose-500/20',    label: 'Hệ thống'    },
+  BRAIN_ADMIN_ACCESS: { icon: Brain,        color: 'text-teal-500',    bg: 'bg-teal-500/10',    ring: 'ring-teal-500/20',    label: 'Brain'       },
 };
 
 const FILTER_TYPES = [
@@ -37,6 +38,7 @@ const FILTER_TYPES = [
   { key: 'COMMENT_POSTED',    label: 'Bình luận' },
   { key: 'USER_UPGRADED',     label: 'Nâng cấp' },
   { key: 'SYSTEM_ALERT',      label: 'Hệ thống' },
+  { key: 'BRAIN_ADMIN_ACCESS', label: 'Brain' },
 ];
 
 function renderMessage(msg: string) {

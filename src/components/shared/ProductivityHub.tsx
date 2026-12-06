@@ -1,16 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { FileEdit, LayoutGrid, Maximize2, Timer, X } from 'lucide-react';
+import { FileEdit, LayoutGrid, Maximize2, Moon, Sun, Timer, X } from 'lucide-react';
 import { useNotes } from '@/context/NotesContext';
+import { useThemeSwitch } from '@/hooks/useThemeSwitch';
 
 /*
  * Launcher: a floating button, bottom right, that opens the reading tools of Premium members and admins:
- * focus mode, the timer and notes. Others don't get it, since every tool in it would be locked.
- * Theme switching lives in the account menu and the sidebar, so it isn't repeated here.
+ * focus mode, the timer and notes, plus the light/dark switch (handy on pages without a header, like Brain).
+ * Others don't get it, since every tool in it would be locked.
  */
+
+const noop = () => () => {};
 
 const HIDE_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/write', '/admin', '/onboarding', '/embed'];
 const TIMER_KEY = 'ks-global-timer';
@@ -27,6 +30,10 @@ export default function ProductivityHub() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const { toggleSidebar } = useNotes();
+  const { isDark, toggle: toggleTheme } = useThemeSwitch();
+  // The theme is known only in the browser: until hydrated, render as the server did.
+  const hydrated = useSyncExternalStore(noop, () => true, () => false);
+  const dark = hydrated && isDark;
   const [open, setOpen] = useState(false);
   const [focusOn, setFocusOn] = useState(false);
   const [timerOn, setTimerOn] = useState(false);
@@ -136,6 +143,24 @@ export default function ProductivityHub() {
             )}
           </button>
         ))}
+        <div className="mx-3 my-1 h-px bg-zinc-900/5 dark:bg-white/10" />
+        <button
+          type="button"
+          role="menuitemcheckbox"
+          aria-checked={dark}
+          tabIndex={open ? 0 : -1}
+          onClick={e => toggleTheme(e)}
+          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-900/5 dark:hover:bg-white/10"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-900/5 text-zinc-700 dark:bg-white/10 dark:text-slate-200">
+            {dark ? <Moon key="moon" className="ui-theme-icon h-4 w-4" /> : <Sun key="sun" className="ui-theme-icon h-4 w-4" />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-semibold text-zinc-800 dark:text-white">Giao diện</span>
+            <span className="block truncate text-xs text-zinc-500 dark:text-slate-400">Chuyển sang {dark ? 'sáng' : 'tối'}</span>
+          </span>
+          <span className="text-[11px] font-medium text-zinc-400">{dark ? 'Tối' : 'Sáng'}</span>
+        </button>
         <p className="px-3 pb-1.5 pt-2 text-[11px] text-zinc-400">Mở nhanh: ⌘ . hoặc Ctrl + .</p>
       </div>
 

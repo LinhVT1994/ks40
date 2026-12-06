@@ -1,14 +1,17 @@
 import 'server-only';
 import { BlobServiceClient } from '@azure/storage-blob';
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile, stat } from 'node:fs/promises';
+import { mkdir, writeFile, stat, unlink } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
 import path from 'node:path';
 
 const PRIVATE_ROOT = path.join(process.cwd(), 'storage', 'private');
 const PRIVATE_CONTAINER = process.env.AZURE_PRIVATE_CONTAINER_NAME ?? 'private-documents';
-const KEY = /^(files|shared|products)\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/;
+const KEY = /^(files|shared|products|brain)\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/;
+type Group = 'files' | 'shared' | 'products' | 'brain';
+/** Raster images a browser may show inline (no SVG: it can carry script). */
+const INLINE_IMAGES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif']);
 
 function service() {
   const connection = process.env.AZURE_STORAGE_CONNECTION_STRING;
@@ -16,7 +19,7 @@ function service() {
   return BlobServiceClient.fromConnectionString(connection);
 }
 
-export async function storePrivateFile(buffer: Buffer, group: 'files' | 'shared' | 'products', extension: string, mime: string) {
+export async function storePrivateFile(buffer: Buffer, group: Group, extension: string, mime: string) {
   const key = `${group}/${randomUUID()}.${extension}`;
   if (!KEY.test(key)) throw new Error('Invalid storage key');
   if (process.env.AZURE_STORAGE_CONNECTION_STRING) {
@@ -32,8 +35,20 @@ export async function storePrivateFile(buffer: Buffer, group: 'files' | 'shared'
   return `private:${key}`;
 }
 
+/** Remove a stored private file (azure-private: or private:). Missing files are fine; only call AFTER authorizing. */
+export async function deleteStoredFile(url: string) {
+  const key = url.startsWith('azure-private:') ? url.slice('azure-private:'.length) : url.startsWith('private:') ? url.slice('private:'.length) : '';
+  if (!KEY.test(key)) throw new Error('Invalid storage key');
+  if (url.startsWith('azure-private:')) {
+    await service().getContainerClient(PRIVATE_CONTAINER).getBlobClient(key).deleteIfExists();
+    return;
+  }
+  await unlink(path.join(PRIVATE_ROOT, key)).catch(e => { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; });
+}
+
 // Only call AFTER authorizing the associated article/package. No arbitrary fetch/SSRF.
-export async function downloadStoredFile(file: { url: string; name: string }) {
+// `inline`: the file's content type; a raster image is then shown in the page instead of downloaded.
+export async function downloadStoredFile(file: { url: string; name: string }, opts: { inline?: string } = {}) {
   let body: ReadableStream;
   let size: number | undefined;
   if (file.url.startsWith('azure-private:') || file.url.startsWith('https://')) {
@@ -62,9 +77,10 @@ export async function downloadStoredFile(file: { url: string; name: string }) {
     body = Readable.toWeb(createReadStream(location)) as ReadableStream;
   }
   const safeName = encodeURIComponent(file.name.replace(/[\r\n]/g, '')).replace(/['()*]/g, c => `%${c.charCodeAt(0).toString(16)}`);
+  const inline = !!opts.inline && INLINE_IMAGES.has(opts.inline);
   const headers = new Headers({
-    'Content-Type': 'application/octet-stream',
-    'Content-Disposition': `attachment; filename="download"; filename*=UTF-8''${safeName}`,
+    'Content-Type': inline ? opts.inline! : 'application/octet-stream',
+    'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="download"; filename*=UTF-8''${safeName}`,
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "default-src 'none'; sandbox",

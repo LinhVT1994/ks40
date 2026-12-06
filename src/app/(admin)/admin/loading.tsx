@@ -1,5 +1,5 @@
-import SectionLoader from '@/components/shared/SectionLoader';
+import { ListSkeleton, crumbs } from '@/features/admin/components/AdminSkeleton';
 
-export default function AdminLoading() {
-  return <SectionLoader label="Đang mở trang quản trị" />;
+export default function Loading() {
+  return <ListSkeleton breadcrumb={crumbs()} />;
 }
