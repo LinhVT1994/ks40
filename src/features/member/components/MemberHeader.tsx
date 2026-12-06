@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Mo
 import { usePathname } from 'next/navigation';
 import type { Session } from 'next-auth';
 import {
-  ArrowUpRight, BookOpen, Bookmark, Compass, FolderOpen, History,
+  ArrowUpRight, BookOpen, Bookmark, Brain, Compass, FolderOpen, History,
   Library, Menu, Moon, PenLine, Search, Settings, ShieldCheck, ShoppingCart, Store, Sun, Users, X,
   type LucideIcon,
 } from 'lucide-react';
@@ -19,6 +19,7 @@ import HeaderSearch from './HeaderSearch';
 import SearchOverlay from './SearchOverlay';
 import UserMenu from './UserMenu';
 import CartButton from '@/features/shop/components/CartButton';
+import { brainEntryUrl, showBrainLink } from '@/features/brain/lib/host';
 
 const noopSubscribe = () => () => {};
 
@@ -119,6 +120,7 @@ export default function MemberHeader({
   const personalNav: NavItem[] = [
     { href: '/bookmarks', label: 'Bài viết đã lưu', icon: Bookmark },
     { href: '/history', label: 'Lịch sử đọc', icon: History },
+    ...(showBrainLink(user?.role) ? [{ href: brainEntryUrl(), label: 'Brain', icon: Brain }] : []),
     { href: '/cart', label: 'Giỏ hàng', icon: ShoppingCart },
   ];
   const active = (href: string) => pathname === href || (href !== '/' && pathname.startsWith(href + '/'));

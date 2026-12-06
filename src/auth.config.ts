@@ -1,4 +1,19 @@
 import type { NextAuthConfig } from 'next-auth';
+import { allowedRedirect, isBrainHost } from '@/features/brain/lib/host';
+
+/*
+ * AUTH_COOKIE_DOMAIN (e.g. ".lenote.dev") shares the sign-in with brain.lenote.dev. The shared cookie gets
+ * its own name, so a host-only cookie from before can never shadow it (or survive a sign-out): everyone
+ * signs in again once when it is turned on.
+ */
+const cookieDomain = process.env.AUTH_COOKIE_DOMAIN?.trim() || undefined;
+const secureCookies = process.env.NODE_ENV === 'production';
+const sharedSessionCookie = cookieDomain ? {
+  sessionToken: {
+    name: `${secureCookies ? '__Secure-' : ''}lenote.session-token`,
+    options: { httpOnly: true, sameSite: 'lax' as const, path: '/', secure: secureCookies, domain: cookieDomain },
+  },
+} : undefined;
 
 // Edge-compatible config (không import Prisma hay bcrypt)
 export const authConfig: NextAuthConfig = {
@@ -6,7 +21,12 @@ export const authConfig: NextAuthConfig = {
     signIn: '/login',
     error:  '/login',
   },
+  ...(sharedSessionCookie ? { cookies: sharedSessionCookie } : {}),
   callbacks: {
+    // After signing in: this site or the Brain host (NEXT_PUBLIC_BRAIN_URL), never anywhere else.
+    redirect({ url, baseUrl }) {
+      return allowedRedirect(url, baseUrl);
+    },
     session({ session, token }) {
       if (token) {
         session.user.id = token.id as string;
@@ -19,9 +39,11 @@ export const authConfig: NextAuthConfig = {
       }
       return session;
     },
-    authorized({ auth, request: { nextUrl } }) {
+    authorized({ auth, request: { nextUrl, headers } }) {
       const isLoggedIn = !!auth?.user?.id && auth.user.status !== 'LOCKED';
       const path = nextUrl.pathname;
+      // brain.lenote.dev: "/" is the Brain home, not the feed; the Brain pages check sign-in themselves.
+      if (isBrainHost(headers.get('host')) && !['/login', '/register', '/forgot-password'].includes(path)) return true;
 
       const isAdminRoute      = path.startsWith('/admin');
       const isOnboardingRoute = path.startsWith('/onboarding');

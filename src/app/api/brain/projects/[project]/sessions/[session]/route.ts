@@ -1,4 +1,4 @@
-import { parseIdempotencyKey, parseListQuery, parseRecords, parseSessionKey, parseSessionPatch } from '@/features/brain/lib/input';
+import { decodeSegment, parseIdempotencyKey, parseListQuery, parseRecords, parseSessionKey, parseSessionPatch } from '@/features/brain/lib/input';
 import { brainRoute } from '@/features/brain/server/route';
 import { badRequest, isReply, noContent, preflight, readJson, reply } from '@/features/brain/server/http';
 import { addRecords, deleteSession, getSession, listRecords, updateSession } from '@/features/brain/server/store';
@@ -7,7 +7,7 @@ type P = { project: string; session: string };
 
 /** The session and its records in order (oldest first; ?order=desc, ?kind=, ?limit=, ?cursor= as for records). */
 export const GET = brainRoute<P>(async (req, viewer, { project, session }) => {
-  const key = parseSessionKey(session);
+  const key = parseSessionKey(decodeSegment(session));
   if (!key.ok) return badRequest(key.error);
   const q = parseListQuery(req.nextUrl.searchParams, { defaultOrder: 'asc' });
   if (!q.ok) return badRequest(q.error);
@@ -17,7 +17,7 @@ export const GET = brainRoute<P>(async (req, viewer, { project, session }) => {
 
 /** Add records to the session, creating it on first use. Same body as POST …/records. */
 export const POST = brainRoute<P>(async (req, viewer, { project, session }) => {
-  const key = parseSessionKey(session);
+  const key = parseSessionKey(decodeSegment(session));
   if (!key.ok) return badRequest(key.error);
   const idem = parseIdempotencyKey(req.headers.get('idempotency-key'));
   if (!idem.ok) return badRequest(idem.error);
@@ -30,7 +30,7 @@ export const POST = brainRoute<P>(async (req, viewer, { project, session }) => {
 
 /** Set the title, or mark the session ended ({ "title": …, "ended": true }). */
 export const PATCH = brainRoute<P>(async (req, viewer, { project, session }) => {
-  const key = parseSessionKey(session);
+  const key = parseSessionKey(decodeSegment(session));
   if (!key.ok) return badRequest(key.error);
   const read = await readJson(req);
   if (isReply(read)) return read;
@@ -41,7 +41,7 @@ export const PATCH = brainRoute<P>(async (req, viewer, { project, session }) => 
 
 /** Delete the session with its records and logs. */
 export const DELETE = brainRoute<P>(async (_req, viewer, { project, session }) => {
-  const key = parseSessionKey(session);
+  const key = parseSessionKey(decodeSegment(session));
   if (!key.ok) return badRequest(key.error);
   await deleteSession(viewer.id, project, key.value);
   return noContent();

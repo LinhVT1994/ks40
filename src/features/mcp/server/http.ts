@@ -3,10 +3,10 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { allowApiRequest } from '@/lib/rate-limit';
 import { bearerToken } from '../lib/keys';
-import { ERR, SUPPORTED_VERSIONS, handleMessage } from './protocol';
+import { ERR, SUPPORTED_VERSIONS, handleMessage, type ServerInfo, type Tool, type UiResource } from './protocol';
 import { SERVER_INFO, toolsFor } from './tools';
 import { UI_RESOURCES } from './ui';
-import { viewerFromToken } from './auth';
+import { viewerFromToken, type Viewer } from './auth';
 import { publicOrigin } from './oauth';
 
 /*
@@ -34,12 +34,16 @@ const rpcError = (status: number, code: number, message: string, headers?: Recor
 const clientIp = (req: NextRequest) =>
   req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
 
-export async function handleMcpPost(req: NextRequest, { requireAuth }: { requireAuth: boolean }) {
+/** One MCP server on this site: what it says it is and the tools it gives a caller. */
+export type McpServer = { info: ServerInfo; tools: (viewer: Viewer | null) => Tool[]; resources: UiResource[]; rateKey: string };
+const LENOTE: McpServer = { info: SERVER_INFO, tools: toolsFor, resources: UI_RESOURCES, rateKey: 'mcp' };
+
+export async function handleMcpPost(req: NextRequest, { requireAuth, server = LENOTE }: { requireAuth: boolean; server?: McpServer }) {
   const version = req.headers.get('mcp-protocol-version');
   if (version && !(SUPPORTED_VERSIONS as readonly string[]).includes(version)) {
     return rpcError(400, ERR.invalidRequest, `Unsupported MCP-Protocol-Version: ${version}`);
   }
-  if (!(await allowApiRequest('mcp', clientIp(req), RATE.limit, RATE.windowMs))) {
+  if (!(await allowApiRequest(server.rateKey, clientIp(req), RATE.limit, RATE.windowMs))) {
     return rpcError(429, ERR.invalidRequest, 'Too many requests, slow down.');
   }
 
@@ -58,16 +62,16 @@ export async function handleMcpPost(req: NextRequest, { requireAuth }: { require
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return rpcError(400, ERR.parse, 'Parse error'); }
 
-  const tools = toolsFor(viewer);
+  const tools = server.tools(viewer);
   // Batches were dropped from the spec in 2025-06-18; older clients may still send them.
   if (Array.isArray(body)) {
     if (body.length === 0 || body.length > 20) return rpcError(400, ERR.invalidRequest, 'Invalid batch');
     const replies = [];
-    for (const m of body) replies.push(await handleMessage(m, tools, SERVER_INFO, UI_RESOURCES));
+    for (const m of body) replies.push(await handleMessage(m, tools, server.info, server.resources));
     const sent = replies.filter(Boolean);
     return sent.length ? json(sent) : new NextResponse(null, { status: 202, headers: CORS });
   }
-  const reply = await handleMessage(body, tools, SERVER_INFO, UI_RESOURCES);
+  const reply = await handleMessage(body, tools, server.info, server.resources);
   return reply ? json(reply) : new NextResponse(null, { status: 202, headers: CORS });
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useSyncExternalStore } from 'react';
-import { UserPlus, FileText, MessageSquare, Star, Bell, ChevronRight } from 'lucide-react';
+import { UserPlus, FileText, MessageSquare, Star, Bell, Brain, ChevronRight } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import Link from 'next/link';
@@ -17,6 +17,7 @@ const TYPE_CONFIG: Record<string, { icon: React.ElementType, color: string, bg: 
   COMMENT_POSTED:    { icon: MessageSquare, color: 'text-violet-500',  bg: 'bg-violet-500/10' },
   USER_UPGRADED:     { icon: Star,          color: 'text-amber-500',   bg: 'bg-amber-500/10' },
   SYSTEM_ALERT:      { icon: Bell,          color: 'text-rose-500',    bg: 'bg-rose-500/10' },
+  BRAIN_ADMIN_ACCESS: { icon: Brain,        color: 'text-teal-500',    bg: 'bg-teal-500/10' },
 };
 
 const noopSubscribe = () => () => {};

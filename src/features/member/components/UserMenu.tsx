@@ -6,9 +6,10 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useThemeSwitch } from "@/hooks/useThemeSwitch";
 import { useSession } from "next-auth/react";
-import { Sun, Moon, User, Settings, LogOut, ShieldCheck, CalendarClock, Receipt, Store, Wallet } from "lucide-react";
+import { Sun, Moon, User, Settings, LogOut, ShieldCheck, CalendarClock, Receipt, Store, Wallet, Brain } from "lucide-react";
 import { signOut } from "next-auth/react";
 import Avatar from "@/components/shared/Avatar";
+import { brainEntryUrl, showBrainLink } from "@/features/brain/lib/host";
 
 export default function UserMenu() {
   const [isOpen, setIsOpen] = useState(false);
@@ -114,6 +115,15 @@ export default function UserMenu() {
               >
                 <User className="w-4 h-4" /> Trang cá nhân
               </a>
+            {showBrainLink(role) && (
+              <a
+                href={brainEntryUrl()}
+                className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+                onClick={() => setIsOpen(false)}
+              >
+                <Brain className="w-4 h-4" /> Brain
+              </a>
+            )}
             <a
               href="/consultations"
               className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"

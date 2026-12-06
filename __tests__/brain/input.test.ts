@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BRAIN_LIMITS, dedupeKeyOf, levelsFrom, parseFingerprints, parseIdempotencyKey, parseListQuery, parseLogs,
-  parseProjectCreate, parseProjectPatch, parseRecords, parseResolve, parseSessionKey, parseSessionPatch, resolveOutcome,
+  BRAIN_LIMITS, cleanFileName, parseLink, parseLinks, parseMemoryCreate, parseMemoryPatch, parseMemoryQuery, parseTags, cleanMime, dedupeKeyOf, levelsFrom, parseFingerprints, parseFileMeta, parseIdempotencyKey, parseListQuery, parseLogs,
+  parseProjectCreate, parseProjectPatch, parseRecords, parseResolve, parseSessionKey, parseSessionPatch, resolveOutcome, storageExtension,
 } from '@/features/brain/lib/input';
 
 const value = <T>(r: { ok: true; value: T } | { ok: false; error: string }): T => {
@@ -133,5 +133,104 @@ describe('requests', () => {
     for (const bad of ['limit=0', 'limit=201', 'limit=abc', 'since=soon', 'level=loud', 'where=nocolon', 'where=:x', "where=a'b:1", 'cursor=../x', 'order=up']) {
       expect(parseListQuery(new URLSearchParams(bad)).ok, bad).toBe(false);
     }
+  });
+});
+
+describe('file upload helpers', () => {
+  it('cleans file names', () => {
+    expect(cleanFileName('C:\\Users\\a\\Báo cáo.pdf')).toBe('Báo cáo.pdf');
+    expect(cleanFileName('../../etc/passwd')).toBe('passwd');
+    expect(cleanFileName('...hidden')).toBe('hidden');
+    expect(cleanFileName('a<b>:c?.txt')).toBe('a_b__c_.txt');
+    expect(cleanFileName('   ')).toBe('file');
+    const long = cleanFileName(`${'x'.repeat(300)}.xlsx`);
+    expect(long).toHaveLength(BRAIN_LIMITS.fileNameChars);
+    expect(long.endsWith('.xlsx')).toBe(true);
+  });
+
+  it('derives a safe storage extension', () => {
+    expect(storageExtension('a.PDF')).toBe('pdf');
+    expect(storageExtension('a.tar.gz')).toBe('gz');
+    expect(storageExtension('noext')).toBe('bin');
+    expect(storageExtension('a.ph p')).toBe('bin');
+  });
+
+  it('keeps only well-formed content types', () => {
+    expect(cleanMime('Text/CSV; charset=utf-8')).toBe('text/csv');
+    expect(cleanMime('')).toBe('application/octet-stream');
+    expect(cleanMime('text/html\r\nX: y')).toBe('application/octet-stream');
+  });
+
+  it('parses kind and note', () => {
+    expect(parseFileMeta(undefined, undefined)).toEqual({ ok: true, value: { kind: null, note: null } });
+    expect(parseFileMeta('report', '  ghi chú ')).toEqual({ ok: true, value: { kind: 'report', note: 'ghi chú' } });
+    expect(parseFileMeta(undefined, 'x'.repeat(BRAIN_LIMITS.noteChars + 1)).ok).toBe(false);
+  });
+});
+
+describe('memories', () => {
+  const P = 'cmx9vzlit00tlqipdzylglizl';
+
+  it('parses a memory, leaving unsent fields null', () => {
+    const r = parseMemoryCreate({ title: '  Quy ước đặt tên  ', content: 'Dầm: D{b}x{h}\r\nCột: C{b}x{h}\u0007' });
+    expect(r).toEqual({ ok: true, value: {
+      title: 'Quy ước đặt tên', content: 'Dầm: D{b}x{h}\nCột: C{b}x{h}', kind: null, tags: null, pinned: null,
+      project: null, session: null, key: null, source: null, links: [],
+    } });
+  });
+
+  it('takes project, session, key, tags and kind', () => {
+    const r = parseMemoryCreate({ title: 't', content: 'c', project: P, session: 's-1', key: 'naming', kind: 'Decision', tags: ['#BIM', 'bim', 'Revit'], pinned: true, source: 'claude-code' });
+    expect(r.ok && r.value).toMatchObject({ project: P, session: 's-1', key: 'naming', kind: 'decision', tags: ['bim', 'revit'], pinned: true, source: 'claude-code' });
+    expect(parseMemoryCreate({ title: 't', content: 'c', project: 'global' }).ok && true).toBe(true);
+  });
+
+  it('rejects bad memories', () => {
+    expect(parseMemoryCreate({ content: 'c' }).ok).toBe(false);
+    expect(parseMemoryCreate({ title: 't', content: '   ' }).ok).toBe(false);
+    expect(parseMemoryCreate({ title: 't', content: 'x'.repeat(BRAIN_LIMITS.memoryChars + 1) }).ok).toBe(false);
+    expect(parseMemoryCreate({ title: 't', content: 'c', session: 's' }).ok).toBe(false); // a shared memory has no session
+    expect(parseMemoryCreate({ title: 't', content: 'c', project: '../x' }).ok).toBe(false);
+    expect(parseMemoryCreate({ title: 't', content: 'c', pinned: 'yes' }).ok).toBe(false);
+    expect(parseTags(Array.from({ length: BRAIN_LIMITS.memoryTags + 1 }, (_, i) => `t${i}`)).ok).toBe(false);
+  });
+
+  it('parses patches', () => {
+    expect(parseMemoryPatch({ pinned: false, project: 'global' })).toEqual({ ok: true, value: { pinned: false, project: null } });
+    expect(parseMemoryPatch({}).ok).toBe(false);
+    expect(parseMemoryPatch({ title: '' }).ok).toBe(false);
+  });
+
+  it('parses list filters', () => {
+    expect(parseMemoryQuery(new URLSearchParams(''))).toEqual({ ok: true, value: { project: undefined, includeGlobal: true, tag: null, pinned: false, unreviewed: false, stale: false, superseded: 'exclude' } });
+    expect(parseMemoryQuery(new URLSearchParams(`project=${P}&shared=false&tag=%23BIM&pinned=true`)))
+      .toEqual({ ok: true, value: { project: P, includeGlobal: false, tag: 'bim', pinned: true, unreviewed: false, stale: false, superseded: 'exclude' } });
+    expect(parseMemoryQuery(new URLSearchParams('project=global')).ok && parseMemoryQuery(new URLSearchParams('project=global'))).toMatchObject({ value: { project: null } });
+    expect(parseMemoryQuery(new URLSearchParams('pinned=1')).ok).toBe(false);
+    expect(parseMemoryQuery(new URLSearchParams('unreviewed=true&stale=true&superseded=only'))).toMatchObject({ value: { unreviewed: true, stale: true, superseded: 'only' } });
+    expect(parseMemoryQuery(new URLSearchParams('superseded=all')).ok).toBe(false);
+    expect(parseMemoryQuery(new URLSearchParams('stale=yes')).ok).toBe(false);
+  });
+});
+
+describe('memory links', () => {
+  const M = 'cmx9vzlit00tlqipdzylglizl';
+  it('reads direction from to/from and keeps a branch condition', () => {
+    expect(value(parseLink({ to: M, relation: 'causes' }))).toEqual({ other: M, relation: 'causes', condition: null, direction: 'out' });
+    expect(value(parseLink({ from: M, relation: 'branch', condition: ' nhịp > 9 m ' }))).toEqual({ other: M, relation: 'branch', condition: 'nhịp > 9 m', direction: 'in' });
+  });
+  it('rejects bad links', () => {
+    expect(parseLink({ to: M, from: M, relation: 'causes' }).ok).toBe(false);
+    expect(parseLink({ relation: 'causes' }).ok).toBe(false);
+    expect(parseLink({ to: 'x', relation: 'causes' }).ok).toBe(false);
+    expect(parseLink({ to: M, relation: 'because' }).ok).toBe(false);
+    expect(parseLink({ to: M, relation: 'causes', condition: 'nếu' }).ok).toBe(false);
+    expect(parseLink({ to: M, relation: 'branch', condition: 'x'.repeat(201) }).ok).toBe(false);
+  });
+  it('parses a list, with a cap', () => {
+    expect(value(parseLinks(undefined))).toEqual([]);
+    expect(parseLinks({}).ok).toBe(false);
+    expect(parseLinks(Array(BRAIN_LIMITS.linksPerRequest + 1).fill({ to: M, relation: 'related' })).ok).toBe(false);
+    expect(parseMemoryCreate({ title: 't', content: 'c', links: [{ to: M, relation: 'nope' }] }).ok).toBe(false);
   });
 });

@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
       `connect-src 'self' https: ${process.env.NODE_ENV === 'development' ? 'ws: wss:' : ''}`,
       "frame-src 'self' https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
       "media-src 'self' blob: https:",
+      // The Brain map runs its ForceAtlas2 layout in a worker built from a blob URL.
+      "worker-src 'self' blob:",
       "object-src 'none'", "base-uri 'self'", "form-action 'self'", ...(frameAncestors ? [`frame-ancestors ${frameAncestors}`] : []),
     ].join('; ');
     const common = [

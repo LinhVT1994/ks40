@@ -73,6 +73,9 @@ model User {
   brainFingerprints      BrainFingerprint[]
   brainRecords           BrainRecord[]
   brainLogs              BrainLog[]
+  brainFiles             BrainFile[]
+  brainMemories          BrainMemory[]
+  brainMemoryLinks       BrainMemoryLink[]
 }
 
 model Note {
@@ -633,6 +636,7 @@ enum ActivityType {
   COMMENT_POSTED
   USER_UPGRADED
   SYSTEM_ALERT
+  BRAIN_ADMIN_ACCESS
 }
 
 enum Occupation {
@@ -1082,6 +1086,8 @@ model BrainProject {
   sessions     BrainSession[]
   records      BrainRecord[]
   logs         BrainLog[]
+  files        BrainFile[]
+  memories     BrainMemory[]
 
   @@index([userId, lastActiveAt])
 }
@@ -1113,6 +1119,8 @@ model BrainSession {
   project   BrainProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   records   BrainRecord[]
   logs      BrainLog[]
+  files     BrainFile[]
+  memories  BrainMemory[]
 
   @@unique([projectId, key])
   @@index([projectId, lastAt])
@@ -1173,4 +1181,92 @@ model BrainLog {
   @@index([sessionId, at])
   @@index([userId])
   @@index([createdAt])
+}
+
+/// A file stored in a project: a PDF export, a screenshot, a spreadsheet… sent by a client or uploaded on the Brain site.
+/// The bytes live in private storage (lib/private-files, group "brain"); only the owner can download them.
+model BrainFile {
+  id         String        @id @default(cuid())
+  userId     String
+  projectId  String
+  sessionId  String?
+  /// File name as sent, cleaned (no path, no control characters).
+  name       String
+  /// Content type as sent; downloads are always served as attachments.
+  mime       String
+  size       Int
+  sha256     String
+  /// Where the bytes are: "azure-private:brain/<uuid>.<ext>" or "private:brain/<uuid>.<ext>".
+  storageKey String
+  /// The client's own label, like a record's kind ("export", "screenshot"…).
+  kind       String?
+  note       String?
+  dedupeKey  String?
+  createdAt  DateTime      @default(now())
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project    BrainProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  session    BrainSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, dedupeKey])
+  @@index([projectId, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([userId])
+}
+
+/// Something worth remembering for later work: a decision, a convention, a preference, a fact. Written by
+/// tools and AI agents through /api/brain/memories, or by the user. projectId null = shared by all projects.
+model BrainMemory {
+  id         String            @id @default(cuid())
+  userId     String
+  projectId  String?
+  /// The session it was learned in, if any; the memory outlives the session.
+  sessionId  String?
+  /// "<projectId or global>:<key>" when the client gave a key, so writing the same key again updates it.
+  scopeKey   String?
+  /// Free label, e.g. "decision", "convention", "preference", "fact".
+  kind       String            @default("note")
+  title      String
+  /// Markdown.
+  content    String
+  tags       String[]          @default([])
+  pinned     Boolean           @default(false)
+  /// Which tool or agent wrote it ("claude-code", "revit-addin"…), or null when the user did.
+  source     String?
+  /// When the user last looked it over ("Đã xem", or an edit of theirs). A memory a tool wrote (source set) and
+  /// changed after that, or never looked at, is "chưa duyệt". Setting it keeps updatedAt as it was.
+  reviewedAt DateTime?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project    BrainProject?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  session    BrainSession?     @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  linksOut   BrainMemoryLink[] @relation("MemoryLinkFrom")
+  linksIn    BrainMemoryLink[] @relation("MemoryLinkTo")
+
+  @@unique([userId, scopeKey])
+  @@index([userId, updatedAt])
+  @@index([projectId, updatedAt])
+}
+
+/// A directed link between two memories, so they form a graph that agents can walk:
+///   causes     "A leads to B" (B exists because of A; walking back answers "why?")
+///   supersedes "A replaces B" (B is outdated)
+///   related    "A is related to B"
+///   branch     a decision tree edge: from a question/decision A to the outcome B when `condition` holds
+model BrainMemoryLink {
+  id        String      @id @default(cuid())
+  userId    String
+  fromId    String
+  toId      String
+  relation  String
+  /// Branches: when to take this branch ("nhịp > 9 m", "ngược lại"). Free text: the agent judges it.
+  condition String?
+  createdAt DateTime    @default(now())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  from      BrainMemory @relation("MemoryLinkFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to        BrainMemory @relation("MemoryLinkTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId, relation])
+  @@index([toId])
+  @@index([userId])
 }
