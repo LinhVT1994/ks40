@@ -63,7 +63,7 @@ export default function ImagePositionPicker({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full ${aspectClass} rounded-xl overflow-hidden cursor-crosshair select-none border border-zinc-300 dark:border-white/10`}
+      className={`group relative w-full ${aspectClass} rounded-2xl overflow-hidden cursor-crosshair select-none ring-1 ring-black/5 dark:ring-white/10`}
       style={{ backgroundImage: `url('${src}')`, backgroundSize: 'cover', backgroundPosition: position }}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
@@ -74,11 +74,11 @@ export default function ImagePositionPicker({
       onTouchEnd={() => setIsDragging(false)}
     >
       {/* Dim overlay */}
-      <div className="absolute inset-0 bg-black/20 pointer-events-none" />
+      <div className={`absolute inset-0 bg-black/25 pointer-events-none transition-opacity ${isDragging ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
 
       {/* Focal point crosshair */}
       <div
-        className="absolute w-8 h-8 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+        className={`absolute w-8 h-8 -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-opacity ${isDragging ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
         style={{ left: `${x}%`, top: `${y}%` }}
       >
         <div className="absolute inset-0 rounded-full border-2 border-white shadow-lg shadow-black/50" />
@@ -87,13 +87,13 @@ export default function ImagePositionPicker({
       </div>
 
       {/* Top-right action buttons */}
-      <div className="absolute top-2 right-2 flex items-center gap-1.5" data-no-drag>
+      <div className="absolute top-2 right-2 flex items-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100" data-no-drag>
         {onUpload && (
           <button
             type="button"
             onClick={onUpload}
-            className="p-1.5 bg-black/50 hover:bg-black/70 backdrop-blur-sm rounded-lg text-white transition-colors"
-            title="Đổi ảnh"
+            className="p-2 bg-black/55 hover:bg-black/75 backdrop-blur-sm rounded-lg text-white transition-colors"
+            title="Đổi ảnh" aria-label="Đổi ảnh"
           >
             <ImagePlus className="w-3.5 h-3.5" />
           </button>
@@ -102,8 +102,8 @@ export default function ImagePositionPicker({
           <button
             type="button"
             onClick={onClear}
-            className="p-1.5 bg-black/50 hover:bg-rose-500/80 backdrop-blur-sm rounded-lg text-white transition-colors"
-            title="Xóa ảnh"
+            className="p-2 bg-black/55 hover:bg-rose-500/80 backdrop-blur-sm rounded-lg text-white transition-colors"
+            title="Xóa ảnh" aria-label="Xóa ảnh"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -111,7 +111,7 @@ export default function ImagePositionPicker({
       </div>
 
       {/* Bottom hint */}
-      <div className="absolute bottom-2 left-2 flex items-center gap-1.5 text-[10px] font-semibold text-white/80 bg-black/40 backdrop-blur-sm px-2 py-1 rounded-md select-none pointer-events-none">
+      <div className={`absolute bottom-2 left-2 flex items-center gap-1.5 text-[11px] font-medium text-white bg-black/50 backdrop-blur-sm px-2 py-1 rounded-md select-none pointer-events-none transition-opacity ${isDragging ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
         <Move className="w-3 h-3" />
         {isDragging ? 'Đang điều chỉnh…' : 'Kéo để chọn vùng hiển thị'}
       </div>

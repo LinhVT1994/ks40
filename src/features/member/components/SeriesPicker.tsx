@@ -36,11 +36,11 @@ export default function SeriesPicker({ value, onChange }: { value: string | null
   const selected = series?.find(s => s.id === value);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label className="text-[10px] font-semibold text-zinc-500 uppercase tracking-[0.2em] flex items-center gap-2">
-          <Layers className="w-3.5 h-3.5" /> Series (tuỳ chọn)
-        </label>
+        <span className="flex items-center gap-1.5 text-[13px] font-medium text-zinc-700 dark:text-slate-200">
+          <Layers className="w-3.5 h-3.5 text-zinc-400" /> Series <span className="font-normal text-zinc-400">· tuỳ chọn</span>
+        </span>
         {!creating && (
           <button type="button" onClick={() => setCreating(true)} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">
             <Plus className="w-3.5 h-3.5" /> Tạo series mới

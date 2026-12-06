@@ -969,3 +969,59 @@ blockquote:hover div:last-child::after {
 .prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6 {
   text-align: left !important;
 }
+
+/* ── Visual article editor ("Dễ dùng", Tiptap) ─────────────────────────────── */
+.lenote-visual { min-height: 60vh; font-size: 1.0625rem; line-height: 1.8; }
+.lenote-visual > :first-child { margin-top: 0; }
+.lenote-visual .is-empty::before {
+  content: attr(data-placeholder);
+  float: left; height: 0; pointer-events: none;
+  color: var(--color-zinc-400);
+}
+.lenote-visual a { color: var(--color-primary, #2563eb); cursor: text; }
+.lenote-visual img { border-radius: 0.75rem; margin-inline: auto; }
+.lenote-visual img.ProseMirror-selectednode,
+.lenote-visual .lenote-raw-html.ProseMirror-selectednode { outline: 3px solid color-mix(in oklab, var(--color-primary, #2563eb) 45%, transparent); outline-offset: 2px; }
+.lenote-visual ul[data-type="taskList"] { list-style: none; padding-left: 0.25rem; }
+.lenote-visual ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 0.6rem; }
+.lenote-visual ul[data-type="taskList"] li > label { margin-top: 0.35em; user-select: none; }
+.lenote-visual ul[data-type="taskList"] li > label input { width: 1rem; height: 1rem; accent-color: var(--color-primary, #2563eb); }
+.lenote-visual ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
+.lenote-visual ul[data-type="taskList"] li > div > p { margin: 0; }
+.lenote-visual table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.lenote-visual th, .lenote-visual td { border: 1px solid var(--color-zinc-200); padding: 0.4rem 0.6rem; vertical-align: top; position: relative; }
+.dark .lenote-visual th, .dark .lenote-visual td { border-color: rgb(255 255 255 / 0.12); }
+.lenote-visual th { background: var(--color-zinc-50); font-weight: 600; }
+.dark .lenote-visual th { background: rgb(255 255 255 / 0.04); }
+.lenote-visual td p, .lenote-visual th p { margin: 0; }
+.lenote-visual .selectedCell::after { content: ''; position: absolute; inset: 0; background: color-mix(in oklab, var(--color-primary, #2563eb) 12%, transparent); pointer-events: none; }
+.lenote-raw-html { margin: 1.5rem 0; border: 1px dashed var(--color-zinc-300); border-radius: 0.75rem; padding: 0.75rem; background: var(--color-zinc-50); }
+.dark .lenote-raw-html { border-color: rgb(255 255 255 / 0.15); background: rgb(255 255 255 / 0.03); }
+.lenote-raw-html__label { margin: 0 0 0.5rem !important; font-size: 0.75rem; font-weight: 500; color: var(--color-zinc-500); }
+.lenote-raw-html code { display: block; white-space: pre-wrap; word-break: break-all; font-size: 0.75rem; color: var(--color-zinc-600); }
+.lenote-raw-html__video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 0.5rem; pointer-events: none; }
+
+/* Lenote's own blocks in the visual editor (see lenoteBlocks.ts): the raw tag is hidden, a label shows instead. */
+.lenote-visual .lenote-raw-tag { font-size: 0; }
+.lenote-visual .lenote-tag {
+  display: inline-block; margin-right: 0.4rem; font-size: 0.68rem; font-weight: 600; font-style: normal;
+  letter-spacing: 0.14em; text-transform: uppercase; user-select: none; vertical-align: 0.1em;
+}
+.lenote-visual blockquote.lenote-callout {
+  --c: var(--color-blue-500);
+  margin: 1.75rem 0; padding: 0.9rem 1.2rem; border: 1px solid color-mix(in oklab, var(--c) 30%, transparent);
+  border-radius: 1rem; background: color-mix(in oklab, var(--c) 7%, transparent); font-style: normal; color: inherit; quotes: none;
+}
+.lenote-visual blockquote.lenote-callout p::before, .lenote-visual blockquote.lenote-callout p::after { content: none; }
+.lenote-visual blockquote.lenote-callout p { margin: 0.25rem 0; }
+.lenote-visual blockquote.lenote-callout .lenote-tag { color: var(--c); }
+.lenote-visual blockquote.lenote-callout--tip { --c: var(--color-emerald-500); }
+.lenote-visual blockquote.lenote-callout--important { --c: var(--color-indigo-500); }
+.lenote-visual blockquote.lenote-callout--warning { --c: var(--color-amber-500); }
+.lenote-visual blockquote.lenote-callout--caution { --c: var(--color-rose-500); }
+.lenote-visual blockquote.lenote-callout--details, .lenote-visual blockquote.lenote-callout--carousel { --c: var(--color-zinc-500); }
+.lenote-visual .lenote-details-summary { font-weight: 600; }
+.lenote-visual .lenote-callout--carousel img { display: inline-block; height: 8rem; width: auto; margin: 0.4rem 0.5rem 0.2rem 0; object-fit: cover; }
+.lenote-visual p.lenote-dropcap .lenote-tag { color: var(--color-amber-600); }
+.lenote-visual a[href^="glossary:"] { color: var(--color-emerald-600); text-decoration-style: dotted; text-underline-offset: 4px; }
+.dark .lenote-visual a[href^="glossary:"] { color: var(--color-emerald-400); }

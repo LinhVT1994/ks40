@@ -4,11 +4,11 @@ import React, { useState, useTransition, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import MemberStep1 from './MemberStep1';
-import MemberStep2 from './MemberStep2';
+import MemberStep2, { countWords } from './MemberStep2';
 import MemberStep3 from './MemberStep3';
 import { createMemberArticleAction, updateMemberArticleAction, submitMemberArticleAction } from '@/features/member/actions/write';
 import type { TopicItem } from '@/features/admin/actions/topic';
-import { Loader2, AlertCircle, Search } from 'lucide-react';
+import { Loader2, AlertCircle, Search, ArrowLeft, Check, ChevronLeft, CloudOff, Cloud } from 'lucide-react';
 import ArticleSeoSheet from './ArticleSeoSheet';
 import { toast } from 'sonner';
 
@@ -36,6 +36,18 @@ interface Props {
   editArticle?: EditData;
 }
 
+/** A topic anywhere in the tree (articles usually sit in a sub-topic). */
+function findTopic(topics: TopicItem[], id: string): TopicItem | undefined {
+  for (const t of topics) {
+    if (t.id === id) return t;
+    const inner = t.children?.length ? findTopic(t.children, id) : undefined;
+    if (inner) return inner;
+  }
+  return undefined;
+}
+
+const STEPS = ['Thông tin', 'Nội dung', 'Gửi duyệt'] as const;
+
 export default function MemberArticleStepper({ topics, editArticle }: Props) {
   const router = useRouter();
   const { data: session } = useSession();
@@ -47,6 +59,12 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
 
   // Autosave status
   const [savingStatus, setSavingStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  // ⌘S asks for a save now instead of after the usual pause.
+  const [saveNow, setSaveNow] = useState(0);
+  // Changes not saved yet: warn before leaving the page.
+  const dirtyRef = useRef(false);
+  const firstRun = useRef(true);
   const [currentId, setCurrentId] = useState<string | undefined>(editArticle?.id);
   // Mirror currentId in a ref so the autosave effect can read the latest value
   // without re-running every time it changes (avoids a wasteful second save and
@@ -62,6 +80,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const isEdit = !!editArticle;
+  const firstSave = useRef(0);
 
   // Step 1: Info
   const [title, setTitle] = useState(editArticle?.title ?? '');
@@ -83,6 +102,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
   // Autosave logic
   useEffect(() => {
     // Only autosave if we have the minimum requirements (Title & Topic)
+    if (firstRun.current) firstRun.current = false; else dirtyRef.current = true;
     if (!title || !topicId) return;
 
     const timer = setTimeout(async () => {
@@ -93,7 +113,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
       const savedScrollTop = scrollEl?.scrollTop ?? 0;
 
       setSavingStatus('saving');
-      const readTime = Math.max(1, Math.ceil(content.split(/\s+/).length / 200));
+      const readTime = Math.max(1, Math.ceil(countWords(content) / 200));
 
       const data = {
         title, slug, summary, overview, objectives,
@@ -101,6 +121,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
         thumbnail: thumbnail || undefined, thumbnailPosition,
         topicId, tags, readTime, seriesId
       };
+      dirtyRef.current = false;
 
       try {
         const id = currentIdRef.current;
@@ -117,6 +138,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
           }
         }
         setSavingStatus('saved');
+        setSavedAt(new Date());
 
         // Restore scroll across multiple frames to ensure it sticks during revalidation
         if (scrollEl && savedScrollTop > 0) {
@@ -130,20 +152,31 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
           setTimeout(restore, 50); // Fallback for slower RSC patches
         }
 
-        // Reset to idle after a show period
-        setTimeout(() => setSavingStatus('idle'), 3000);
       } catch (err) {
         console.error('Autosave error:', err);
+        dirtyRef.current = true;
         setSavingStatus('error');
       }
-    }, 2000);
+    }, saveNow && firstSave.current !== saveNow ? 0 : 2000);
+    firstSave.current = saveNow;
 
     return () => clearTimeout(timer);
-  }, [title, slug, topicId, content, summary, overview, objectives, tags, cover, thumbnail, seriesId]);
+  }, [title, slug, topicId, content, summary, overview, objectives, tags, cover, thumbnail, seriesId, saveNow]);
+
+  // ⌘S / Ctrl+S saves the draft right away; leaving with unsaved changes asks first.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); setSaveNow(n => n + 1); }
+    };
+    const onLeave = (e: BeforeUnloadEvent) => { if (dirtyRef.current) e.preventDefault(); };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('beforeunload', onLeave);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('beforeunload', onLeave); };
+  }, []);
 
   const handlePublish = () => {
     setError(null);
-    const readTime = Math.max(1, Math.ceil(content.split(/\s+/).length / 200));
+    const readTime = Math.max(1, Math.ceil(countWords(content) / 200));
 
     const data = {
       title,
@@ -194,7 +227,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
 
   const handleSaveOnly = () => {
     setError(null);
-    const readTime = Math.max(1, Math.ceil(content.split(/\s+/).length / 200));
+    const readTime = Math.max(1, Math.ceil(countWords(content) / 200));
 
     const data = {
       title, slug, summary, overview, objectives, 
@@ -218,92 +251,106 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
     });
   };
 
+  const topic = findTopic(topics, topicId);
+  const canSave = !!title.trim() && !!topicId;
+  const saveLabel =
+    savingStatus === 'saving' ? 'Đang lưu…'
+    : savingStatus === 'error' ? 'Chưa lưu được'
+    : savedAt ? `Đã lưu ${savedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
+    : canSave ? (currentId ? 'Đã lưu' : 'Chưa lưu')
+    : 'Nhập tiêu đề và chủ đề để tự lưu';
+  const leave = () => {
+    if (dirtyRef.current && !window.confirm('Có thay đổi chưa được lưu. Vẫn thoát?')) return;
+    dirtyRef.current = false;
+    router.back();
+  };
+
   return (
     <div className="fixed inset-0 z-[300000] flex flex-col h-screen w-screen overflow-hidden bg-background-light dark:bg-background-dark">
-      {/* Immersive Header / Local Nav */}
-      <div className="flex items-center justify-between px-6 py-4 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-zinc-300 dark:border-white/5 shrink-0 z-50">
-        <div className="flex items-center gap-4">
-          <h1 className="text-sm font-semibold text-zinc-800 dark:text-white uppercase tracking-widest">
-            {currentId ? 'Chỉnh sửa bài viết' : 'Viết bài mới'}
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-8">
-          {/* Stepper Dots/Status */}
-          <div className="hidden md:flex items-center gap-3">
-            {[1, 2, 3].map(s => (
-              <div key={s} className="flex items-center gap-2">
-                <div className={`w-2 h-2 rounded-full transition-all ${
-                  step === s ? 'bg-brand ring-4 ring-primary/20 scale-125' :
-                  step > s ? 'bg-emerald-500' : 'bg-zinc-200 dark:bg-white/10'
-                }`} />
-                <span className={`text-[10px] font-semibold uppercase tracking-widest ${
-                  step === s ? 'text-zinc-800 dark:text-white' : 'text-zinc-500'
-                }`}>
-                  {s === 1 ? 'Thông tin' : s === 2 ? 'Nội dung' : 'Gửi duyệt'}
-                </span>
-                {s < 3 && <div className="w-8 h-px bg-zinc-100 dark:bg-white/5 mx-2" />}
-              </div>
-            ))}
+      {/* Header: leave + save status, the steps, the actions. */}
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 md:gap-4 px-4 md:px-6 h-16 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-zinc-200 dark:border-white/5 shrink-0 z-50">
+        <div className="flex min-w-0 items-center gap-3">
+          <button type="button" onClick={leave} title="Thoát trình viết" aria-label="Thoát trình viết"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white transition-colors">
+            <ArrowLeft className="h-[18px] w-[18px]" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="truncate text-sm font-semibold text-zinc-900 dark:text-white">
+              {title.trim() || (currentId ? 'Chỉnh sửa bài viết' : 'Bài viết mới')}
+            </h1>
+            <p className={`flex items-center gap-1 text-xs ${savingStatus === 'error' ? 'text-rose-600' : 'text-zinc-500'}`} aria-live="polite"
+              title={canSave ? 'Bản nháp tự lưu sau mỗi lần sửa. Nhấn ⌘S / Ctrl+S để lưu ngay.' : undefined}>
+              {savingStatus === 'saving' ? <Loader2 className="h-3 w-3 animate-spin" />
+                : savingStatus === 'error' ? <CloudOff className="h-3 w-3" />
+                : savedAt ? <Check className="h-3 w-3 text-emerald-500" />
+                : <Cloud className="h-3 w-3" />}
+              <span className="shrink-0 md:hidden">Bước {step}/3 ·</span>
+              <span className="truncate">{saveLabel}</span>
+              {savingStatus === 'error' && (
+                <button type="button" onClick={() => setSaveNow(n => n + 1)} className="ml-1 font-medium underline underline-offset-2">Thử lại</button>
+              )}
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-6">
-           <div className="flex items-center gap-2">
-             {/* SEO is set by admins only. It lives on the saved article, so it needs the draft to exist first (autosave creates it). */}
-             {isAdmin && <button
-               type="button"
-               onClick={() => setSeoOpen(true)}
-               disabled={!currentId}
-               title={currentId ? 'Tiêu đề, mô tả và ảnh chia sẻ cho Google và mạng xã hội' : 'Nhập tiêu đề để lưu nháp trước'}
-               className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-600 dark:text-slate-300 rounded-xl border border-zinc-300 dark:border-white/10 hover:border-primary/40 hover:text-primary transition-colors disabled:opacity-40 disabled:pointer-events-none"
-             >
-               <Search className="w-3.5 h-3.5" /> SEO
-             </button>}
-             <button 
-               onClick={() => router.back()}
-               className="px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400 hover:text-rose-500 transition-colors mr-2"
-             >
-               Hủy bỏ
-             </button>
+        {/* Steps: each one can be opened directly. */}
+        <nav aria-label="Các bước" className="hidden md:flex items-center gap-1 rounded-full bg-zinc-100 p-1 dark:bg-white/5">
+          {STEPS.map((label, i) => {
+            const s = i + 1;
+            return (
+              <button key={s} type="button" onClick={() => setStep(s)} aria-current={step === s ? 'step' : undefined}
+                className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-all ${
+                  step === s ? 'bg-white text-zinc-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                }`}>
+                <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] font-semibold ${
+                  step > s ? 'bg-emerald-500 text-white' : step === s ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' : 'bg-zinc-200 text-zinc-500 dark:bg-white/10'
+                }`}>
+                  {step > s ? <Check className="h-3 w-3" /> : s}
+                </span>
+                {label}
+              </button>
+            );
+          })}
+        </nav>
 
-             {step > 1 && (
-               <button 
-                 onClick={() => setStep(prev => prev - 1)}
-                 className="px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-500 hover:text-zinc-800 dark:hover:text-white transition-colors"
-               >
-                 Quay lại
-               </button>
-             )}
-             
-             {step < 3 ? (
-               <button 
-                 onClick={() => setStep(prev => prev + 1)}
-                 className="px-6 py-2 bg-zinc-800 dark:bg-brand text-white text-[10px] font-semibold uppercase tracking-widest rounded-xl hover:opacity-90 transition-all shadow-lg shadow-primary/10 cursor-pointer"
-               >
-                 Tiếp theo
-               </button>
-             ) : (
-               <div className="flex items-center gap-2">
-                 <button 
-                    onClick={handleSaveOnly}
-                    disabled={isPending}
-                    className="px-6 py-2 bg-zinc-100 dark:bg-white/5 text-zinc-800 dark:text-white text-[10px] font-semibold uppercase tracking-widest rounded-xl hover:opacity-90 transition-all border border-zinc-300 dark:border-white/5 cursor-pointer"
-                 >
-                    Lưu nháp
-                 </button>
-                 <button 
-                    onClick={handlePublish}
-                    disabled={isPending}
-                    className="px-6 py-2 bg-emerald-600 text-white text-[10px] font-semibold uppercase tracking-widest rounded-xl hover:opacity-90 transition-all shadow-lg shadow-emerald-500/10 flex items-center gap-2 cursor-pointer"
-                 >
-                    {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Gửi bài viết'}
-                 </button>
-               </div>
-             )}
-           </div>
+        <div className="flex items-center justify-end gap-2">
+          {/* SEO is set by admins only. It lives on the saved article, so it needs the draft to exist first (autosave creates it). */}
+          {isAdmin && <button
+            type="button"
+            onClick={() => setSeoOpen(true)}
+            disabled={!currentId}
+            title={currentId ? 'Tiêu đề, mô tả và ảnh chia sẻ cho Google và mạng xã hội' : 'Nhập tiêu đề để lưu nháp trước'}
+            className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full border border-zinc-200 px-3.5 text-[13px] font-medium text-zinc-600 transition-colors hover:border-primary/40 hover:text-primary disabled:pointer-events-none disabled:opacity-40 dark:border-white/10 dark:text-slate-300"
+          >
+            <Search className="h-3.5 w-3.5" /> SEO
+          </button>}
+
+          {step > 1 && (
+            <button type="button" onClick={() => setStep(prev => prev - 1)} aria-label="Quay lại bước trước"
+              className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 sm:px-3.5 text-[13px] font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white">
+              <ChevronLeft className="h-4 w-4 sm:hidden" /><span className="hidden sm:inline">Quay lại</span>
+            </button>
+          )}
+
+          {step < 3 ? (
+            <button type="button" onClick={() => setStep(prev => prev + 1)}
+              className="h-9 rounded-full bg-zinc-900 px-5 text-[13px] font-semibold text-white transition-all hover:opacity-90 dark:bg-white dark:text-zinc-900">
+              Tiếp theo
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={handleSaveOnly} disabled={isPending}
+                className="h-9 whitespace-nowrap rounded-full border border-zinc-200 px-3 sm:px-4 text-[13px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5">
+                Lưu nháp
+              </button>
+              <button type="button" onClick={handlePublish} disabled={isPending}
+                className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-emerald-600 px-4 sm:px-5 text-[13px] font-semibold text-white shadow-lg shadow-emerald-500/15 transition-all hover:bg-emerald-700 disabled:opacity-60">
+                {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Gửi bài viết
+              </button>
+            </>
+          )}
         </div>
-      </div>
+      </header>
 
       {error && (
         <div className="px-6 py-3 bg-rose-50 dark:bg-rose-500/10 border-b border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold text-center">
@@ -322,12 +369,12 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
                   <AlertCircle className="w-5 h-5 text-rose-500" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-rose-600 dark:text-rose-400 uppercase tracking-widest">Phản hồi từ Admin</h3>
-                  <p className="text-[11px] text-rose-500/60 font-medium uppercase tracking-wider">Cần điều chỉnh nội dung</p>
+                  <h3 className="text-sm font-semibold text-rose-600 dark:text-rose-400">Phản hồi từ admin</h3>
+                  <p className="text-xs text-rose-500/70">Sửa theo góp ý rồi gửi lại</p>
                 </div>
               </div>
-              <p className="text-sm font-semibold text-zinc-700 dark:text-slate-300 leading-relaxed italic italic bg-white/50 dark:bg-black/20 p-4 rounded-2xl border border-rose-100/50 dark:border-rose-500/5">
-                "{editArticle.rejectionReason}"
+              <p className="text-sm font-semibold text-zinc-700 dark:text-slate-300 leading-relaxed bg-white/50 dark:bg-black/20 p-4 rounded-2xl border border-rose-100/50 dark:border-rose-500/5">
+                “{editArticle.rejectionReason}”
               </p>
             </div>
           )}
@@ -339,6 +386,8 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
               tags={tags} setTags={setTags}
               seriesId={seriesId} setSeriesId={setSeriesId}
               summary={summary} setSummary={setSummary}
+              overview={overview} setOverview={setOverview}
+              objectives={objectives} setObjectives={setObjectives}
               cover={cover} setCover={setCover}
               coverPosition={coverPosition} setCoverPosition={setCoverPosition}
               thumbnail={thumbnail} setThumbnail={setThumbnail}
@@ -352,10 +401,10 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
             <MemberStep2 
               title={title}
               content={content} setContent={setContent}
-              overview={overview} setOverview={setOverview}
-              objectives={objectives} setObjectives={setObjectives}
+              overview={overview}
+              objectives={objectives}
               summary={summary || undefined}
-              topic={topics.find(t => t.id === topicId)}
+              topic={topic}
               tags={tags}
               cover={cover}
               coverPosition={coverPosition}
@@ -377,7 +426,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
                 content,
                 overview,
                 objectives,
-                topic: topics.find(t => t.id === topicId),
+                topic,
                 tags, 
                 summary, 
                 cover, 
@@ -387,7 +436,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
                   name: session.user.name ?? 'Tác giả',
                   image: session.user.image ?? undefined
                 } : undefined,
-                wordCount: content.split(/\s+/).length 
+                wordCount: countWords(content)
               }}
               onBack={() => setStep(2)}
               onPublish={handlePublish}
@@ -406,23 +455,6 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
         />
       )}
 
-      {/* Floating Autosave Indicator - Fixed corner position */}
-      <div className="fixed bottom-6 right-6 z-[100] pointer-events-none">
-        <div className={`flex items-center gap-2 px-4 py-2 rounded-2xl backdrop-blur-xl border shadow-xl transition-all duration-500 transform ${
-          savingStatus === 'idle' ? 'translate-y-20 opacity-0' : 'translate-y-0 opacity-100'
-        } ${
-          savingStatus === 'saving' ? 'bg-white/90 dark:bg-slate-900/90 border-primary/20 text-primary' : 
-          savingStatus === 'saved' ? 'bg-emerald-500/90 text-white border-emerald-400/20' : 
-          'bg-rose-500/90 text-white border-rose-400/20'
-        }`}>
-          {savingStatus === 'saving' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-          <span className="text-[10px] font-semibold uppercase tracking-widest">
-            {savingStatus === 'saving' ? 'Đang lưu bản nháp...' : 
-             savingStatus === 'saved' ? 'Đã tự động lưu bản nháp' : 
-             'Lỗi lưu bản nháp'}
-          </span>
-        </div>
-      </div>
     </div>
   );
 }
