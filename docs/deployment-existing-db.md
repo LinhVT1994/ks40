@@ -93,6 +93,11 @@ Các migration có thể đang pending (tùy lần deploy trước đã tới đ
 | `20261213000000_article_focus_keyword` | Cột `Article.focusKeyword` (≤ 100 ký tự) cho phần kiểm tra từ khoá trong tab SEO. |
 | `20261214000000_donations` | Bảng `Donation` (dùng lại enum `OrderStatus`): bạn đọc ủng hộ tác giả bằng chuyển khoản mã `LD…`; khoản đã xác nhận cộng vào thu nhập và chi trả hằng tháng. Ràng buộc số tiền > 0, lời nhắn ≤ 300 ký tự. |
 | `20261215000000_brain` | Lenote Brain (nhánh `feature/second-brain`): bảng `BrainProject`, `BrainFingerprint`, `BrainSession`, `BrainRecord`, `BrainLog` và enum `BrainLogLevel`. Chỉ thêm mới. Log cũ hơn 90 ngày được xoá bởi `/api/cron` (cần `CRON_SECRET`). |
+| `20261216000000_brain_files` | Bảng `BrainFile`: file trong dự án Brain (nội dung nằm ở kho file riêng tư, nhóm `brain`). Chỉ thêm mới. |
+| `20261217000000_brain_memories` | Bảng `BrainMemory`: memory của người dùng, dùng chung hoặc theo dự án. Chỉ thêm mới. |
+| `20261218000000_brain_memory_links` | Bảng `BrainMemoryLink`: liên kết giữa các memory (vì sao, dẫn tới, cây quyết định). Chỉ thêm mới. |
+| `20261219000000_brain_memory_review` | Cột `BrainMemory.reviewedAt` (memory đã được xem lại). |
+| `20261220000000_activity_brain_admin` | Thêm giá trị `BRAIN_ADMIN_ACCESS` vào enum `ActivityType`: ghi vào Nhật ký hoạt động mỗi lần admin xem hay sửa dữ liệu Brain của người dùng. |
 
 Xử lý **đúng một** trong các trường hợp:
 
