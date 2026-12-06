@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { auth } from '@/auth';
 import Avatar from '@/components/shared/Avatar';
 import { SITE_URL } from '@/lib/seo';
@@ -47,10 +47,7 @@ export default async function BrainAdminPage({ searchParams }: Props) {
     <div className="flex w-full flex-col gap-4 p-3 animate-in fade-in duration-500 lg:h-full lg:p-5">
       <header className="flex shrink-0 flex-wrap items-end justify-between gap-3 px-1">
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Chỉ quản trị viên
-          </p>
-          <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
             {owner ? `Brain của ${ownerName}` : 'Toàn bộ Brain'}
           </h1>
           <p className="mt-0.5 text-sm text-zinc-500">
@@ -65,7 +62,7 @@ export default async function BrainAdminPage({ searchParams }: Props) {
         </div>
       </header>
 
-      <BrainAtlas atlas={atlas} scopeUser={owner?.id ?? null} studio={studio} scopeBase={`${here()}?user=`}
+      <BrainAtlas atlas={atlas} scopeUser={owner?.id ?? null} studio={studio} scopeBase={`${here()}?user=`} surface="brain"
         height={{ root: 'min-h-0 flex-1 lg:grid-rows-[minmax(0,1fr)]', map: 'h-[520px] lg:h-full', side: 'lg:h-full' }} aside={owner ? undefined : (
         <>
           <div>

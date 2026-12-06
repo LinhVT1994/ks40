@@ -115,9 +115,24 @@ type AtlasProps = {
    * `root` sizes the whole block, e.g. to fill a flex column ('min-h-0 flex-1' with map 'h-full').
    */
   height?: { map: string; side: string; root?: string };
+  /** Look of the frame: Studio's plain canvas, or the Brain app's glass panel with a dot grid (as on /brain/map). */
+  surface?: 'studio' | 'brain';
 };
 
-export default function BrainAtlas({ atlas, scopeUser, studio = '', scopeBase = '/admin/brain/map?user=', aside, height = { map: 'h-[max(520px,calc(100dvh-270px))]', side: 'lg:max-h-[calc(100dvh-270px)]' } }: AtlasProps) {
+const SURFACE = {
+  studio: {
+    frame: 'relative overflow-hidden rounded-[1.25rem] bg-[#f4f4f5] ring-1 ring-black/5 transition-colors duration-300 dark:bg-[#1e1e1e] dark:ring-white/5',
+    canvas: '',
+    side: 'ui-admin-card',
+  },
+  brain: {
+    frame: 'ui-panel relative overflow-hidden p-0',
+    canvas: '[background-image:radial-gradient(circle,rgb(113_113_122/0.16)_1px,transparent_1.2px)] [background-size:24px_24px] dark:[background-image:radial-gradient(circle,rgb(148_163_184/0.12)_1px,transparent_1.2px)]',
+    side: 'ui-panel',
+  },
+} as const;
+
+export default function BrainAtlas({ atlas, scopeUser, studio = '', scopeBase = '/admin/brain/map?user=', aside, height = { map: 'h-[max(520px,calc(100dvh-270px))]', side: 'lg:max-h-[calc(100dvh-270px)]' }, surface = 'studio' }: AtlasProps) {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
   // The server cannot know the theme: render as it does (dark) until hydrated, then switch.
@@ -616,7 +631,7 @@ export default function BrainAtlas({ atlas, scopeUser, studio = '', scopeBase = 
 
   return (
     <div className={`grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] ${height.root ?? ''}`}>
-      <div className="relative overflow-hidden rounded-[1.25rem] bg-[#f4f4f5] ring-1 ring-black/5 transition-colors duration-300 dark:bg-[#1e1e1e] dark:ring-white/5">
+      <div className={SURFACE[surface].frame}>
         {/* Search, top left */}
         <div className="absolute left-3 top-3 z-20 w-[min(320px,calc(100%-24px))]">
           <label className={`flex h-9 items-center gap-2 rounded-lg px-3 ${chrome}`}>
@@ -746,10 +761,10 @@ export default function BrainAtlas({ atlas, scopeUser, studio = '', scopeBase = 
         {failed && <p className="absolute inset-0 z-10 grid place-items-center p-6 text-center text-sm text-zinc-500">Trình duyệt này không vẽ được bản đồ (cần WebGL và Web Worker).</p>}
         {n === 0 && <p className="absolute inset-0 z-10 grid place-items-center p-6 text-center text-sm text-zinc-500">Chưa có dữ liệu Brain nào để vẽ.</p>}
 
-        <div ref={containerRef} role="img" aria-label="Bản đồ Brain: người dùng, dự án, phiên chat và memory" className={`${height.map} w-full`} />
+        <div ref={containerRef} role="img" aria-label="Bản đồ Brain: người dùng, dự án, phiên chat và memory" className={`${height.map} w-full ${SURFACE[surface].canvas}`} />
       </div>
 
-      <aside className={`ui-admin-card flex flex-col gap-4 p-4 text-sm lg:overflow-y-auto ${height.side}`}>
+      <aside className={`${SURFACE[surface].side} flex flex-col gap-4 p-4 text-sm lg:overflow-y-auto ${height.side}`}>
         {selected !== null && !model.gone.has(selected) ? (
           <NodePanel m={model} pal={pal} studio={studio} scopeBase={scopeBase} i={selected} adj={adj[selected]} onFocus={focusNode} onClose={() => setSelected(null)} scoped={!!scopeUser} />
         ) : (
