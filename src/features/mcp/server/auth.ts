@@ -15,6 +15,8 @@ export type Viewer = {
   keyCanWrite: boolean;
   /** An admin let the account sell in the shop (User.canSell). */
   canSell?: boolean;
+  /** What is calling: the OAuth app's name (e.g. "Claude"), or the name the member gave the key. Shown on feed posts. */
+  clientName?: string;
 };
 
 const TOUCH_EVERY_MS = 5 * 60_000;
@@ -24,7 +26,7 @@ export async function viewerFromToken(token: string): Promise<Viewer | null> {
   const row = await db.apiKey.findUnique({
     where: { hash: hashApiKey(token) },
     select: {
-      id: true, canWrite: true, lastUsedAt: true, expiresAt: true,
+      id: true, name: true, canWrite: true, lastUsedAt: true, expiresAt: true, client: { select: { name: true } },
       user: { select: { id: true, name: true, username: true, role: true, status: true, canWrite: true, canSell: true } },
     },
   });
@@ -39,5 +41,6 @@ export async function viewerFromToken(token: string): Promise<Viewer | null> {
     isWriter: user.role === 'ADMIN' || user.canWrite,
     keyCanWrite: row.canWrite,
     canSell: user.canSell,
+    clientName: (row.client?.name ?? row.name).slice(0, 40),
   };
 }

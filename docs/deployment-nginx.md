@@ -109,6 +109,12 @@ sudo certbot --nginx -d yourdomain.com
 
 Certbot sẽ tự động cập nhật cấu hình Nginx của bạn để hỗ trợ HTTPS và tự động gia hạn chứng chỉ.
 
+## 5b. Cộng đồng (lenote.dev/community)
+
+Cộng đồng là một mục của Lenote, chạy ở `lenote.dev/community` trong khung chung của trang (header, menu, footer): không cần DNS, Nginx hay biến môi trường riêng. `NEXT_PUBLIC_COMMUNITY_URL` không còn được dùng.
+
+Nếu trước đó đã trỏ `community.lenote.dev` về server, cứ giữ: app chuyển (308) mọi link cũ về trang tương ứng, ví dụ `community.lenote.dev/bim` → `lenote.dev/community/bim`. Code: `src/proxy.ts`.
+
 ## 6. Một số lệnh hữu ích
 
 - **Xem log ứng dụng:** `pm2 logs ks40-app`

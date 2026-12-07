@@ -3,11 +3,10 @@
 import React, { useState, useEffect, useTransition } from 'react';
 import { formatDistanceToNow, format, isToday, isYesterday } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { 
-  FileText, MessageSquare, Heart, Zap, CheckCheck, Star,
+import {
+  AtSign, FileText, MessageSquare, Heart, Zap, CheckCheck, Star,
   Send as SendIcon, CheckCircle2, AlertCircle, Loader2, ChevronDown, CalendarClock, CalendarCheck, CalendarX,
-  Wallet,
-} from 'lucide-react';
+  Wallet, ClipboardList } from 'lucide-react';
 import type { Notification } from '@prisma/client';
 import {
   markAsReadAction,
@@ -15,6 +14,7 @@ import {
   getNotificationsAction
 } from '@/features/notifications/actions/notification';
 import { subscribeNotifications } from '@/features/notifications/lib/notification-stream';
+import { useSession } from 'next-auth/react';
 import SectionLoader from '@/components/shared/SectionLoader';
 import EmptyState from '@/components/shared/EmptyState';
 
@@ -22,6 +22,9 @@ const TYPE_CFG: Record<string, { icon: React.ElementType; color: string; bg: str
   SYSTEM:             { icon: Zap,           color: 'text-rose-500',   bg: 'bg-rose-500/10',   label: 'Hệ thống'  },
   NEW_ARTICLE:        { icon: FileText,      color: 'text-blue-500',   bg: 'bg-blue-500/10',   label: 'Bài viết'  },
   COMMENT_REPLY:      { icon: MessageSquare, color: 'text-violet-500', bg: 'bg-violet-500/10', label: 'Bình luận' },
+  MENTION:            { icon: AtSign,        color: 'text-sky-500',    bg: 'bg-sky-500/10',    label: 'Nhắc đến bạn' },
+  ANSWER_ACCEPTED:    { icon: CheckCircle2,  color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'Được chọn làm lời giải' },
+  TASK_ASSIGNED:      { icon: ClipboardList, color: 'text-primary',    bg: 'bg-primary/10',    label: 'Được giao việc' },
   LIKE:               { icon: Heart,         color: 'text-pink-500',   bg: 'bg-pink-500/10',   label: 'Yêu thích' },
   ARTICLE_SUBMITTED:  { icon: SendIcon,      color: 'text-amber-500',  bg: 'bg-amber-500/10',  label: 'Xét duyệt' },
   ARTICLE_APPROVED:   { icon: CheckCircle2,  color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'Thành công' },
@@ -74,11 +77,13 @@ export default function NotificationsClient({
   const [filtering, setFiltering] = useState(false);
   const [isMarkingAll, setIsMarkingAll] = useState(false);
   const [, startTransition] = useTransition();
+  const userId = useSession().data?.user?.id;
 
   // SSE: Only handle new notifications if we are on 'all' or 'unread' filter
   useEffect(() => {
-    // Reuses the header bell's shared connection instead of opening a second EventSource.
-    return subscribeNotifications((event) => {
+    if (!userId) return;
+    // Reuses the header bell's shared connection (this account's) instead of opening a second EventSource.
+    return subscribeNotifications(userId, (event) => {
       if (event.type !== 'notification' || filter === 'read') return;
       const notif = event.notification;
       setNotifications((prev) => {
@@ -87,7 +92,7 @@ export default function NotificationsClient({
       });
       setUnreadCount(prev => prev + 1);
     });
-  }, [filter]);
+  }, [filter, userId]);
 
   // Handle Filter Change (Server-Side)
   const handleFilterChange = async (newFilter: Filter) => {

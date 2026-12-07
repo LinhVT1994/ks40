@@ -7,6 +7,13 @@ const nextConfig: NextConfig = {
   // Next 16 blocks dev assets/HMR for non-localhost origins; allow loopback IP, LAN IP and our domain.
   allowedDevOrigins: ['127.0.0.1', '192.168.1.60', 'lenote.dev', '*.lenote.dev', '*.trycloudflare.com'],
   outputFileTracingIncludes: { '/og/profile/*': ['./src/assets/fonts/*.ttf'], '/og/article/*': ['./src/assets/fonts/*.ttf'], '/og': ['./src/assets/fonts/*.ttf'] },
+  // Cộng đồng moved: the old feed (/feed) is now /community.
+  async redirects() {
+    return [
+      { source: '/feed', destination: '/community', permanent: true },
+      { source: '/feed/:path*', destination: '/community/:path*', permanent: true },
+    ];
+  },
   async headers() {
     const policy = (frameAncestors: string | null) => [
       "default-src 'self'",

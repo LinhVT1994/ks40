@@ -6,9 +6,8 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import {
-  Bell, FileText, MessageSquare, Heart, Zap, Star,
-  Trash2, Search, X, Pin, Send, List,
-} from 'lucide-react';
+  AtSign, Bell, FileText, MessageSquare, Heart, Zap, Star,
+  Trash2, Search, X, Pin, Send, List, CheckCircle2, ClipboardList } from 'lucide-react';
 import type { Notification } from '@prisma/client';
 import { deleteNotificationAction, deleteReadNotificationsAction } from '@/features/admin/actions/notifications';
 import type { SiteAnnouncement } from '@/features/admin/actions/config';
@@ -29,6 +28,9 @@ const TYPE_CFG: Record<string, { icon: React.ElementType; color: string; bg: str
   SYSTEM:        { icon: Zap,           color: 'text-rose-500',   bg: 'bg-rose-500/10',   label: 'Hệ thống'  },
   NEW_ARTICLE:   { icon: FileText,      color: 'text-blue-500',   bg: 'bg-blue-500/10',   label: 'Bài viết'  },
   COMMENT_REPLY: { icon: MessageSquare, color: 'text-violet-500', bg: 'bg-violet-500/10', label: 'Bình luận' },
+  MENTION:       { icon: AtSign,        color: 'text-sky-500',    bg: 'bg-sky-500/10',    label: 'Nhắc đến bạn' },
+  ANSWER_ACCEPTED: { icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'Được chọn làm lời giải' },
+  TASK_ASSIGNED: { icon: ClipboardList, color: 'text-primary', bg: 'bg-primary/10', label: 'Được giao việc' },
   LIKE:          { icon: Heart,         color: 'text-pink-500',   bg: 'bg-pink-500/10',   label: 'Yêu thích' },
   RATING:        { icon: Star,          color: 'text-yellow-500', bg: 'bg-yellow-500/10', label: 'Đánh giá'  },
 };

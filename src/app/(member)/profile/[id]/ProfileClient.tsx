@@ -8,7 +8,7 @@ import {
   Heart, Eye, Clock, Calendar, FileText, Star,
   Bookmark, History, PenLine, Trash2, Settings,
   AlertCircle, BarChart3, Pin, PinOff, UserCheck, UserMinus, Store, Plus, Globe, Facebook, Instagram, Twitter, Linkedin, Github, Youtube, Music,
-  MessageSquareText,
+  MessageSquareText, Sparkles,
 } from 'lucide-react';
 import { deleteMemberArticleAction, togglePinArticleAction } from '@/features/member/actions/write';
 import type { ProfileArticleSort } from '@/features/member/actions/profile';
@@ -21,6 +21,9 @@ import type { MyProduct } from '@/features/shop/actions/products';
 import EmptyState from '@/components/shared/EmptyState';
 import MemberReviews from '@/features/member/components/MemberReviews';
 import type { MemberReviewSummary } from '@/features/member/server/reviews';
+import ProfileContributions from '@/features/member/components/ProfileContributions';
+import type { ContributedTerm } from '@/features/member/server/contributions';
+import type { PromptRow } from '@/features/tools/prompts/actions/manage';
 
 /* ── Shared helpers ─────────────────────────────────────────── */
 type TopicBadge = { label: string; color: string | null };
@@ -80,7 +83,7 @@ type Draft = {
   rejectionReason?: string;
 };
 
-type Tab = 'articles' | 'drafts' | 'bookmarks' | 'history' | 'followers' | 'following' | 'ratings' | 'reviews' | 'shop';
+type Tab = 'articles' | 'drafts' | 'bookmarks' | 'history' | 'followers' | 'following' | 'ratings' | 'reviews' | 'shop' | 'contrib';
 
 type AuthorRatingStats = {
   ratings: Array<{
@@ -681,7 +684,7 @@ const SOCIAL_LINKS = [
 ] as const;
 
 export default function ProfileClient({
-  user, articles, totalArticles, totalArticlePages, bookmarks, history, drafts, followers, totalFollowers, totalFollowerPages, following, totalFollowing, totalFollowingPages, isOwner, canWrite, ratingsData, shop = null, reviews = null
+  user, articles, totalArticles, totalArticlePages, bookmarks, history, drafts, followers, totalFollowers, totalFollowerPages, following, totalFollowing, totalFollowingPages, isOwner, canWrite, ratingsData, shop = null, reviews = null, contributions = null
 }: {
   user: { id: string; name: string | null; image: string | null; bio: string | null; createdAt: Date; avatarUrl: string; totalViews: number; totalLikes: number; username?: string | null; _count: { articles: number } };
   articles: Article[]; totalArticles: number; totalArticlePages: number; bookmarks: { articles: Bookmark[]; total: number } | null; history: HistoryItem[] | null; drafts: Draft[] | null; followers: any[]; totalFollowers: number; totalFollowerPages: number; following: any[]; totalFollowing: number; totalFollowingPages: number; isOwner: boolean; canWrite: boolean; ratingsData: AuthorRatingStats | null;
@@ -689,6 +692,8 @@ export default function ProfileClient({
   shop?: { canSell: boolean; products: MyProduct[] } | null;
   /** Reviews others wrote about the owner (sessions and products). */
   reviews?: MemberReviewSummary | null;
+  /** The owner's prompts and glossary terms, whatever their review status. */
+  contributions?: { prompts: PromptRow[]; terms: ContributedTerm[] } | null;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -697,7 +702,7 @@ export default function ProfileClient({
 
   useEffect(() => {
     const t = searchParams.get('tab') as Tab;
-    if (t && ['articles', 'drafts', 'bookmarks', 'history', 'followers', 'following', 'ratings', 'reviews', 'shop'].includes(t)) {
+    if (t && ['articles', 'drafts', 'bookmarks', 'history', 'followers', 'following', 'ratings', 'reviews', 'shop', 'contrib'].includes(t)) {
       setTab(t);
     }
   }, [searchParams]);
@@ -719,6 +724,7 @@ export default function ProfileClient({
     { key: 'ratings' as Tab, icon: Star, label: 'Đánh giá', count: ratingsData?.totalCount ?? 0, show: isOwner && canWrite },
     { key: 'reviews' as Tab, icon: MessageSquareText, label: 'Nhận xét', count: reviews?.count ?? 0, show: isOwner && !!reviews && reviews.count > 0 },
     { key: 'shop' as Tab, icon: Store, label: 'Cửa hàng', count: shop?.products.length ?? 0, show: isOwner && !!shop },
+    { key: 'contrib' as Tab, icon: Sparkles, label: 'Đóng góp', count: (contributions?.prompts.length ?? 0) + (contributions?.terms.length ?? 0), show: isOwner && !!contributions },
   ] as const).filter(t => t.show);
 
   const socials = SOCIAL_LINKS.filter(({ key }) => !!(user as any)[key]);
@@ -809,6 +815,7 @@ export default function ProfileClient({
           {tab === 'following' && <FollowingList following={following} totalFollowing={totalFollowing} totalPages={totalFollowingPages} userId={user.id} isOwner={isOwner} />}
           {tab === 'ratings' && isOwner && canWrite && <RatingsDashboard data={ratingsData} />}
           {tab === 'shop' && isOwner && shop && <ShopPanel shop={shop} />}
+          {tab === 'contrib' && isOwner && contributions && <ProfileContributions owner name={user.name ?? 'Bạn'} prompts={contributions.prompts} terms={contributions.terms} />}
           {tab === 'reviews' && isOwner && reviews && <MemberReviews subjectId={user.id} subjectName={user.name ?? 'bạn'} summary={reviews} viewerId={user.id} />}
         </div>
       </main>

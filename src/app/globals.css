@@ -1037,3 +1037,15 @@ blockquote:hover div:last-child::after {
   -ms-overflow-style: none;
   &::-webkit-scrollbar { display: none; }
 }
+
+/* The feed's "N bài mới" button drops in. */
+@keyframes community-pop { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
+.community-pop { animation: community-pop .28s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .community-pop { animation: none; } }
+
+/* Cộng đồng: thả tim. A big heart pops over a picture double-clicked in the studio; the like button's heart bounces. */
+@keyframes community-heart-burst { 0% { opacity: 0; transform: scale(.3); } 15% { opacity: 1; transform: scale(1.15); } 30% { transform: scale(.95); } 45% { transform: scale(1); } 80% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-40px) scale(.9); } }
+.community-heart-burst { animation: community-heart-burst .9s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes community-heart-bounce { 0% { transform: scale(1); } 30% { transform: scale(1.45); } 60% { transform: scale(.9); } 100% { transform: scale(1); } }
+.community-heart-bounce { animation: community-heart-bounce .45s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .community-heart-burst, .community-heart-bounce { animation: none; } }

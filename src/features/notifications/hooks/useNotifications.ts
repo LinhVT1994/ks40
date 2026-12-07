@@ -12,7 +12,7 @@ import type { Notification } from '@prisma/client';
 export function useNotifications(userId?: string) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!!userId);
   const [, startTransition] = useTransition();
   // Track whether we've already received the SSE init count
   // so we don't overwrite it with the (potentially stale) DB fetch result
@@ -20,10 +20,7 @@ export function useNotifications(userId?: string) {
 
   // ── Initial load ──────────────────────────────────────────────
   useEffect(() => {
-    if (!userId) {
-      setIsLoading(false);
-      return;
-    }
+    if (!userId) return;
     getNotificationsAction()
       .then(({ notifications, unreadCount }) => {
         setNotifications(notifications);
@@ -34,14 +31,14 @@ export function useNotifications(userId?: string) {
         setIsLoading(false);
       })
       .catch(() => setIsLoading(false));
-  }, []);
+  }, [userId]);
 
   // ── SSE connection ────────────────────────────────────────────
   useEffect(() => {
     if (!userId) return;
 
-    // Shared across tabs — see notification-stream.ts.
-    return subscribeNotifications((event) => {
+    // Shared across this account's tabs — see notification-stream.ts. Another account means another stream.
+    return subscribeNotifications(userId, (event) => {
       if (event.type === 'init') {
         sseInitReceived.current = true;
         setUnreadCount(event.unreadCount);
@@ -54,7 +51,7 @@ export function useNotifications(userId?: string) {
       });
       setUnreadCount((c) => c + 1);
     });
-  }, []);
+  }, [userId]);
 
   // ── Actions (optimistic) ──────────────────────────────────────
   const markRead = (id: string) => {

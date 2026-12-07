@@ -1,6 +1,8 @@
 import { MetadataRoute } from 'next';
 import { db } from '@/lib/db';
 import { SITE_URL } from '@/lib/seo';
+import { communityUrl } from '@/features/community/lib/host';
+import { communityEnabled } from '@/features/community/lib/enabled';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Static routes
@@ -9,6 +11,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/explore`,  changeFrequency: 'daily',   priority: 0.9 },
     { url: `${SITE_URL}/topics`,   changeFrequency: 'weekly',  priority: 0.8 },
     { url: `${SITE_URL}/glossary`,  changeFrequency: 'weekly',  priority: 0.8 },
+    { url: `${SITE_URL}/tools`,  changeFrequency: 'monthly',  priority: 0.5 },
+    { url: `${SITE_URL}/tools/prompts`,  changeFrequency: 'weekly',  priority: 0.7 },
     { url: `${SITE_URL}/mcp`,       changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/shop`,      changeFrequency: 'daily',   priority: 0.7 },
     { url: `${SITE_URL}/authors`,   changeFrequency: 'weekly',  priority: 0.6 },
@@ -58,6 +62,45 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority:        0.7,
   }));
 
+  const prompts = await db.prompt.findMany({
+    where: { status: 'PUBLISHED' },
+    select: { slug: true, updatedAt: true },
+  });
+  const promptRoutes: MetadataRoute.Sitemap = prompts.map(p => ({
+    url:             `${SITE_URL}/tools/prompts/${p.slug}`,
+    lastModified:    p.updatedAt,
+    changeFrequency: 'monthly',
+    priority:        0.6,
+  }));
+
+  // Prompt library landing pages: one per topic and per kind of work that has published prompts.
+  const [promptTopicRows, promptTaskRows] = await Promise.all([
+    db.topic.findMany({ where: { enabled: true, prompts: { some: { status: 'PUBLISHED' } } }, select: { slug: true } }),
+    db.promptTask.findMany({ where: { prompts: { some: { status: 'PUBLISHED' } } }, select: { slug: true } }),
+  ]);
+  const promptLandingRoutes: MetadataRoute.Sitemap = [
+    ...promptTopicRows.map(t => `${SITE_URL}/tools/prompts?topic=${t.slug}`),
+    ...promptTaskRows.map(t => `${SITE_URL}/tools/prompts?task=${t.slug}`),
+  ].map(url => ({ url, changeFrequency: 'weekly', priority: 0.6 }));
+
+  // Feed: public channels, and the posts in them from the last 90 days. Groups are private and never listed.
+  const [feedChannels, feedPosts] = !communityEnabled() ? [[], []] : await Promise.all([
+    // Only channels with a post (an empty one is noindex), dated by their latest post.
+    db.feedSpace.findMany({
+      where: { kind: 'CHANNEL', archived: false, posts: { some: { status: 'VISIBLE' } } },
+      select: { slug: true, posts: { where: { status: 'VISIBLE' }, select: { createdAt: true }, orderBy: { createdAt: 'desc' }, take: 1 } },
+    }),
+    db.feedPost.findMany({
+      where: { status: 'VISIBLE', space: { kind: 'CHANNEL', archived: false }, author: { status: 'ACTIVE' }, createdAt: { gte: new Date(Date.now() - 90 * 86400_000) } },
+      select: { id: true, updatedAt: true }, orderBy: { createdAt: 'desc' }, take: 2000,
+    }),
+  ]);
+  const feedRoutes: MetadataRoute.Sitemap = !communityEnabled() ? [] : [
+    { url: communityUrl('/', SITE_URL), changeFrequency: 'hourly', priority: 0.7 },
+    ...feedChannels.map(c => ({ url: communityUrl(`/${c.slug}`, SITE_URL), lastModified: c.posts?.[0]?.createdAt, changeFrequency: 'daily' as const, priority: 0.6 })),
+    ...feedPosts.map(p => ({ url: communityUrl(`/post/${p.id}`, SITE_URL), lastModified: p.updatedAt, changeFrequency: 'weekly' as const, priority: 0.4 })),
+  ];
+
   // Profile routes — chỉ tác giả có bài public
   const authorIds = Array.from(new Set(articles.map(a => a.authorId))).filter(Boolean);
   const users = await db.user.findMany({
@@ -83,5 +126,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority:        0.6,
   }));
 
-  return [...staticRoutes, ...articleRoutes, ...topicRoutes, ...glossaryRoutes, ...productRoutes, ...profileRoutes];
+  return [...staticRoutes, ...articleRoutes, ...topicRoutes, ...glossaryRoutes, ...promptRoutes, ...promptLandingRoutes, ...feedRoutes, ...productRoutes, ...profileRoutes];
 }

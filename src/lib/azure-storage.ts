@@ -51,3 +51,9 @@ export async function uploadToAzure(
 export function isAzureConfigured(): boolean {
   return !!connectionString;
 }
+
+/** The public URL of the uploads container (no trailing slash), or null when Azure isn't configured. */
+export function azureContainerUrl(): string | null {
+  if (!connectionString) return null;
+  try { return getContainerClient().url.replace(/\/+$/, ''); } catch { return null; }
+}
