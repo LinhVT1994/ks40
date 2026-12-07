@@ -9,9 +9,11 @@ interface TopicSelectorProps {
   selectedId: string;
   onSelect: (id: string) => void;
   error?: boolean;
+  /** Width of the control; by default at most 500px. */
+  className?: string;
 }
 
-export default function TopicSelector({ topics, selectedId, onSelect, error }: TopicSelectorProps) {
+export default function TopicSelector({ topics, selectedId, onSelect, error, className = 'w-full max-w-[500px]' }: TopicSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -54,7 +56,7 @@ export default function TopicSelector({ topics, selectedId, onSelect, error }: T
   })).filter(parent => (parent.children?.length ?? 0) > 0 || parent.label.toLowerCase().includes(search.toLowerCase()));
 
   return (
-    <div className="relative w-full max-w-[500px]" ref={containerRef}>
+    <div className={`relative ${className}`} ref={containerRef}>
       {/* Trigger Button */}
       <button
         type="button"
@@ -86,8 +88,8 @@ export default function TopicSelector({ topics, selectedId, onSelect, error }: T
                 </div>
               </div>
             ) : (
-              <span className="text-sm text-zinc-400 dark:text-slate-500 font-medium italic">
-                Chọn chủ đề...
+              <span className="text-sm text-zinc-400 dark:text-slate-500">
+                Chọn chủ đề…
               </span>
             )}
           </div>

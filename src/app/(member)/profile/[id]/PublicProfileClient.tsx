@@ -8,7 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import {
   Heart, Eye, Clock, FileText, Store, UserPlus, UserCheck, Calendar, ChevronDown,
   Globe, Facebook, Instagram, Twitter, Linkedin, Github, Youtube, Music,
-  MessageSquareText,
+  MessageSquareText, Sparkles,
 } from 'lucide-react';
 import { toggleFollowAction } from '@/features/member/actions/follow';
 import { GlanceTrigger } from '@/features/member/components/GlancePreview';
@@ -22,6 +22,9 @@ import type { PublicPackage } from '@/features/consultations/actions/consultatio
 import ProductCard from '@/features/shop/components/ProductCard';
 import type { ProductCard as ShopProduct } from '@/features/shop/actions/products';
 import EmptyState from '@/components/shared/EmptyState';
+import ProfileContributions from '@/features/member/components/ProfileContributions';
+import type { ContributedTerm } from '@/features/member/server/contributions';
+import type { PromptSummary } from '@/features/tools/prompts/server/queries';
 
 /* ── Helpers ───────────────────────────────────────────── */
 function fmtViews(n: number) {
@@ -90,12 +93,14 @@ type Props = {
   reviews: MemberReviewSummary;
   /** Readers can send this author money (they have an account to be paid into). */
   acceptsDonations?: boolean;
+  /** Published prompts and glossary terms they contributed. */
+  contributions?: { prompts: PromptSummary[]; terms: ContributedTerm[] };
 };
 
-type View = 'articles' | 'shop' | 'reviews';
+type View = 'articles' | 'shop' | 'contrib' | 'reviews';
 
 /* ── Main Component ────────────────────────────────────── */
-export default function PublicProfileClient({ user, articles, followers, isFollowing: initialFollowing, followerCount: initialCount, consultation, products = [], reviews, acceptsDonations = false }: Props) {
+export default function PublicProfileClient({ user, articles, followers, isFollowing: initialFollowing, followerCount: initialCount, consultation, products = [], reviews, acceptsDonations = false, contributions = { prompts: [], terms: [] } }: Props) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const { data: session } = useSession();
@@ -105,9 +110,11 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
   const searchParams = useSearchParams();
   // Reviews matter for members who offer something: consultations or products (or who already have some).
   const showReviews = reviews.count > 0 || !!consultation || products.length > 0;
+  const contributionCount = contributions.prompts.length + contributions.terms.length;
   const tabs = ([
     ['articles', FileText, 'Bài viết', user._count.articles],
     ...(products.length > 0 ? [['shop', Store, 'Cửa hàng', products.length]] : []),
+    ...(contributionCount > 0 ? [['contrib', Sparkles, 'Đóng góp', contributionCount]] : []),
     ...(showReviews ? [['reviews', MessageSquareText, 'Đánh giá', reviews.count]] : []),
   ] as [View, typeof FileText, string, number][]);
   const [view, setView] = useState<View>(() => {
@@ -211,6 +218,8 @@ export default function PublicProfileClient({ user, articles, followers, isFollo
 
           {view === 'reviews' ? (
             <MemberReviews subjectId={user.id} subjectName={user.name ?? 'thành viên này'} summary={reviews} viewerId={session?.user?.id} />
+          ) : view === 'contrib' ? (
+            <ProfileContributions name={user.name ?? 'Người này'} prompts={contributions.prompts} terms={contributions.terms} />
           ) : view === 'shop' ? (
             <section>
               <h2 className="sr-only">Cửa hàng ({products.length})</h2>

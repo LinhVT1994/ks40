@@ -14,6 +14,7 @@ export type GlossaryTermSummary = {
   shortDef: string;
   topic?: { id: string; label: string; color: string | null } | null;
   author?: { id: string; name: string | null; image: string | null; username: string | null } | null;
+  _count?: { likes: number };
 };
 
 export async function getGlossarySearchDataAction() {
@@ -90,6 +91,7 @@ export async function getGlossaryTermsAction(opts?: {
       include: {
         topic: { select: { id: true, label: true, color: true } },
         author: { select: { id: true, name: true, image: true, username: true } },
+        _count: { select: { likes: true } },
       },
     }),
     db.glossaryTerm.count({ where }),

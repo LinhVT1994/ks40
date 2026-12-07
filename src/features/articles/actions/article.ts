@@ -28,7 +28,11 @@ export type ArticleCard = {
   isBookmarked?: boolean;
   avgRating?: number;
   ratingCount?: number;
+  /** The newest published Short summing the article up, when there is one (lists show a play badge). */
+  short?: CardShort | null;
 };
+
+export type CardShort = { id: string; title: string; youtubeId: string | null; videoUrl: string | null; posterUrl: string | null };
 
 export type ArticleFull = ArticleCard & {
   authorId: string;
@@ -102,7 +106,25 @@ const _getRankedDiscoveryIds = unstable_cache(
 
 // ── Actions ────────────────────────────────────────────────────
 
+/** Adds each article's newest published Short (one query for the whole page). */
+async function withShorts<T extends { articles: ArticleCard[] }>(page: T): Promise<T> {
+  const ids = page.articles.map(a => a.id);
+  if (!ids.length) return page;
+  const shorts = await db.short.findMany({
+    where: { articleId: { in: ids }, status: ArticleStatus.PUBLISHED },
+    orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+    select: { id: true, title: true, youtubeId: true, videoUrl: true, posterUrl: true, articleId: true },
+  });
+  const byArticle = new Map<string, CardShort>();
+  for (const { articleId, ...s } of shorts) if (articleId && !byArticle.has(articleId)) byArticle.set(articleId, s);
+  return { ...page, articles: page.articles.map(a => ({ ...a, short: byArticle.get(a.id) ?? null })) };
+}
+
 export async function getArticlesAction(options: GetArticlesOptions = {}) {
+  return withShorts(await listArticles(options));
+}
+
+async function listArticles(options: GetArticlesOptions) {
   const isQuick = options.isQuickSearch ?? false;
   const session = !isQuick ? await auth() : null;
   const role    = (session?.user as { role?: string })?.role;
@@ -239,13 +261,19 @@ export async function getArticlesAction(options: GetArticlesOptions = {}) {
   return { articles, total, totalPages: Math.ceil(total / limit), page };
 }
 
-export async function getForYouArticlesAction(options: {
+type ForYouOptions = {
   limit?: number;
   page?: number;
   timeframe?: 'today' | 'week' | 'month' | 'year' | 'all';
   userId?: string;
   role?: string;
-} = {}): Promise<{ articles: ArticleCard[]; total: number; totalPages: number; page: number }> {
+};
+
+export async function getForYouArticlesAction(options: ForYouOptions = {}): Promise<{ articles: ArticleCard[]; total: number; totalPages: number; page: number }> {
+  return withShorts(await listForYou(options));
+}
+
+async function listForYou(options: ForYouOptions): Promise<{ articles: ArticleCard[]; total: number; totalPages: number; page: number }> {
   const { limit = 20, page = 1, timeframe = 'all' } = options;
   // Use passed-in userId/role if available — avoids duplicate auth() call from page
   let userId  = options.userId;

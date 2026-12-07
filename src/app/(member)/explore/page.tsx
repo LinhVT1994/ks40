@@ -98,6 +98,7 @@ export default async function ExplorePage() {
         initialFeed="discovery"
         excludeIds={featured.map(a => a.id)}
         trendingAuthors={trendingAuthors}
+        hideShorts // Shorts is hidden on /explore for now
       />
     </MemberContainer>
   );

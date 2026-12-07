@@ -1,6 +1,11 @@
 import { auth } from './auth';
 import { NextResponse } from 'next/server';
 import { BRAIN_PREFIX, brainHostRoute, brainOrigin, isBrainHost } from './features/brain/lib/host';
+import { COMMUNITY_PREFIX, communityHostRoute, isCommunityHost, mainOriginFor } from './features/community/lib/host';
+import { communityEnabled } from './features/community/lib/enabled';
+
+/** The main site's origin, for sending old community-host links back to Lenote. */
+const mainOrigin = () => (process.env.NEXT_PUBLIC_BASE_URL || 'https://lenote.dev').replace(/\/+$/, '');
 
 export default auth((request) => {
   let pathname: string;
@@ -29,6 +34,31 @@ export default auth((request) => {
       rewritten.headers.set('X-Robots-Tag', 'noindex, nofollow');
       return rewritten;
     }
+  } else if (isCommunityHost(request.headers.get('host'))) {
+    // Cộng đồng is part of Lenote again (lenote.dev/community), no longer a host of its own: an old community.lenote.dev
+    // link goes to the same page there ("/x" → /community/x, a Lenote page as it is).
+    const route = communityHostRoute(request.nextUrl.pathname);
+    const path = route.kind === 'pass' ? request.nextUrl.pathname
+      : route.kind === 'redirect' ? `${COMMUNITY_PREFIX}${route.to === '/' ? '' : route.to}` : route.to;
+    const proto = request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol;
+    const to = new URL(path, mainOriginFor(request.headers.get('x-forwarded-host') ?? request.headers.get('host'), proto, mainOrigin()));
+    to.search = request.nextUrl.search;
+    // In dev (community.localhost → localhost) Next turns a redirect to "localhost" back into the request's own host,
+    // which would loop: serve the page here instead.
+    if (!/^(localhost|127\.|\[::1\])/.test(to.hostname)) return NextResponse.redirect(to, 308);
+    if (path !== request.nextUrl.pathname) { const here = request.nextUrl.clone(); here.pathname = path; return NextResponse.rewrite(here); }
+  } else if (!communityEnabled() && /^\/(community|admin\/feed)(\/(?!members\/?$)|$)/.test(pathname)) {
+    // Cộng đồng is hidden for now (lib/enabled.ts): its pages, and the admin's, answer with the site's 404 page and a 404
+    // status (a notFound() in the layout alone would come after the page started streaming with a 200).
+    const to = request.nextUrl.clone();
+    to.pathname = '/_community-hidden';
+    return NextResponse.rewrite(to, { status: 404 });
+  } else if (/^\/community\/members\/?$/.test(pathname)) {
+    // The members list was here for a while, behind a permanent (308) redirect from /authors that browsers remember:
+    // serve it here too, not a redirect back to /authors, which would loop for them.
+    const to = request.nextUrl.clone();
+    to.pathname = '/authors';
+    return NextResponse.rewrite(to);
   } else if (brainOrigin() && (pathname === BRAIN_PREFIX || pathname.startsWith(`${BRAIN_PREFIX}/`))) {
     // Brain has its own host: send /brain/... there.
     const raw = request.nextUrl.pathname;

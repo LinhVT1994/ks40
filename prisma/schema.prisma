@@ -55,6 +55,9 @@ model User {
   glossaryTerms          GlossaryTerm[]
   glossaryLikes          GlossaryLike[]
   glossaryBookmarks      GlossaryBookmark[]
+  shorts                 Short[]
+  prompts                Prompt[]
+  promptLikes            PromptLike[]
   consultationSettings   ConsultationSettings?
   hostedConsultations    Consultation[]          @relation("ConsultationHost")
   bookedConsultations    Consultation[]          @relation("ConsultationGuest")
@@ -76,6 +79,18 @@ model User {
   brainFiles             BrainFile[]
   brainMemories          BrainMemory[]
   brainMemoryLinks       BrainMemoryLink[]
+  feedSpacesOwned        FeedSpace[]
+  feedMemberships        FeedMember[]
+  feedPosts              FeedPost[]
+  feedPostLikes          FeedPostLike[]
+  feedComments           FeedComment[]
+  feedPollVotes          FeedPollVote[]
+  feedPlansCreated       FeedPlan[]              @relation("FeedPlanCreator")
+  feedTasksAssigned      FeedTask[]              @relation("FeedTaskAssignee")
+  feedTasksCreated       FeedTask[]              @relation("FeedTaskCreator")
+  feedDocsCreated        FeedDoc[]               @relation("FeedDocCreator")
+  feedDocsEdited         FeedDoc[]               @relation("FeedDocEditor")
+  feedFilesUploaded      FeedFile[]              @relation("FeedFileUploader")
 }
 
 model Note {
@@ -209,6 +224,8 @@ model Topic {
   articles      Article[]
   followers     TopicFollow[]
   glossaryTerms GlossaryTerm[]
+  shorts        Short[]
+  prompts       Prompt[]
 
   @@index([parentId])
 }
@@ -275,6 +292,7 @@ model Article {
   ratings           ArticleRating[]
   annotations       ArticleAnnotation[]
   donations         Donation[]
+  shorts            Short[]
 
   @@index([status, publishedAt])
   @@index([authorId])
@@ -288,6 +306,7 @@ model Tag {
   name     String       @unique
   slug     String       @unique
   articles ArticleTag[]
+  prompts  PromptTag[]
 }
 
 model ArticleTag {
@@ -545,6 +564,383 @@ model GlossaryTerm {
   @@index([authorId])
 }
 
+/// A short vertical video, usually summing up an article. The video itself is a YouTube Short the author posted
+/// on their channel; Lenote keeps its id and plays it in an embed (no YouTube API).
+model Short {
+  id          String        @id @default(cuid())
+  /// The 11-character YouTube video id, for a Short posted on YouTube; or null when the video was uploaded to Lenote.
+  youtubeId   String?
+  /// An uploaded video file (Azure Blob in production, /uploads/videos locally); null for a YouTube Short.
+  videoUrl    String?
+  /// The still image shown before the video plays: taken from one of the uploaded video's frames.
+  posterUrl   String?
+  title       String
+  caption     String?
+  /// The article the short sums up; readers get a "read the full article" link.
+  articleId   String?
+  article     Article?      @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  topicId     String?
+  topic       Topic?        @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  authorId    String
+  author      User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  status      ArticleStatus @default(PUBLISHED)
+  viewCount   Int           @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([articleId])
+  @@index([topicId])
+  @@index([authorId])
+}
+
+/// A prompt in the prompt library (Tiện ích → Thư viện Prompt). Its body may hold variables written {{Tên biến}}:
+/// the reader fills them in before copying the prompt or opening it in an AI assistant.
+model Prompt {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  /// One line: what the prompt is for.
+  description String
+  body        String
+  /// What a good answer looks like, shown under the prompt (Markdown).
+  example     String?
+  /// The kind of work it helps with (Viết, Phân tích...), a list admins manage.
+  taskId      String?
+  task        PromptTask?   @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  tags        PromptTag[]
+  likes       PromptLike[]
+  /// Why the prompt works: the pattern behind it, so readers learn to write their own (Markdown).
+  whyItWorks  String?
+  topicId     String?
+  topic       Topic?        @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  authorId    String?
+  author      User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  /// Members' prompts start as a draft or pending and are published by an admin.
+  status      ArticleStatus @default(PUBLISHED)
+  /// Why an admin turned the prompt down, shown to its author until they send it again.
+  reviewNote  String?
+  copyCount   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([topicId])
+  @@index([taskId])
+  @@index([authorId])
+}
+
+/// A kind of work prompts help with: the second filter of the prompt library, beside the topic. Admins manage the list.
+model PromptTask {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  label     String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  prompts   Prompt[]
+}
+
+/// A member liking a prompt, like GlossaryLike.
+model PromptLike {
+  userId    String
+  promptId  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prompt    Prompt   @relation(fields: [promptId], references: [id], onDelete: Cascade)
+
+  @@id([userId, promptId])
+  @@index([promptId])
+}
+
+/// A prompt's tags: the same Tag rows articles use.
+model PromptTag {
+  promptId String
+  tagId    String
+  prompt   Prompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  tag      Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([promptId, tagId])
+  @@index([tagId])
+}
+
+enum FeedSpaceKind {
+  /// Public: read by anyone, any member posts. Made by an admin, or by a member (a few at most); its maker runs it.
+  CHANNEL
+  /// Made by a member; only its members read and post.
+  GROUP
+}
+
+enum FeedMemberRole {
+  OWNER
+  MEMBER
+}
+
+/// A place on /feed that posts go to: a public channel or a private group.
+model FeedSpace {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  name         String
+  description  String?
+  /// One emoji shown beside the name.
+  icon         String?
+  /// The cover picture at the top of its page (an image stored on Lenote); none: a colour from its slug.
+  coverImage   String?
+  /// No longer used: the group's system prompt (Prompt hệ thống) was taken out. Kept so what was written is not lost.
+  systemPrompt String?
+  kind         FeedSpaceKind
+  /// Who made it and runs it: a channel's maker (an admin or a member), a group's owner.
+  ownerId      String?
+  owner        User?         @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  /// A group's invite link is /feed/join/<inviteCode>; a new code turns the old link off.
+  inviteCode   String?       @unique
+  order        Int           @default(0)
+  archived     Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  members      FeedMember[]
+  posts        FeedPost[]
+  plans        FeedPlan[]
+  tasks        FeedTask[]
+  docs         FeedDoc[]
+  files        FeedFile[]
+
+  @@index([kind, archived, order])
+}
+
+/// A plan in a channel or group's workspace (tab Kế hoạch): a goal, an optional due date, and its tasks.
+model FeedPlan {
+  id          String         @id @default(cuid())
+  spaceId     String
+  space       FeedSpace      @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  title       String
+  /// What the plan is for, in Markdown.
+  description String?
+  dueAt       DateTime?
+  status      FeedPlanStatus @default(ACTIVE)
+  createdById String?
+  createdBy   User?          @relation("FeedPlanCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  viaAi       Boolean        @default(false)
+  aiClient    String?
+  tasks       FeedTask[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([spaceId, status, createdAt])
+}
+
+/// A task (việc) in a workspace: in a plan or on its own, given to one person, with a status and a due date.
+model FeedTask {
+  id          String         @id @default(cuid())
+  spaceId     String
+  space       FeedSpace      @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  planId      String?
+  plan        FeedPlan?      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  title       String
+  /// Details, in Markdown.
+  note        String?
+  status      FeedTaskStatus @default(TODO)
+  assigneeId  String?
+  assignee    User?          @relation("FeedTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  dueAt       DateTime?
+  order       Int            @default(0)
+  createdById String?
+  createdBy   User?          @relation("FeedTaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  viaAi       Boolean        @default(false)
+  aiClient    String?
+  doneAt      DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([spaceId, status])
+  @@index([planId, order])
+  @@index([assigneeId, status])
+}
+
+/// A note (Ghi chú) in a channel or group's workspace, in Markdown. Members' AIs read the notes over MCP.
+model FeedDoc {
+  id          String    @id @default(cuid())
+  spaceId     String
+  space       FeedSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  title       String
+  /// Markdown.
+  content     String    @default("")
+  pinned      Boolean   @default(false)
+  createdById String?
+  createdBy   User?     @relation("FeedDocCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById String?
+  updatedBy   User?     @relation("FeedDocEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  viaAi       Boolean   @default(false)
+  aiClient    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([spaceId, pinned, updatedAt])
+}
+
+/// A file shared in a group's workspace (tab Tệp): drawings, specs, spreadsheets. Kept in private storage (never a
+/// public URL) and served only to the group's members, through /api/feed/files/<id>.
+model FeedFile {
+  id           String    @id @default(cuid())
+  spaceId      String
+  space        FeedSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  /// The name it was uploaded with, shown and used when downloading.
+  name         String
+  /// Bytes.
+  size         Int
+  /// The type it is served with: one Lenote recognises from its name, else application/octet-stream.
+  mime         String
+  /// Where it is kept in private storage (lib/private-file-store.ts).
+  storageKey   String    @unique
+  uploadedById String?
+  uploadedBy   User?     @relation("FeedFileUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+
+  @@index([spaceId, createdAt])
+}
+
+enum FeedPlanStatus {
+  ACTIVE
+  DONE
+}
+
+enum FeedTaskStatus {
+  TODO
+  DOING
+  DONE
+}
+
+model FeedMember {
+  spaceId  String
+  userId   String
+  role     FeedMemberRole @default(MEMBER)
+  joinedAt DateTime       @default(now())
+  space    FeedSpace      @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([spaceId, userId])
+  @@index([userId])
+}
+
+/// A post on /feed, written in Markdown by a member, or by their AI over MCP (viaAi, with the client's name).
+model FeedPost {
+  id         String         @id @default(cuid())
+  spaceId    String
+  space      FeedSpace      @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  content    String
+  /// Image URLs (/uploads/...) shown under the text.
+  images     String[]       @default([])
+  viaAi      Boolean        @default(false)
+  /// The MCP client that posted it, e.g. "Claude", when viaAi.
+  aiClient   String?
+  /// Hashtags written in the post (#BIM, #Revit), kept as folded slugs (bim, revit) to filter by.
+  tags       String[]       @default([])
+  status     CommentStatus  @default(VISIBLE)
+  /// A question: its author picks one comment as the answer (lời giải), and it shows as solved.
+  question   Boolean        @default(false)
+  /// The comment chosen as the answer, when this is a question that has one.
+  answerId   String?        @unique
+  /// When the answer was chosen (null while none is): an AI's "your answer was chosen" event reads this, not updatedAt.
+  answeredAt DateTime?
+  /// Not a post but something that happened in the space, shown as one line: "JOINED" (its author joined the group).
+  /// Kept out of post counts, rankings and stats.
+  event      String?
+  answer     FeedComment?   @relation("FeedPostAnswer", fields: [answerId], references: [id], onDelete: SetNull)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  likes      FeedPostLike[]
+  comments   FeedComment[]  @relation("FeedPostComments")
+  /// A poll (Bình chọn) under the post: its options, and who chose what.
+  poll       FeedPoll?
+
+  @@index([spaceId, status, createdAt])
+  @@index([question, answerId, createdAt])
+  @@index([status, createdAt])
+  @@index([authorId])
+  @@index([tags], type: Gin)
+}
+
+/// A poll on a post (Bình chọn): "Đâu là AI tốt nhất cho xây dựng?" with its options. Members vote on the web; their
+/// AI votes for them over MCP only when the poll's maker allowed it (allowAi). One vote per option and person.
+model FeedPoll {
+  id        String           @id @default(cuid())
+  postId    String           @unique
+  post      FeedPost         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  /// A voter may tick several options; otherwise exactly one.
+  multiple  Boolean          @default(false)
+  /// Members' AIs may vote for them over MCP (their votes are marked).
+  allowAi   Boolean          @default(false)
+  /// No more votes after this; null: open until its maker closes it.
+  closesAt  DateTime?
+  createdAt DateTime         @default(now())
+  options   FeedPollOption[]
+  votes     FeedPollVote[]
+}
+
+model FeedPollOption {
+  id     String         @id @default(cuid())
+  pollId String
+  poll   FeedPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  label  String
+  order  Int            @default(0)
+  votes  FeedPollVote[]
+
+  @@index([pollId, order])
+}
+
+model FeedPollVote {
+  pollId    String
+  optionId  String
+  userId    String
+  /// Cast by the member's AI over MCP (when the poll allows it), with the client's name.
+  viaAi     Boolean        @default(false)
+  aiClient  String?
+  createdAt DateTime       @default(now())
+  poll      FeedPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option    FeedPollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([optionId, userId])
+  @@index([pollId, userId])
+}
+
+model FeedPostLike {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      FeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
+}
+
+model FeedComment {
+  id        String        @id @default(cuid())
+  postId    String
+  post      FeedPost      @relation("FeedPostComments", fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  /// The question this comment is the chosen answer of.
+  answerOf  FeedPost?     @relation("FeedPostAnswer")
+  /// The comment this one answers. One level deep: a reply to a reply hangs off the same top comment.
+  parentId  String?
+  parent    FeedComment?  @relation("FeedCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   FeedComment[] @relation("FeedCommentReplies")
+  content   String
+  viaAi     Boolean       @default(false)
+  /// The AI that wrote it for its author (the MCP client's name), when viaAi.
+  aiClient  String?
+  status    CommentStatus @default(VISIBLE)
+  createdAt DateTime      @default(now())
+
+  @@index([postId, createdAt])
+  @@index([parentId])
+  @@index([authorId])
+}
+
 model GlossaryLike {
   userId    String
   termId    String
@@ -626,6 +1022,12 @@ enum NotificationType {
   CONSULTATION_CANCELLED
   CONSULTATION_PAID
   CONSULTATION_PAYMENT_REPORTED
+  /// Someone @mentioned the user in a post or comment on the community feed.
+  MENTION
+  /// The asker chose the user's comment as the answer to their question on the community feed.
+  ANSWER_ACCEPTED
+  /// Someone gave the user a task in a channel or group's workspace on the community feed.
+  TASK_ASSIGNED
 }
 
 enum ActivityType {

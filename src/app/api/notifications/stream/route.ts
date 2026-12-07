@@ -30,7 +30,7 @@ export async function GET() {
         where: { userId, read: false },
       });
       c.enqueue(encoder.encode(
-        `event: init\ndata: ${JSON.stringify({ unreadCount })}\n\n`,
+        `event: init\ndata: ${JSON.stringify({ userId, unreadCount })}\n\n`,
       ));
 
       heartbeatTimer = setInterval(() => {

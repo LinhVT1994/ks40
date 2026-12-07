@@ -31,6 +31,8 @@ import FloatingInteractionHub from '@/features/member/components/FloatingInterac
 import MobileInteractionBar from '@/features/member/components/MobileInteractionBar';
 import { DonateCard, DonateSetupHint } from '@/features/donations/components/DonateButton';
 import { donationSetup } from '@/features/donations/server/core';
+import { getArticleShortsAction } from '@/features/shorts/actions';
+import ArticleShorts from '@/features/shorts/components/ArticleShorts';
 
 export const dynamic = 'force-dynamic';
 
@@ -107,7 +109,7 @@ export default async function ArticleDetailPage({ params }: Props) {
 
   const seriesId = article?.seriesId ?? null;
 
-  const [comments, { articles }, authorInfo, navigation, seriesCtx, userInteraction, ratingSummary, initialAnnotations, authorAnnotations, donations] = await Promise.all([
+  const [comments, { articles }, authorInfo, navigation, seriesCtx, userInteraction, ratingSummary, initialAnnotations, authorAnnotations, donations, shorts] = await Promise.all([
     !isGated ? getCommentsAction(data.id) : Promise.resolve([]),
     getArticlesAction({ limit: 20 }),
     authorId ? getAuthorInfoStaticAction(authorId, userId) : Promise.resolve(null),
@@ -118,6 +120,7 @@ export default async function ArticleDetailPage({ params }: Props) {
     !isGated && userId ? getArticleAnnotationsAction(data.id) : Promise.resolve([]),
     !isGated ? getArticleAuthorAnnotationsAction(data.id) : Promise.resolve([]),
     !isGated && authorId ? donationSetup(authorId) : Promise.resolve('none' as const),
+    !isGated ? getArticleShortsAction(data.id) : Promise.resolve([]),
   ]);
 
   const isAuthor = !!userId && userId === (article?.authorId ?? authorId);
@@ -271,6 +274,7 @@ export default async function ArticleDetailPage({ params }: Props) {
               <BackButton />
             </div>
             <ArticleHero article={heroArticle as any} />
+            {shorts.length > 0 && <div data-focus-hide><ArticleShorts shorts={shorts} /></div>}
             {!isGated && seriesCtx && (
               <div data-focus-hide><SeriesBanner ctx={seriesCtx} /></div>
             )}

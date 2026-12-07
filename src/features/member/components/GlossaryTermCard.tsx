@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { Heart } from 'lucide-react';
 
 interface Term {
   id: string;
@@ -13,6 +14,7 @@ interface Term {
     label: string;
     color: string | null;
   } | null;
+  _count?: { likes: number };
 }
 
 interface GlossaryTermCardProps {
@@ -56,12 +58,17 @@ function GlossaryTermCard({ term, currentSearch = '', currentLetter }: GlossaryT
       <p className="mt-2 min-h-[4.125rem] text-[15px] leading-snug text-muted line-clamp-3">
         <HighlightText text={term.shortDef} query={currentSearch} />
       </p>
-      {term.topic && (
-        <p className="mt-auto pt-4">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.05] px-2.5 py-0.5 text-xs text-ink/75 dark:bg-white/[0.08]">
-            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
-            {term.topic.label}
-          </span>
+      {(term.topic || !!term._count?.likes) && (
+        <p className="mt-auto flex items-center justify-between gap-3 pt-4">
+          {term.topic ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.05] px-2.5 py-0.5 text-xs text-ink/75 dark:bg-white/[0.08]">
+              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
+              {term.topic.label}
+            </span>
+          ) : <span />}
+          {!!term._count?.likes && (
+            <span className="inline-flex items-center gap-1 text-xs tabular-nums text-muted" title="Lượt thích"><Heart size={12} />{term._count.likes}</span>
+          )}
         </p>
       )}
     </li>

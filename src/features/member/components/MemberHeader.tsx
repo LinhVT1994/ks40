@@ -5,11 +5,13 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Mo
 import { usePathname } from 'next/navigation';
 import type { Session } from 'next-auth';
 import {
-  ArrowUpRight, BookOpen, Bookmark, Brain, Compass, FolderOpen, History,
-  Library, Menu, Moon, PenLine, Search, Settings, ShieldCheck, ShoppingCart, Store, Sun, Users, X,
+  ArrowUpRight, Bookmark, Brain, Clapperboard, Compass, FolderOpen, History,
+  Library, LayoutGrid, Menu, MessagesSquare, Moon, PenLine, Search, Settings, ShieldCheck, ShoppingCart, Store, Sun, Users, X,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { communityEntryUrl } from '@/features/community/lib/host';
+import { communityEnabled } from '@/features/community/lib/enabled';
 import { useThemeSwitch } from '@/hooks/useThemeSwitch';
 import AnnouncementBanner from '@/components/AnnouncementBanner';
 import type { SiteAnnouncement } from '@/features/admin/actions/config';
@@ -109,21 +111,28 @@ export default function MemberHeader({
 
   if (isWriting) return null;
 
+  // Shorts is hidden from the menu for now; /shorts still opens. Flip to true to show it again.
+  const showShorts = false;
   const mainNav: NavItem[] = [
     { href: isLoggedIn ? '/' : '/explore', label: 'Khám phá', icon: Compass },
     { href: '/topics', label: 'Chủ đề', icon: FolderOpen },
-    { href: '/glossary', label: 'Thuật ngữ', icon: BookOpen },
+    { href: '/tools', label: 'Tiện ích', icon: LayoutGrid },
+    ...(showShorts ? [{ href: '/shorts', label: 'Shorts', icon: Clapperboard }] : []),
     ...(booksEnabled ? [{ href: '/books', label: 'Sách', icon: Library }] : []),
-    { href: '/authors', label: 'Cộng đồng', icon: Users },
+    ...(communityEnabled() ? [{ href: communityEntryUrl(), label: 'Cộng đồng', icon: MessagesSquare }] : []),
+    { href: '/authors', label: 'Thành viên', icon: Users },
     { href: '/shop', label: 'Cửa hàng', icon: Store },
   ];
   const personalNav: NavItem[] = [
     { href: '/bookmarks', label: 'Bài viết đã lưu', icon: Bookmark },
     { href: '/history', label: 'Lịch sử đọc', icon: History },
+    ...(user?.canWrite || user?.role === 'ADMIN' ? [{ href: '/write/shorts', label: 'Short của tôi', icon: Clapperboard }] : []),
     ...(showBrainLink(user?.role) ? [{ href: brainEntryUrl(), label: 'Brain', icon: Brain }] : []),
     { href: '/cart', label: 'Giỏ hàng', icon: ShoppingCart },
   ];
-  const active = (href: string) => pathname === href || (href !== '/' && pathname.startsWith(href + '/'));
+  // The glossary is one of the tools now, so "Tiện ích" stays lit on its pages.
+  const under = (href: string) => pathname === href || (href !== '/' && pathname.startsWith(href + '/'));
+  const active = (href: string) => under(href) || (href === '/tools' && under('/glossary'));
 
   const renderNav = (item: NavItem) => (
     <Link key={item.href} href={item.href} title={item.label}

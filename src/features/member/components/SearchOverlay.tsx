@@ -7,12 +7,13 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, BookOpen, Clock, FolderOpen, Search, Store, Users, X } from 'lucide-react';
 
 const RECENT_KEY = 'lenote:recent-searches';
+import { communityEnabled } from '@/features/community/lib/enabled';
 const RECENT_MAX = 6;
 
 const SHORTCUTS = [
   { href: '/topics', label: 'Chủ đề', icon: FolderOpen },
   { href: '/glossary', label: 'Thuật ngữ', icon: BookOpen },
-  { href: '/authors', label: 'Cộng đồng', icon: Users },
+  ...(communityEnabled() ? [{ href: '/community', label: 'Cộng đồng', icon: Users }] : []),
   { href: '/shop', label: 'Cửa hàng', icon: Store },
 ];
 

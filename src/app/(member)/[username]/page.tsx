@@ -8,6 +8,7 @@ import { getMemberReviewsSafe } from '@/features/member/server/reviews';
 import { getPublicConsultationInfoAction } from '@/features/consultations/actions/consultation';
 import { getShopProductsAction } from '@/features/shop/actions/products';
 import { acceptsDonations } from '@/features/donations/server/core';
+import { getPublicContributions } from '@/features/member/server/contributions';
 import PublicProfileClient from '../profile/[id]/PublicProfileClient';
 import ProfileCover from '@/features/member/components/ProfileCover';
 import JsonLd from '@/components/shared/JsonLd';
@@ -61,7 +62,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   }
 
   const [
-    followersData, authorInfo, articlesData, consultation, products, reviews, donations
+    followersData, authorInfo, articlesData, consultation, products, reviews, donations, contributions
   ] = await Promise.all([
     getFollowersAction(user.id),
     getAuthorInfoAction(user.id),
@@ -70,6 +71,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     getShopProductsAction({ sellerId: user.id }),
     getMemberReviewsSafe(user.id, currentUserId),
     acceptsDonations(user.id),
+    getPublicContributions(user.id),
   ]);
 
   const sameAs = [
@@ -138,6 +140,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           products={products}
           reviews={reviews}
           acceptsDonations={donations}
+          contributions={contributions}
         />
       </div>
     </div>

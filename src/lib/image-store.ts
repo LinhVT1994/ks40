@@ -2,7 +2,7 @@ import 'server-only';
 
 import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
-import { isAzureConfigured, uploadToAzure } from '@/lib/azure-storage';
+import { isAzureConfigured, azureContainerUrl, uploadToAzure } from '@/lib/azure-storage';
 
 /* Where uploaded article images go: Azure Blob Storage in production, public/uploads on a dev machine. */
 
@@ -36,4 +36,11 @@ export async function storeImage(buffer: Buffer, type: ImageType): Promise<strin
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, name), buffer);
   return `/uploads/images/${name}`;
+}
+
+/** Whether a URL points at an image storeImage saved: /uploads/images/... locally, or under images/ in Lenote's Azure container. */
+export function isStoredImageUrl(url: string): boolean {
+  if (/^\/uploads\/[\w./-]+$/.test(url)) return !url.includes('..');
+  const base = azureContainerUrl();
+  return !!base && url.startsWith(`${base}/images/`) && /^[\w./-]+$/.test(url.slice(base.length + 8)) && !url.includes('..');
 }

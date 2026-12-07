@@ -1,5 +1,6 @@
 import type { NextAuthConfig } from 'next-auth';
 import { allowedRedirect, isBrainHost } from '@/features/brain/lib/host';
+import { communityOrigin, isCommunityHost } from '@/features/community/lib/host';
 
 /*
  * AUTH_COOKIE_DOMAIN (e.g. ".lenote.dev") shares the sign-in with brain.lenote.dev. The shared cookie gets
@@ -23,8 +24,12 @@ export const authConfig: NextAuthConfig = {
   },
   ...(sharedSessionCookie ? { cookies: sharedSessionCookie } : {}),
   callbacks: {
-    // After signing in: this site or the Brain host (NEXT_PUBLIC_BRAIN_URL), never anywhere else.
+    // After signing in: this site, the Brain host (NEXT_PUBLIC_BRAIN_URL) or the community host, never anywhere else.
     redirect({ url, baseUrl }) {
+      const community = communityOrigin();
+      if (community) {
+        try { if (new URL(url).origin === community) return url; } catch { /* a path */ }
+      }
       return allowedRedirect(url, baseUrl);
     },
     session({ session, token }) {
@@ -44,6 +49,8 @@ export const authConfig: NextAuthConfig = {
       const path = nextUrl.pathname;
       // brain.lenote.dev: "/" is the Brain home, not the feed; the Brain pages check sign-in themselves.
       if (isBrainHost(headers.get('host')) && !['/login', '/register', '/forgot-password'].includes(path)) return true;
+      // community.lenote.dev: "/" is the community feed, open to everyone; its pages check sign-in themselves.
+      if (isCommunityHost(headers.get('host')) && !['/login', '/register', '/forgot-password', '/onboarding'].some(p => path.startsWith(p))) return true;
 
       const isAdminRoute      = path.startsWith('/admin');
       const isOnboardingRoute = path.startsWith('/onboarding');

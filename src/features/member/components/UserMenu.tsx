@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useThemeSwitch } from "@/hooks/useThemeSwitch";
 import { useSession } from "next-auth/react";
-import { Sun, Moon, User, Settings, LogOut, ShieldCheck, CalendarClock, Receipt, Store, Wallet, Brain } from "lucide-react";
+import { Sun, Moon, User, Settings, LogOut, ShieldCheck, CalendarClock, Receipt, Store, Wallet, Brain, MessagesSquare } from "lucide-react";
+import { communityEntryUrl } from "@/features/community/lib/host";
+import { communityEnabled } from "@/features/community/lib/enabled";
 import { signOut } from "next-auth/react";
 import Avatar from "@/components/shared/Avatar";
 import { brainEntryUrl, showBrainLink } from "@/features/brain/lib/host";
@@ -81,9 +83,10 @@ export default function UserMenu() {
         aria-expanded={isOpen}
         className="flex items-center gap-3 px-2 py-1 rounded-xl transition-all hover:bg-zinc-100 dark:hover:bg-white/5 group outline-none"
       >
-        <div className="text-right hidden sm:block lg:hidden 2xl:block">
-          <p className="text-xs font-bold text-primary transition-colors group-hover:text-primary/80">{user?.name ?? '...'}</p>
-          <p className="text-[10px] text-zinc-500">{roleLabel}</p>
+        {/* One line each, never wrapped: a long name is cut short instead of pushing the header into a tall column. */}
+        <div className="hidden min-w-0 max-w-[10rem] text-right sm:block lg:hidden 2xl:block">
+          <p className="truncate whitespace-nowrap text-xs font-bold text-primary transition-colors group-hover:text-primary/80">{user?.name ?? '...'}</p>
+          <p className="truncate whitespace-nowrap text-[10px] text-zinc-500">{roleLabel}</p>
         </div>
         <Avatar src={user?.image} name={user?.name} size={40} className="border-[1.5px]! border-primary! ring-2 ring-background-light dark:ring-background-dark shadow-sm transition-transform group-hover:scale-105" />
       </button>
@@ -124,6 +127,13 @@ export default function UserMenu() {
                 <Brain className="w-4 h-4" /> Brain
               </a>
             )}
+            {communityEnabled() && <a
+              href={communityEntryUrl()}
+              className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              <MessagesSquare className="w-4 h-4" /> Cộng đồng
+            </a>}
             <a
               href="/consultations"
               className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"

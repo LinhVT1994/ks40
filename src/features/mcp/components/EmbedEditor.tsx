@@ -140,8 +140,8 @@ export default function EmbedEditor({ id }: { id: string }) {
             previewOnly
             title={f.title}
             content={a.content} setContent={() => {}}
-            overview={a.overview ?? ''} setOverview={() => {}}
-            objectives={a.objectives ?? ''} setObjectives={() => {}}
+            overview={a.overview ?? ''}
+            objectives={a.objectives ?? ''}
             topic={a.topic ?? undefined}
             tags={a.tags}
             cover={a.cover ?? ''}

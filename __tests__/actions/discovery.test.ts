@@ -8,6 +8,7 @@ vi.mock('@/lib/db', () => ({
   db: {
     article: { findMany: vi.fn(), count: vi.fn() },
     topic: { findMany: vi.fn() },
+    short: { findMany: vi.fn() },
   },
 }));
 
@@ -34,6 +35,7 @@ describe('Khám phá: bộ lọc thời gian', () => {
     vi.mocked(auth).mockResolvedValue(null as never);
     vi.mocked(db.article.findMany).mockResolvedValue([]);
     vi.mocked(db.topic.findMany).mockResolvedValue([]);
+    vi.mocked(db.short.findMany).mockResolvedValue([]);
   });
 
   afterEach(() => vi.useRealTimers());

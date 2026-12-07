@@ -56,3 +56,6 @@ next-env.d.ts
 
 # Bản nháp bài viết, xem trước ở /mcp/preview (dev)
 /.drafts/
+
+# private uploads on a dev machine (group files on Cộng đồng)
+/.data/
