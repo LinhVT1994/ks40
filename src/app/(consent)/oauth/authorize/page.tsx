@@ -118,7 +118,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
     </div>
 
       <p className="mt-5 text-center text-sm text-zinc-500 dark:text-slate-400">
-        Không phải bạn? <SwitchAccount back={here} />
+        <SwitchAccount back={here} />
       </p>
     </div>
   );

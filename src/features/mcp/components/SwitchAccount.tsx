@@ -7,7 +7,7 @@ export default function SwitchAccount({ back }: { back: string }) {
   return (
     <button type="button" onClick={() => signOut({ callbackUrl: `/login?callbackUrl=${encodeURIComponent(back)}` })}
       className="font-semibold text-primary hover:underline">
-      Đổi tài khoản
+      Dùng tài khoản khác
     </button>
   );
 }
