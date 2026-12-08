@@ -72,34 +72,29 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   const app = check.client.name;
 
   return (
-    <div className="ui-auth-card !max-w-[26rem] !p-7 text-center sm:!p-9">
+    <div className="w-full max-w-[22rem] text-center">
       <Pair name={app} />
-      <h1 className="mt-6 font-display text-[1.375rem] font-semibold leading-snug tracking-tight text-zinc-900 dark:text-white">
-        Kết nối {app} với Lenote
+      <h1 className="mt-7 font-display text-2xl font-semibold leading-snug tracking-tight text-zinc-900 dark:text-white">
+        {app} muốn truy cập tài khoản Lenote của bạn
       </h1>
-      <p className="mt-1.5 text-sm text-zinc-500 dark:text-slate-400">{app} xin quyền truy cập tài khoản Lenote của bạn.</p>
 
-      <div className="mt-6 flex items-center gap-3 rounded-2xl bg-zinc-50 px-3.5 py-3 text-left dark:bg-white/5">
-        <Avatar src={user.image} name={user.name} size={36} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{user.name}</p>
-          <p className="truncate text-xs text-zinc-500">{user.email}</p>
-        </div>
+      <div className="mt-4 flex items-center justify-center gap-2 text-sm text-zinc-500 dark:text-slate-400">
+        <Avatar src={user.image} name={user.name} size={20} />
+        <span className="min-w-0 truncate">{user.email}</span>
+        <span aria-hidden className="text-zinc-300 dark:text-white/20">·</span>
         <SwitchAccount back={here} />
       </div>
 
-      <form action={decideOAuthAction} className="mt-6">
+      <form action={decideOAuthAction} className="mt-8 space-y-2.5">
         {(['client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state'] as const).map(k => p[k] !== undefined && <input key={k} type="hidden" name={k} value={p[k]} />)}
         {/* Writing is granted when the app asks for it and the account may write, as the switch did by default. */}
         {isWriter && askWrite && <input type="hidden" name="write" value="on" />}
-        <div className="grid grid-cols-2 gap-3">
-          <button type="submit" name="decision" value="deny" className="ui-button ui-button-secondary justify-center">Từ chối</button>
-          <button type="submit" name="decision" value="allow" className="ui-button justify-center">Cho phép</button>
-        </div>
+        <button type="submit" name="decision" value="allow" className="ui-button w-full justify-center">Cho phép</button>
+        <button type="submit" name="decision" value="deny" className="w-full rounded-full py-2.5 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white">Từ chối</button>
       </form>
 
-      <p className="mt-5 text-xs leading-relaxed text-zinc-400">
-        Cho phép xong, bạn quay lại <b className="font-semibold text-zinc-600 dark:text-slate-300">{targetLabel}</b>. Ngắt kết nối bất cứ lúc nào trong <span className="whitespace-nowrap">Cài đặt → MCP &amp; API</span>.
+      <p className="mt-6 text-xs leading-relaxed text-zinc-400">
+        Cho phép xong, bạn quay lại <b className="font-semibold text-zinc-600 dark:text-slate-300">{targetLabel}</b>.
       </p>
     </div>
   );
