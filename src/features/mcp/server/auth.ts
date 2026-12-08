@@ -13,6 +13,8 @@ export type Viewer = {
   isWriter: boolean;
   /** The key was granted write access. Writing needs both. */
   keyCanWrite: boolean;
+  /** The account may design books over MCP: an admin, or the author of a book. */
+  designsBooks?: boolean;
   /** An admin let the account sell in the shop (User.canSell). */
   canSell?: boolean;
   /** What is calling: the OAuth app's name (e.g. "Claude"), or the name the member gave the key. Shown on feed posts. */
@@ -27,7 +29,7 @@ export async function viewerFromToken(token: string): Promise<Viewer | null> {
     where: { hash: hashApiKey(token) },
     select: {
       id: true, name: true, canWrite: true, lastUsedAt: true, expiresAt: true, client: { select: { name: true } },
-      user: { select: { id: true, name: true, username: true, role: true, status: true, canWrite: true, canSell: true } },
+      user: { select: { id: true, name: true, username: true, role: true, status: true, canWrite: true, canSell: true, _count: { select: { books: true } } } },
     },
   });
   if (!row || row.user.status !== 'ACTIVE') return null;
@@ -41,6 +43,7 @@ export async function viewerFromToken(token: string): Promise<Viewer | null> {
     isWriter: user.role === 'ADMIN' || user.canWrite,
     keyCanWrite: row.canWrite,
     canSell: user.canSell,
+    designsBooks: user.role === 'ADMIN' || user._count.books > 0,
     clientName: (row.client?.name ?? row.name).slice(0, 40),
   };
 }

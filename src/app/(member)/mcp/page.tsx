@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { BookOpen, FileText, KeyRound, LifeBuoy, LogIn, PenLine, Plug, ShieldCheck, Store, UserRound } from 'lucide-react';
+import { BookOpen, FileText, Palette, KeyRound, LifeBuoy, LogIn, PenLine, Plug, ShieldCheck, Store, UserRound } from 'lucide-react';
 import { SITE_URL, ogCardUrl } from '@/lib/seo';
 import { PUBLIC_TOOLS } from '@/features/mcp/server/tools';
 import { accountTools } from '@/features/mcp/server/account-tools';
+import { bookTools } from '@/features/mcp/server/book-tools';
+import { getSiteFeatures } from '@/lib/features';
 import CopyCode from '@/features/mcp/components/CopyCode';
 
 export const metadata: Metadata = {
@@ -112,9 +114,11 @@ const TOOL_ICON: Record<string, typeof FileText> = {
 };
 
 const ACCOUNT_TOOLS = accountTools({ id: '', name: null, username: null, role: 'ADMIN', isWriter: true, keyCanWrite: true });
-const WRITE_TOOLS = new Set(['create_article_draft', 'update_article_draft', 'update_article_seo', 'submit_article', 'publish_article', 'upload_image', 'create_image_upload_link', 'set_article_cover']);
+const BOOK_TOOLS = bookTools({ id: '', name: null, username: null, role: 'USER', isWriter: true, keyCanWrite: true, designsBooks: true });
+const WRITE_TOOLS = new Set(['design_chapter', 'edit_chapter_page', 'create_book_chapter', 'create_article_draft', 'update_article_draft', 'update_article_seo', 'submit_article', 'publish_article', 'upload_image', 'create_image_upload_link', 'set_article_cover']);
 
-export default function McpPage() {
+export default async function McpPage() {
+  const { books } = await getSiteFeatures();
   return (
     <div className="mx-auto w-full max-w-[880px] px-4 py-10 md:px-8 animate-in fade-in duration-500">
       <p className="ui-eyebrow mb-4">MCP server & plugin</p>
@@ -201,6 +205,20 @@ export default function McpPage() {
             );
           })}
         </ul>
+        {books && (
+          <>
+            <p className="mt-6 flex items-center gap-1.5 text-xs text-zinc-500"><Palette className="h-3.5 w-3.5" /> Thiết kế sách theo trang, nhiều màu, nhiều ảnh, có sơ đồ (dành cho tác giả sách và quản trị viên, kết nối được cho phép viết):</p>
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              {BOOK_TOOLS.map(t => (
+                <li key={t.name} className="rounded-xl border border-zinc-200 dark:border-white/10 p-4">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-white"><Palette className="h-4 w-4 text-primary" /> {t.title}{WRITE_TOOLS.has(t.name) && <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">Viết</span>}</p>
+                  <p className="mt-0.5 font-mono text-[11px] text-zinc-500">{t.name}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-slate-300">{t.description}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section className="mt-12" aria-labelledby="examples">

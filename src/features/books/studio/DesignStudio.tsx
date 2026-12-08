@@ -10,7 +10,7 @@ import {
 import DesignedPage from '@/features/books/design/DesignedPage';
 import { TEMPLATES, uid } from '@/features/books/design/templates';
 import { PAGE_H, PAGE_W, type BookDesign, type ConnectorElement, type ConnectorEnd, type DesignElement, type DesignPage, type Fill, type ImageElement, type ShapeElement, type TextElement } from '@/features/books/design/types';
-import { connectorBounds, connectorPath, endTarget } from '@/features/books/design/connector';
+import { connectorPath, endTarget } from '@/features/books/design/connector';
 import { saveChapterDesignAction } from '@/features/books/actions/design';
 
 /**
@@ -24,11 +24,6 @@ const SWATCHES = ['#ffffff', '#fffaf3', '#f5f5f7', '#1d1d1f', '#2b2d42', '#1b1b2
 const SNAP = 6;
 type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 type Pt = { x: number; y: number };
-
-/** Connectors keep a box of where they were last drawn (for ordering the chapter's words); refresh it before saving. */
-function withBounds(d: BookDesign): BookDesign {
-  return { ...d, pages: d.pages.map(p => ({ ...p, elements: p.elements.map(e => (e.type === 'connector' ? { ...e, ...connectorBounds(connectorPath(e, p.elements)) } : e)) })) };
-}
 
 type Props = {
   bookId: string; bookTitle: string; bookSlug: string;
@@ -92,7 +87,7 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
   const save = useCallback(async () => {
     setSaving(true);
     try {
-      const r = await saveChapterDesignAction(chapter.id, withBounds(designRef.current));
+      const r = await saveChapterDesignAction(chapter.id, designRef.current);
       if (r.success) { setDirty(false); toast.success(`Đã lưu ${r.pages} trang`); }
       else toast.error(r.error);
     } catch { toast.error('Chưa lưu được, thử lại nhé.'); }
@@ -132,7 +127,21 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
     setPage(p => ({ ...p, elements: [...p.elements, copy, link] }));
     setSelId(copy.id);
   };
-  const addImage = (src: string) => add({ type: 'image', x: 60, y: 200, w: 480, h: 360, src, fit: 'cover', radius: 20 });
+  /** A picture added at its own shape (as wide as 480, as tall as 640), centred on `at` or on the page. */
+  const placeImage = async (src: string, at?: Pt) => {
+    const size = await new Promise<{ w: number; h: number }>(resolve => {
+      const img = new Image();
+      img.onload = () => resolve({ w: img.naturalWidth || 4, h: img.naturalHeight || 3 });
+      img.onerror = () => resolve({ w: 4, h: 3 });
+      img.src = src;
+    });
+    let w = Math.min(480, Math.max(120, size.w)), h = (w * size.h) / size.w;
+    if (h > 640) { h = 640; w = (h * size.w) / size.h; }
+    const cx = at?.x ?? PAGE_W / 2, cy = at?.y ?? PAGE_H / 2;
+    const x = Math.round(Math.min(PAGE_W - w, Math.max(0, cx - w / 2))), y = Math.round(Math.min(PAGE_H - h, Math.max(0, cy - h / 2)));
+    add({ type: 'image', x, y, w: Math.round(w), h: Math.round(h), src, fit: 'cover', radius: 16 });
+  };
+  const addImage = (src: string) => { void placeImage(src); };
 
   const removeSel = useCallback(() => {
     if (!selId) return;
@@ -336,18 +345,61 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
   const uploadTarget = useRef<(url: string) => void>(() => {});
   const [uploading, setUploading] = useState(false);
   const pickFile = (then: (url: string) => void) => { uploadTarget.current = then; fileInput.current?.click(); };
-  const onFile = async (file: File | undefined) => {
-    if (!file) return;
+  /** Upload one picture; its link, or null (the error is shown). */
+  const upload = useCallback(async (file: File): Promise<string | null> => {
     setUploading(true);
     try {
       const body = new FormData(); body.append('file', file);
       const res = await fetch('/api/upload', { method: 'POST', body });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error || 'Tải ảnh lên không được.');
-      uploadTarget.current(data.url);
-    } catch (err) { toast.error(err instanceof Error ? err.message : 'Tải ảnh lên không được.'); }
-    finally { setUploading(false); if (fileInput.current) fileInput.current.value = ''; }
+      return data.url as string;
+    } catch (err) { toast.error(err instanceof Error ? err.message : 'Tải ảnh lên không được.'); return null; }
+    finally { setUploading(false); }
+  }, []);
+  const onFile = async (file: File | undefined) => {
+    if (fileInput.current) fileInput.current.value = '';
+    if (!file) return;
+    const url = await upload(file);
+    if (url) uploadTarget.current(url);
   };
+
+  /** Pictures dropped or pasted: onto a picture, they replace it; elsewhere, each is added where it lands. */
+  const insertFiles = useCallback(async (files: File[], at?: Pt) => {
+    const images = files.filter(f => f.type.startsWith('image/')).slice(0, 8);
+    if (!images.length) return false;
+    const target = at ? elementAt(at) : sel ?? undefined;
+    for (const [i, f] of images.entries()) {
+      const url = await upload(f);
+      if (!url) continue;
+      if (i === 0 && target?.type === 'image') setEl(target.id, { src: url } as Partial<DesignElement>);
+      else await placeImage(url, at ? { x: at.x + i * 24, y: at.y + i * 24 } : undefined);
+    }
+    return true;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- elementAt/placeImage read the page as it is now
+  }, [upload, sel, setEl, page]);
+  const [dropping, setDropping] = useState(false);
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault(); setDropping(false);
+    const files = [...e.dataTransfer.files];
+    if (files.length) { void insertFiles(files, toPage(e)); return; }
+    const link = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
+    if (/^https:\/\/\S+$/.test(link.trim())) void placeImage(link.trim(), toPage(e));
+  };
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if ((e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable]')) return;
+      const files = [...(e.clipboardData?.files ?? [])];
+      if (files.some(f => f.type.startsWith('image/'))) { e.preventDefault(); void insertFiles(files); return; }
+      const t = e.clipboardData?.getData('text/plain')?.trim() ?? '';
+      if (/^https:\/\/\S+\.(png|jpe?g|webp|gif|svg)(\?\S*)?$/i.test(t)) { e.preventDefault(); void placeImage(t); }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- placeImage reads the page as it is now
+  }, [insertFiles, page]);
+  const [imgMenu, setImgMenu] = useState(false);
+  const [imgLink, setImgLink] = useState('');
 
   const readHref = `/read/${bookSlug}/${chapter.slug}`;
   const thumbs = useMemo(() => pages.map(p => p), [pages]);
@@ -366,7 +418,29 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
         </div>
         <div className="mx-auto flex items-center gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-white/5">
           <ToolBtn onClick={addText} title="Thêm chữ"><Type className="h-4 w-4" /><span>Chữ</span></ToolBtn>
-          <ToolBtn onClick={() => pickFile(addImage)} title="Thêm ảnh từ máy"><ImagePlus className="h-4 w-4" /><span>Ảnh</span></ToolBtn>
+          <div className="relative">
+            <ToolBtn onClick={() => setImgMenu(v => !v)} title="Chèn ảnh" active={imgMenu}>
+              {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}<span>Ảnh</span>
+            </ToolBtn>
+            {imgMenu && (
+              <div className="absolute left-1/2 top-11 z-20 w-80 -translate-x-1/2 space-y-2.5 rounded-xl border border-black/5 bg-white p-3 text-[13px] shadow-xl dark:border-white/10 dark:bg-zinc-900">
+                <button type="button" onClick={() => { setImgMenu(false); pickFile(addImage); }}
+                  className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-zinc-900 font-medium text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900">
+                  <Upload className="h-4 w-4" />Tải ảnh từ máy
+                </button>
+                <form className="flex gap-1.5" onSubmit={e => {
+                  e.preventDefault();
+                  const v = imgLink.trim();
+                  if (!/^(https:\/\/|\/)\S+$/.test(v)) { toast.error('Link ảnh cần bắt đầu bằng https://'); return; }
+                  void placeImage(v); setImgLink(''); setImgMenu(false);
+                }}>
+                  <input className={inputCls} value={imgLink} onChange={e => setImgLink(e.target.value)} placeholder="Hoặc dán link ảnh https://…" />
+                  <button type="submit" className="h-8 shrink-0 rounded-md bg-zinc-100 px-3 font-medium hover:bg-zinc-200 dark:bg-white/10">Chèn</button>
+                </form>
+                <p className="text-[11px] leading-snug text-zinc-500">Mẹo: kéo thả ảnh vào trang, hoặc sao chép ảnh rồi bấm ⌘V. Thả lên một ảnh có sẵn để thay ảnh đó.</p>
+              </div>
+            )}
+          </div>
           <ToolBtn onClick={() => addShape('rect')} title="Hình chữ nhật"><Square className="h-4 w-4" /></ToolBtn>
           <ToolBtn onClick={() => addShape('circle')} title="Hình tròn"><Circle className="h-4 w-4" /></ToolBtn>
           <ToolBtn onClick={() => addShape('line')} title="Đường kẻ"><Minus className="h-4 w-4" /></ToolBtn>
@@ -413,8 +487,11 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
         </aside>
 
         {/* Canvas */}
-        <main ref={stage} className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden" onPointerDown={() => setSelId(null)}>
-          <div ref={canvas} className={`relative shadow-[0_20px_60px_-20px_rgba(0,0,0,0.35)] ${connect ? 'cursor-crosshair' : ''}`} style={{ width: PAGE_W * scale, height: PAGE_H * scale }}
+        <main ref={stage} className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden" onPointerDown={() => { setSelId(null); setImgMenu(false); }}>
+          <div ref={canvas} className={`relative shadow-[0_20px_60px_-20px_rgba(0,0,0,0.35)] ${connect ? 'cursor-crosshair' : ''} ${dropping ? 'ring-4 ring-[#3a86ff]/60' : ''}`} style={{ width: PAGE_W * scale, height: PAGE_H * scale }}
+            onDragOver={e => { if ([...e.dataTransfer.types].some(t => t === 'Files' || t === 'text/uri-list')) { e.preventDefault(); setDropping(true); } }}
+            onDragLeave={e => { if (e.currentTarget === e.target) setDropping(false); }}
+            onDrop={onDrop}
             onPointerDown={e => { if (connect) connectAt(e, undefined); }}
             onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
             <DesignedPage page={page} className="pointer-events-none absolute inset-0 w-full" />

@@ -12,6 +12,7 @@ import { listCommentsTool, manageCommentsTool, moderateCommentTool, postCommentT
 import { readableAudiences } from './access';
 import { shopTools } from './shop-tools';
 import { feedTools } from './community-tools';
+import { bookTools } from './book-tools';
 import { communityEnabled } from '@/features/community/lib/enabled';
 
 export { readableAudiences };
@@ -39,6 +40,7 @@ export const SERVER_INFO: ServerInfo = {
     'Lenote (lenote.dev) là nền tảng bài viết, thuật ngữ và cửa hàng sản phẩm của các tác giả, bằng tiếng Việt cho người làm nghề: CNTT, xây dựng & BIM, tài chính, y tế...',
     'Dùng search_articles / get_article để tìm và đọc bài, search_glossary / get_glossary_term để tra thuật ngữ, list_topics để xem chủ đề, search_products / get_product cho cửa hàng.',
     'Bài dành cho hội viên chỉ trả về tóm tắt; khi đó hãy đưa link để người dùng đọc trên web. Luôn dẫn link gốc khi trích nội dung.',
+    'Tác giả sách (và quản trị viên) có thể thiết kế chương sách theo trang, nhiều màu, nhiều ảnh, có sơ đồ: list_my_books, get_book_chapter để đọc chương, get_book_design_guide cho định dạng, rồi design_chapter (cả chương) hoặc edit_chapter_page (một trang); create_book_chapter để thêm chương. Cho người dùng xem bố cục dự kiến trước khi thay một chương đã có nội dung, và đưa link xem thử sau khi lưu.',
     ...(communityEnabled() ? ['Khi đã đăng nhập: list_feed_spaces / read_feed để xem Cộng đồng, get_feed_events để xem việc mới đang chờ người dùng (người mới vào nhóm, câu hỏi chưa có lời giải, bình luận, nhắc tên, việc được giao), search_feed_answers để tìm lời giải cũ và Ghi chú của nhóm trước khi trả lời một câu hỏi, list_faq_candidates để gom câu đã giải vào Ghi chú FAQ của nhóm, post_to_feed để đăng bài vào kênh hoặc nhóm (kể cả bình chọn, với poll_options), comment_on_feed_post để bình luận, like_feed_post để thả tim, vote_feed_poll để bình chọn thay người dùng khi bình chọn cho phép AI (hỏi họ chọn gì trước), choose_feed_answer để chọn lời giải cho câu hỏi của người dùng, follow_feed_channel để theo dõi kênh, create_feed_channel để tạo kênh công khai. Mỗi nhóm (không phải kênh công khai) có không gian làm việc: read_space_workspace (đọc ghi chú, kế hoạch, việc, danh sách tệp), create_feed_plan, update_feed_task, write_space_note. Luôn cho người dùng xem nội dung và nơi đăng trước khi đăng.'] : []),
   ].join('\n'),
 };
@@ -351,6 +353,8 @@ export const toolsFor = (viewer: Viewer | null): Tool[] => [
   searchArticles, getArticle(viewer), readArticle(viewer), listCommentsTool(viewer), previewMarkdown, listTopics, searchGlossary, getGlossaryTerm, ...shopTools(viewer),
   ...(viewer ? [postCommentTool(viewer), proposeRepliesTool(viewer), ...accountTools(viewer), ...(communityEnabled() ? feedTools(viewer) : [])] : []),
   ...(viewer && (viewer.isWriter || viewer.role === 'ADMIN') ? [manageCommentsTool(viewer), moderateCommentTool(viewer)] : []),
+  // Designing books: admins, and writers who author a book, with a key allowed to write.
+  ...(viewer?.designsBooks && viewer.isWriter && viewer.keyCanWrite ? bookTools(viewer) : []),
 ];
 
 /** The public tool set, for docs. */
