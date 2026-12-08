@@ -92,7 +92,7 @@ export default function BookEditorClient({ book }: { book: Book }) {
           <div className="w-12 shrink-0"></div>
           <div className="flex-1 text-[11px] font-semibold text-zinc-500 uppercase tracking-widest">Tiêu đề</div>
           <div className="w-32 text-[11px] font-semibold text-zinc-500 uppercase tracking-widest text-center">Quyền</div>
-          <div className="w-48 text-[11px] font-semibold text-zinc-500 uppercase tracking-widest text-right pr-4">Hành động</div>
+          <div className="w-40 text-[11px] font-semibold text-zinc-500 uppercase tracking-widest text-right pr-4">Hành động</div>
         </div>
 
         <div className="space-y-1">
@@ -134,20 +134,13 @@ export default function BookEditorClient({ book }: { book: Book }) {
                 </button>
               </div>
 
-              <div className="w-48 shrink-0 flex items-center justify-end gap-1 pr-2">
+              <div className="w-40 shrink-0 flex items-center justify-end gap-1 pr-2">
                 <Link
                   href={`/admin/books/${book.id}/chapters/${chapter.id}/design`}
                   className="p-2 rounded-xl text-zinc-500 hover:text-primary hover:bg-primary/5 transition-all"
                   title="Thiết kế theo trang (Studio sách)"
                 >
                   <Palette className="w-4 h-4" />
-                </Link>
-                <Link
-                  href={`/admin/books/${book.id}/chapters/${chapter.id}/design?mode=latex`}
-                  className="h-8 px-2 rounded-xl font-serif text-[13px] font-semibold text-zinc-500 hover:text-primary hover:bg-primary/5 transition-all inline-flex items-center"
-                  title="Viết chương bằng LaTeX (công thức, bảng, hình TikZ)"
-                >
-                  T<sub className="-ml-px -mr-px text-[11px]">E</sub>X
                 </Link>
                 <Link
                   href={`/admin/books/${book.id}/chapters/${chapter.id}`}

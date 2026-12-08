@@ -5,6 +5,7 @@ import { existsSync } from 'fs';
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'fs/promises';
 import os from 'os';
 import path from 'path';
+import { createHash } from 'crypto';
 import { promisify } from 'util';
 import sharp from 'sharp';
 
@@ -128,6 +129,27 @@ async function slot<T>(fn: () => Promise<T>): Promise<T> {
   try { return await fn(); } finally { running--; queue.shift()?.(); }
 }
 
+/** Compile `main` in a walled scratch folder and hand the PDF to `read` before the folder goes. */
+async function withPdf<T>(files: Record<string, string>, bodyOffset: number, read: (pdf: string, dir: string, info: string) => Promise<T>): Promise<T> {
+  return slot(async () => {
+    const dir = await realpath(await mkdtemp(path.join(os.tmpdir(), 'lenote-tex-')));
+    try {
+      for (const [name, body] of Object.entries(files)) await writeFile(path.join(dir, name), body);
+      try {
+        await walled(dir, which('tectonic')!, ['-X', 'compile', '--untrusted', '--keep-logs', '--outdir', dir, path.join(dir, 'main.tex')]);
+      } catch (err) {
+        const log = await readFile(path.join(dir, 'main.log'), 'utf8').catch(() => (err as { stderr?: string }).stderr ?? '');
+        throw texError(log, bodyOffset, (err as { killed?: boolean }).killed);
+      }
+      const pdf = path.join(dir, 'main.pdf');
+      const info = await run(which('pdfinfo') ?? 'pdfinfo', [pdf]).then(r => r.stdout).catch(() => '');
+      return await read(pdf, dir, info);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+}
+
 export type CompiledLatex = { pages: Buffer[]; texts: string[]; text: string; width: number; height: number };
 
 /** Compile LaTeX into page pictures (WebP) and their text. Throws LatexError with the first TeX error and its line. */
@@ -137,34 +159,19 @@ export async function compileLatex(source: string): Promise<CompiledLatex> {
   checkLatex(source);
   const { main, bodyOffset } = documentFor(source);
 
-  return slot(async () => {
-    const dir = await realpath(await mkdtemp(path.join(os.tmpdir(), 'lenote-tex-')));
-    try {
-      await writeFile(path.join(dir, 'lenote.cls'), CLASS);
-      await writeFile(path.join(dir, 'main.tex'), main);
-      try {
-        await walled(dir, which('tectonic')!, ['-X', 'compile', '--untrusted', '--keep-logs', '--outdir', dir, path.join(dir, 'main.tex')]);
-      } catch (err) {
-        const log = await readFile(path.join(dir, 'main.log'), 'utf8').catch(() => (err as { stderr?: string }).stderr ?? '');
-        throw texError(log, bodyOffset, (err as { killed?: boolean }).killed);
-      }
-      const pdf = path.join(dir, 'main.pdf');
-      const info = await run(which('pdfinfo') ?? 'pdfinfo', [pdf]).then(r => r.stdout).catch(() => '');
-      const count = Number(info.match(/Pages:\s+(\d+)/)?.[1] ?? 0);
-      if (!count) throw new LatexError('Tài liệu không có trang nào.');
-      if (count > MAX_PAGES) throw new LatexError(`Tài liệu có ${count} trang; tối đa ${MAX_PAGES} trang mỗi chương.`);
-      const size = info.match(/Page size:\s+([\d.]+) x ([\d.]+)/);
-      const [w, h] = size ? [Number(size[1]), Number(size[2])] : [3, 4];
+  return withPdf({ 'lenote.cls': CLASS, 'main.tex': main }, bodyOffset, async (pdf, dir, info) => {
+    const count = Number(info.match(/Pages:\s+(\d+)/)?.[1] ?? 0);
+    if (!count) throw new LatexError('Tài liệu không có trang nào.');
+    if (count > MAX_PAGES) throw new LatexError(`Tài liệu có ${count} trang; tối đa ${MAX_PAGES} trang mỗi chương.`);
+    const size = info.match(/Page size:\s+([\d.]+) x ([\d.]+)/);
+    const [w, h] = size ? [Number(size[1]), Number(size[2])] : [3, 4];
 
-      await run(which('pdftocairo')!, ['-png', '-scale-to-x', String(PAGE_PX), '-scale-to-y', '-1', pdf, path.join(dir, 'page')], { timeout: 60_000 });
-      const files = (await readdir(dir)).filter(f => /^page-\d+\.png$/.test(f)).sort((a, b) => Number(a.match(/\d+/)![0]) - Number(b.match(/\d+/)![0]));
-      const pages = await Promise.all(files.map(f => sharp(path.join(dir, f)).webp({ quality: 90 }).toBuffer()));
-      const text = (await run(which('pdftotext')!, ['-enc', 'UTF-8', pdf, '-'], { maxBuffer: 20 * 1024 * 1024 })).stdout;
-      const texts = text.normalize('NFKC').split('\f').slice(0, pages.length).map(t => t.replace(/[ \t]+\n/g, '\n').trim());
-      return { pages, texts, text: texts.join('\n\n').trim(), width: w, height: h };
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    await run(which('pdftocairo')!, ['-png', '-scale-to-x', String(PAGE_PX), '-scale-to-y', '-1', pdf, path.join(dir, 'page')], { timeout: 60_000 });
+    const files = (await readdir(dir)).filter(f => /^page-\d+\.png$/.test(f)).sort((a, b) => Number(a.match(/\d+/)![0]) - Number(b.match(/\d+/)![0]));
+    const pages = await Promise.all(files.map(f => sharp(path.join(dir, f)).webp({ quality: 90 }).toBuffer()));
+    const text = (await run(which('pdftotext')!, ['-enc', 'UTF-8', pdf, '-'], { maxBuffer: 20 * 1024 * 1024 })).stdout;
+    const texts = text.normalize('NFKC').split('\f').slice(0, pages.length).map(t => t.replace(/[ \t]+\n/g, '\n').trim());
+    return { pages, texts, text: texts.join('\n\n').trim(), width: w, height: h };
   });
 }
 
@@ -206,4 +213,71 @@ function texError(log: string, bodyOffset: number, timedOut?: boolean): LatexErr
   const line = lineNo ? Math.max(1, lineNo - bodyOffset) : undefined;
   const near = block.match(/\nl\.\d+ (.*)/)?.[1]?.trim();
   return new LatexError(`${line ? `Dòng ${line}: ` : ''}${message}${near ? ` — gần "${near.slice(-60)}"` : ''}`, line, block.slice(0, 600));
+}
+
+/*
+ * Pictures inside a designed page: a TikZ drawing (or any LaTeX that is not a lone formula) compiled on its own,
+ * cropped to what it draws, as an SVG that stays sharp at any zoom. Ready-made styles in Lenote's colours keep the
+ * drawings in step with the boxes and arrows drawn in the studio.
+ */
+const PICTURE_STYLE = String.raw`\definecolor{lnink}{HTML}{1D1D1F}
+\definecolor{lnline}{HTML}{2B2D42}
+\definecolor{lnblue}{HTML}{3A86FF}
+\definecolor{lnbluebg}{HTML}{EEF4FF}
+\definecolor{lngreen}{HTML}{10B981}
+\definecolor{lngreenbg}{HTML}{E8FBF3}
+\definecolor{lnyellow}{HTML}{E0A800}
+\definecolor{lnyellowbg}{HTML}{FFF1C7}
+\definecolor{lnviolet}{HTML}{8B5CF6}
+\definecolor{lnvioletbg}{HTML}{F1ECFF}
+\definecolor{lnred}{HTML}{F43F5E}
+\definecolor{lnredbg}{HTML}{FFE9EE}
+\tikzset{
+  every picture/.style={line width=0.8pt, >={Stealth[length=2.6mm]}, color=lnline, text=lnink, font=\small},
+  buoc/.style={draw=lnblue, fill=lnbluebg, rounded corners=4pt, minimum height=9mm, minimum width=22mm, align=center, inner xsep=6pt},
+  cauhoi/.style={diamond, draw=lnyellow, fill=lnyellowbg, aspect=2.2, inner sep=1.5pt, align=center},
+  ketqua/.style={draw=lngreen, fill=lngreenbg, rounded corners=4pt, minimum height=9mm, minimum width=20mm, align=center},
+  ghichu/.style={draw=lnviolet, fill=lnvioletbg, rounded corners=4pt, align=center, inner sep=5pt},
+  canhbao/.style={draw=lnred, fill=lnredbg, rounded corners=4pt, align=center, inner sep=5pt},
+  nhan/.style={fill=white, inner sep=1.5pt, font=\footnotesize},
+  noi/.style={->, draw=lnline},
+}`;
+
+const PICTURE_HEAD = String.raw`\documentclass[border=2pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\usepackage{amsmath,amssymb}
+\usepackage{unicode-math}
+\setmathfont{texgyrepagella-math.otf}
+\usepackage[table]{xcolor}
+\usepackage{tikz,booktabs,array}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.misc,calc,trees,fit,backgrounds,matrix,decorations.pathreplacing}
+${PICTURE_STYLE}
+\begin{document}
+`;
+
+/** Bumped when the picture class changes, so stored pictures are made again. */
+const PICTURE_VERSION = 1;
+
+/** The key a picture is stored under: the same source makes the same picture. */
+export function pictureKey(tex: string): string {
+  return createHash('sha256').update(`${PICTURE_VERSION}\n${tex}`).digest('hex').slice(0, 16);
+}
+
+/** A LaTeX picture as SVG, cropped to what it draws, with its size in points. */
+export async function compileLatexPicture(tex: string): Promise<{ svg: Buffer; width: number; height: number }> {
+  const ready = latexAvailability();
+  if (!ready.ok) throw new LatexError(ready.reason);
+  if (tex.length > 30_000) throw new LatexError('Một hình LaTeX dài tối đa 30k ký tự.');
+  checkLatex(tex);
+  if (/\\documentclass/.test(tex)) throw new LatexError('Hình LaTeX chỉ gồm phần vẽ (ví dụ \\begin{tikzpicture}…), không có \\documentclass.');
+  const main = `${PICTURE_HEAD}${tex}\n\\end{document}\n`;
+  return withPdf({ 'main.tex': main }, PICTURE_HEAD.split('\n').length - 1, async (pdf, dir, info) => {
+    const size = info.match(/Page size:\s+([\d.]+) x ([\d.]+)/);
+    if (Number(info.match(/Pages:\s+(\d+)/)?.[1] ?? 1) > 1) throw new LatexError('Hình LaTeX chỉ được một trang.');
+    const out = path.join(dir, 'pic.svg');
+    await run(which('pdftocairo')!, ['-svg', '-f', '1', '-l', '1', pdf, out], { timeout: 30_000 });
+    const svg = await readFile(out);
+    return { svg, width: size ? Number(size[1]) : 100, height: size ? Number(size[2]) : 100 };
+  });
 }

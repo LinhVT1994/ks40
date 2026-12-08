@@ -97,7 +97,27 @@ export type ConnectorElement = Box & {
   label?: string;
 };
 
-export type DesignElement = TextElement | ImageElement | ShapeElement | ConnectorElement;
+/**
+ * LaTeX on a page: a formula, set by KaTeX as real text, or a drawing (TikZ and anything else KaTeX can't set),
+ * compiled on the server into a sharp SVG kept at `src`, made from the source whose key is `key`.
+ */
+export type MathElement = Box & {
+  type: 'math';
+  tex: string;
+  size?: number;
+  color?: string;
+  align?: 'left' | 'center' | 'right';
+  alt?: string;
+  src?: string;
+  key?: string;
+};
+
+/** Whether LaTeX is a drawing the server compiles, rather than a formula KaTeX sets in the page. */
+export function isLatexPicture(tex: string): boolean {
+  return /\\begin\{(tikzpicture|tikzcd|circuitikz|forest|tabular|tcolorbox)\}|\\(tikz|includegraphics|draw|node)\b/.test(tex);
+}
+
+export type DesignElement = TextElement | ImageElement | ShapeElement | ConnectorElement | MathElement;
 
 export type DesignPage = { id: string; bg?: Fill; elements: DesignElement[] };
 
@@ -190,6 +210,19 @@ function parseElement(v: unknown): DesignElement | null {
       font: oneOf(e.font, ['serif', 'sans', 'display', 'mono'] as const),
     });
   }
+  if (e.type === 'math') {
+    const tex = str(e.tex, 30_000)?.trim();
+    if (!tex) return null;
+    return clean({
+      ...box, type: 'math' as const, tex,
+      size: num(e.size, 6, 200),
+      color: color(e.color),
+      align: oneOf(e.align, ['left', 'center', 'right'] as const),
+      alt: str(e.alt, 300) || undefined,
+      src: src(e.src),
+      key: typeof e.key === 'string' && /^[0-9a-f]{16}$/.test(e.key) ? e.key : undefined,
+    });
+  }
   if (e.type === 'connector') {
     const end = (v: unknown): ConnectorEnd | undefined => {
       if (!v || typeof v !== 'object') return undefined;
@@ -238,6 +271,7 @@ export function designText(design: BookDesign): string {
       .map(e => ({ e, words: e.type === 'text' ? e.text
         : e.type === 'image' ? [e.alt, e.caption].filter(Boolean).join(' — ')
         : e.type === 'shape' ? e.text ?? ''
+        : e.type === 'math' ? e.alt ?? (isLatexPicture(e.tex) ? '' : e.tex)
         : e.label ?? '' }))
       .filter(t => t.words.trim())
       .sort((a, b) => a.e.y - b.e.y || a.e.x - b.e.x)

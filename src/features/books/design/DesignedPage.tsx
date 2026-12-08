@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
-import { PAGE_W, PAGE_H, type ConnectorElement, type DesignElement, type DesignPage, type Fill, type ShapeElement, type TextElement, type TextFont } from './types';
+import { isLatexPicture, PAGE_W, PAGE_H, type ConnectorElement, type DesignElement, type DesignPage, type Fill, type MathElement, type ShapeElement, type TextElement, type TextFont } from './types';
+import { Tex } from './tex';
 import { connectorPath, headShape } from './connector';
 
 /**
@@ -27,14 +28,17 @@ export function fillStyle(fill: Fill | undefined): CSSProperties {
   return { backgroundColor: fill.color, backgroundImage: layers.length ? layers.join(', ') : undefined };
 }
 
-/** **bold** and *italic* inside a line, as React nodes (never as HTML). */
+/** **bold**, *italic* and $formula$ inside a line, as React nodes (never as the author's HTML). */
 function inline(line: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+  // A formula hugs its dollars ("$x^2$"), so prices such as "$5 and $6" stay words.
+  const re = /\*\*([^*]+)\*\*|\*([^*]+)\*|\$(?=\S)([^$\n]*?\S)\$/g;
   let last = 0, m: RegExpExecArray | null, i = 0;
   while ((m = re.exec(line))) {
     if (m.index > last) out.push(line.slice(last, m.index));
-    out.push(m[1] ? <strong key={`${key}b${i++}`} style={{ fontWeight: 700 }}>{m[1]}</strong> : <em key={`${key}i${i++}`}>{m[2]}</em>);
+    out.push(m[1] ? <strong key={`${key}b${i++}`} style={{ fontWeight: 700 }}>{m[1]}</strong>
+      : m[2] ? <em key={`${key}i${i++}`}>{m[2]}</em>
+      : <Tex key={`${key}m${i++}`} tex={m[3]} />);
     last = re.lastIndex;
   }
   if (last < line.length) out.push(line.slice(last));
@@ -129,6 +133,27 @@ function Connector({ e, els }: { e: ConnectorElement; els: DesignElement[] }) {
   );
 }
 
+/** LaTeX on the page: a formula set as text, or a drawing compiled into a picture. */
+function MathBox({ e, box }: { e: MathElement; box: CSSProperties }) {
+  const justify = e.align === 'left' ? 'flex-start' : e.align === 'right' ? 'flex-end' : 'center';
+  if (isLatexPicture(e.tex)) {
+    return (
+      <div data-el={e.id} style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: justify }}>
+        {e.src
+          // eslint-disable-next-line @next/next/no-img-element -- a drawing the server compiled, drawn at the page's scale
+          ? <img src={e.src} alt={e.alt ?? ''} draggable={false} style={{ display: 'block', maxWidth: '100%', maxHeight: '100%', width: '100%', height: '100%', objectFit: 'contain', objectPosition: e.align ?? 'center' }} />
+          : <span style={{ fontFamily: FONTS.sans, fontSize: u(12), opacity: 0.55, border: '1px dashed currentColor', borderRadius: u(6), padding: `${u(6)} ${u(10)}` }}>Hình LaTeX chưa dịch</span>}
+      </div>
+    );
+  }
+  return (
+    <div data-el={e.id} className="lenote-math" style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: justify, textAlign: e.align ?? 'center',
+      fontSize: u(e.size ?? 22), color: e.color ?? 'inherit', overflow: 'hidden' }}>
+      <Tex tex={e.tex} display />
+    </div>
+  );
+}
+
 function Element({ e, els }: { e: DesignElement; els: DesignElement[] }) {
   if (e.type === 'connector') return <Connector e={e} els={els} />;
   const box: CSSProperties = {
@@ -140,6 +165,7 @@ function Element({ e, els }: { e: DesignElement; els: DesignElement[] }) {
   if (e.type === 'text') {
     return <div data-el={e.id} style={{ ...box, ...textStyle(e) }}><div>{richText(e.text, '0.7em')}</div></div>;
   }
+  if (e.type === 'math') return <MathBox e={e} box={box} />;
   if (e.type === 'image') {
     const radius = e.radius !== undefined ? u(e.radius) : undefined;
     return (

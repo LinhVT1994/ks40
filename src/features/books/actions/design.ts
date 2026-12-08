@@ -1,7 +1,7 @@
 'use server';
 
 import { auth } from '@/auth';
-import { saveChapterDesign, saveChapterLatex } from '@/features/books/server/design';
+import { renderLatexPicture, saveChapterDesign, saveChapterLatex } from '@/features/books/server/design';
 import { allowApiRequest } from '@/lib/rate-limit';
 
 async function requireAdmin() {
@@ -13,10 +13,17 @@ async function requireAdmin() {
 const LATEX_RATE = { limit: 120, windowMs: 60 * 60_000 };
 
 /** Save a chapter's page design from the studio (see saveChapterDesign); null turns it back into a Markdown chapter. */
-export async function saveChapterDesignAction(chapterId: string, raw: unknown): Promise<{ success: true; pages: number } | { success: false; error: string }> {
+export async function saveChapterDesignAction(chapterId: string, raw: unknown): Promise<{ success: true; pages: number; design: unknown; warnings?: string[] } | { success: false; error: string }> {
   await requireAdmin();
   const r = await saveChapterDesign(chapterId, raw);
-  return r.success ? { success: true, pages: r.design?.pages.length ?? 0 } : r;
+  return r.success ? { success: true, pages: r.design?.pages.length ?? 0, design: r.design, warnings: r.warnings } : r;
+}
+
+/** Compile one LaTeX drawing for the studio: its stored SVG, the key it was made from and its height over width. */
+export async function renderLatexPictureAction(tex: string) {
+  const userId = await requireAdmin();
+  if (!(await allowApiRequest('latex', userId, LATEX_RATE.limit, LATEX_RATE.windowMs))) return { success: false as const, error: 'Bạn đã dịch quá nhiều lần trong một giờ. Thử lại sau.' };
+  return renderLatexPicture(tex);
 }
 
 /** Compile LaTeX for the studio's preview, without saving: the pages as pictures (data URLs), or the first error. */

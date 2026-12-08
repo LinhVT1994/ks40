@@ -6,8 +6,7 @@ import { slugify } from '@/lib/slugify';
 import { allowApiRequest } from '@/lib/rate-limit';
 import { sniffImage, storeImage } from '@/lib/image-store';
 import { parseDesign, PAGE_H, PAGE_W, type BookDesign, type DesignPage } from '@/features/books/design/types';
-import { saveChapterDesign, saveChapterLatex } from '@/features/books/server/design';
-import { latexAvailability, LATEX_PAGE } from '@/features/books/server/latex';
+import { saveChapterDesign } from '@/features/books/server/design';
 import { ToolInputError, optInt, optString, reqString, text, type Tool } from './protocol';
 import type { Viewer } from './auth';
 import { fetchRemoteImage } from './remote-image';
@@ -41,6 +40,12 @@ Màu: #rgb, #rrggbb, #rrggbbaa, rgb()/rgba()/hsl().
 - Hình: { "type": "shape", "shape": "rect"|"circle"|"diamond"|"line", "fill", "stroke", "strokeWidth", "radius", "text" (chữ giữa hình), "textColor", "textSize", "textWeight", "font" }
 - Đường nối (sơ đồ): { "type": "connector", "from": { "id": "id-hình-đầu", "x": 0, "y": 0 }, "to": { "id": "id-hình-cuối", "x": 0, "y": 0 }, "route": "straight"|"elbow"|"curve", "stroke", "strokeWidth", "dashed", "startHead"/"endHead": "arrow"|"dot"|"none" (mặc định cuối là mũi tên), "label": "Có" }
   Đầu có "id" thì bám vào hình đó (đặt "id" cho hình, ví dụ "b1"); không có "id" thì là điểm x, y tự do.
+- Công thức / hình LaTeX: { "type": "math", "tex": "…", "size": 22, "color", "align": "left"|"center"|"right", "alt": "mô tả" }
+  * Công thức (như trong $$…$$, ví dụ "\\sum_{k=1}^n k = \\frac{n(n+1)}{2}", aligned, pmatrix): hiện thành chữ thật, rõ nét. "size" là cỡ chữ.
+  * Hình: "tex" có \\begin{tikzpicture}, \\begin{tabular} hoặc \\begin{tcolorbox} — Lenote dịch bằng LaTeX thật khi lưu thành SVG, đặt vừa trong khung (w, h). Lỗi dịch được báo kèm trang và dòng. Chỉ phần vẽ, không \\documentclass; không đọc tệp, không \\input/\\includegraphics.
+    Đã nạp sẵn tikz (positioning, arrows.meta, shapes, calc, matrix…), amsmath, booktabs và các kiểu theo màu Lenote: buoc (ô bước, xanh), cauhoi (hình thoi vàng), ketqua (ô xanh lá), ghichu (tím), canhbao (đỏ), noi (mũi tên), nhan (chữ trên đường); màu lnblue, lngreen, lnyellow, lnviolet, lnred, lnline. Dùng các kiểu này để hình khớp phong cách sách.
+    Ví dụ: "\\begin{tikzpicture}[node distance=7mm] \\node[buoc] (a) {Ý tưởng}; \\node[ketqua, right=of a] (b) {Xuất bản}; \\draw[noi] (a) -- (b); \\end{tikzpicture}"
+  * Trong phần tử chữ, viết $x^2$ để chèn công thức giữa câu.
 
 ## Cỡ chữ gợi ý
 Thân bài 16–19, tiêu đề trang 30–40, tiêu đề bìa 52–68, nhãn nhỏ 12–14 (IN HOA, letterSpacing 0.1). Chừa lề khoảng 48–56. Một dòng chữ cao khoảng size × lineHeight; hộp chữ phải đủ cao, chữ tràn sẽ bị cắt.
@@ -49,7 +54,8 @@ Thân bài 16–19, tiêu đề trang 30–40, tiêu đề bìa 52–68, nhãn n
 - Một trang một ý: bìa chương, rồi các trang nội dung xen ảnh, hộp màu, trích dẫn, sơ đồ; kết bằng trang tóm tắt.
 - Mỗi trang dưới ~120 chữ thân bài. Bảng màu 2–3 màu chủ đạo, dùng lại xuyên suốt chương.
 - Ảnh: dùng link https công khai (Lenote tự sao về) hoặc ảnh đã tải bằng upload_image / create_image_upload_link. Luôn có "alt".
-- Sơ đồ: hộp "rect" bo góc cho bước, "diamond" cho câu hỏi, "connector" nối theo id; xếp hộp cách nhau 60–80 đơn vị.
+- Sơ đồ: hộp "rect" bo góc cho bước, "diamond" cho câu hỏi, "connector" nối theo id; xếp hộp cách nhau 60–80 đơn vị. Sơ đồ nhiều nhánh, đồ thị hàm số, hình hình học thì dùng hình LaTeX (TikZ).
+- Toán: công thức riêng một dòng dùng "math"; công thức ngắn giữa câu viết $…$ trong chữ.
 
 ## Ví dụ một trang
 { "bg": { "color": "#ffffff" }, "elements": [
@@ -58,44 +64,6 @@ Thân bài 16–19, tiêu đề trang 30–40, tiêu đề bìa 52–68, nhãn n
   { "type": "image", "x": 56, "y": 200, "w": 488, "h": 260, "src": "https://…", "alt": "Hai thẻ cách nhau 24", "radius": 20 },
   { "type": "text", "x": 56, "y": 490, "w": 488, "h": 250, "text": "Đoạn văn…\\n\\n- Ý một\\n- Ý hai", "font": "serif", "size": 18, "lineHeight": 1.6, "color": "#33415c" }
 ] }`;
-
-const LATEX_GUIDE = `# Viết chương sách bằng LaTeX trên Lenote
-
-Gửi mã LaTeX bằng write_chapter_latex; Lenote dịch thật bằng XeTeX (Tectonic) và hiển thị từng trang PDF y hệt trong chế độ lật sách. Lỗi dịch được trả về kèm số dòng: sửa rồi gửi lại.
-
-## Hai cách viết
-- Chỉ phần thân (khuyên dùng): không có \\documentclass. Lenote đặt nó lên trang sách ${LATEX_PAGE.widthMm} × ${LATEX_PAGE.heightMm} mm (tỉ lệ 3:4), chữ Pagella 11pt, lề 14 mm, không số trang, và nạp sẵn: amsmath, amssymb, unicode-math, xcolor, graphicx, booktabs, array, enumitem, tikz (positioning, arrows.meta, shapes.geometric, shapes.misc, calc, trees, fit, backgrounds), tcolorbox (skins, breakable).
-- Cả tài liệu: bắt đầu bằng \\documentclass{...}, tự chọn gói. Nên đặt khổ giấy tỉ lệ 3:4 (ví dụ \\usepackage[paperwidth=150mm,paperheight=200mm]{geometry}) để vừa khung đọc. Tiếng Việt cần fontspec với phông có dấu, ví dụ \\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic].
-
-## Trang
-Mỗi trang PDF là một trang sách. Dùng \\newpage hoặc \\clearpage để sang trang mới; một trang một ý.
-
-## Bị chặn (để giữ an toàn máy chủ)
-Lệnh đọc/ghi tệp và chạy lệnh (\\input, \\include, \\write, \\openout, \\write18…), \\catcode, \\csname, ^^, \\makeatletter và lệnh có @, expl3, \\includegraphics và mọi tệp ngoài. Không có ảnh từ tệp: vẽ bằng TikZ.
-Cần lệnh riêng thì dùng \\newcommand, \\tikzset, \\tcbset như bình thường.
-
-## Ví dụ
-\\section*{Chọn khoảng cách}
-Đi từ trên xuống, trả lời từng câu hỏi.
-\\begin{center}
-\\begin{tikzpicture}[font=\\small, >={Stealth},
-  q/.style={diamond, draw=orange!80!black, fill=yellow!18, aspect=2.2, inner sep=1pt, align=center},
-  a/.style={draw, rounded corners=3pt, minimum width=20mm, minimum height=9mm, align=center},
-  lbl/.style={fill=white, inner sep=1.5pt, font=\\footnotesize}]
-  \\node[q] (r) at (0,0) {Cùng một ý?};
-  \\node[q] (x) at (-3,-2.2) {Một cặp\\\\liền nhau?};
-  \\node[q] (y) at (3,-2.2) {Cùng\\\\khu vực?};
-  \\node[a, fill=green!10, draw=green!50!black] (x1) at (-4.4,-4.6) {\\textbf{8px}\\\\space-2};
-  \\node[a, fill=blue!8, draw=blue!60] (x2) at (-1.5,-4.6) {\\textbf{16px}\\\\space-4};
-  \\node[a, fill=violet!10, draw=violet!70] (y1) at (1.5,-4.6) {\\textbf{24px}\\\\space-6};
-  \\node[a, fill=red!8, draw=red!60] (y2) at (4.4,-4.6) {\\textbf{48px}\\\\space-12};
-  \\foreach \\p/\\c/\\l in {r/x/Có, r/y/Không, x/x1/Có, x/x2/Không, y/y1/Có, y/y2/Không}
-    \\draw[->] (\\p.south) -- ++(0,-0.35) -| node[lbl, pos=0.25] {\\l} (\\c.north);
-\\end{tikzpicture}
-\\end{center}
-\\[ \\text{khoảng cách} = 4k,\\quad k \\in \\{1,2,3,4,6\\} \\]
-\\newpage
-Trang tiếp theo…`;
 
 type BookRef = { id: string; title: string; slug: string; authorId: string };
 
@@ -189,7 +157,7 @@ export function bookTools(viewer: Viewer): Tool[] {
       const words = p.elements.map(e => (e.type === 'text' ? e.text : e.type === 'shape' ? e.text ?? '' : e.type === 'connector' ? e.label ?? '' : e.alt ?? ''))
         .join(' ').replace(/\s+/g, ' ').trim();
       const kinds = p.elements.reduce<Record<string, number>>((m, e) => ({ ...m, [e.type]: (m[e.type] ?? 0) + 1 }), {});
-      return `${i + 1}. ${clip(words, 70) || '(không chữ)'} · ${Object.entries(kinds).map(([k, n]) => `${n} ${({ text: 'chữ', image: 'ảnh', shape: 'hình', connector: 'nối' } as Record<string, string>)[k]}`).join(', ')}`;
+      return `${i + 1}. ${clip(words, 70) || '(không chữ)'} · ${Object.entries(kinds).map(([k, n]) => `${n} ${({ text: 'chữ', image: 'ảnh', shape: 'hình', connector: 'nối', math: 'LaTeX' } as Record<string, string>)[k]}`).join(', ')}`;
     }).join('\n');
   }
 
@@ -201,6 +169,7 @@ export function bookTools(viewer: Viewer): Tool[] {
     notes.push(...dropped(pages, parsed));
     const r = await saveChapterDesign(ch.id, parsed);
     if (!r.success) throw new ToolInputError(r.error);
+    notes.push(...(r.warnings ?? []).map(w => `${w} — sửa mã rồi gửi lại trang đó.`));
     const design = r.design!;
     return text([
       `Đã lưu ${design.pages.length} trang cho chương "${(ch as { title?: string }).title ?? ch.slug}".`,
@@ -226,9 +195,9 @@ export function bookTools(viewer: Viewer): Tool[] {
     name: 'get_book_design_guide',
     title: 'Cách thiết kế trang sách',
     annotations: { readOnlyHint: true },
-    description: 'Cách làm trang sách trên Lenote kèm gợi ý và ví dụ. "format": "pages" (mặc định) cho trang thiết kế bằng JSON (chữ, ảnh, hình, sơ đồ) dùng với design_chapter / edit_chapter_page; "latex" cho chương viết bằng LaTeX dùng với write_chapter_latex. Đọc một lần trước khi làm.',
-    inputSchema: { type: 'object', properties: { format: { type: 'string', enum: ['pages', 'latex'] } }, additionalProperties: false },
-    async run(args) { return text(optString(args, 'format', 10) === 'latex' ? LATEX_GUIDE : GUIDE); },
+    description: 'Định dạng trang sách thiết kế trên Lenote (kích thước trang, chữ, ảnh, hình, sơ đồ, công thức và hình LaTeX, màu) kèm gợi ý và ví dụ. Đọc một lần trước khi gọi design_chapter hay edit_chapter_page.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    async run() { return text(GUIDE); },
   };
 
   const listBooks: Tool = {
@@ -272,8 +241,7 @@ export function bookTools(viewer: Viewer): Tool[] {
         `# ${ch.title}`,
         `Sách: ${ch.book.title} · chương ${ch.order} · id: ${ch.id}`,
         links(ch.book, ch), '',
-        ch.latex ? `## Viết bằng LaTeX (${design?.pages.length ?? 0} trang) — sửa mã này rồi gửi lại bằng write_chapter_latex\n\`\`\`latex\n${clip(ch.latex, CONTENT_MAX)}\n\`\`\``
-          : design ? `## Thiết kế hiện có (${design.pages.length} trang)\n\`\`\`json\n${JSON.stringify(design.pages)}\n\`\`\`` : '## Chưa thiết kế theo trang',
+        design ? `## Thiết kế hiện có (${design.pages.length} trang)\n\`\`\`json\n${JSON.stringify(design.pages)}\n\`\`\`` : '## Chưa thiết kế theo trang',
         '', '## Văn bản', clip(ch.content || '(trống)', CONTENT_MAX),
       ].join('\n'));
     },
@@ -388,33 +356,5 @@ export function bookTools(viewer: Viewer): Tool[] {
     },
   };
 
-  const writeLatex: Tool = {
-    name: 'write_chapter_latex',
-    title: 'Viết chương bằng LaTeX',
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
-    description: 'Viết (hoặc viết lại) cả một chương bằng LaTeX: Lenote dịch bằng XeTeX và hiển thị từng trang PDF y hệt trong chế độ lật sách — hợp với công thức, bảng, hình TikZ. Gửi toàn bộ mã mỗi lần; lỗi dịch trả về kèm số dòng. Đọc get_book_design_guide với format "latex" trước. Thay toàn bộ nội dung cũ của chương, nên hỏi người dùng trước khi thay một chương đã có nội dung.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        ...chapterProps,
-        latex: { type: 'string', description: 'Mã LaTeX: phần thân (Lenote lo khổ trang, phông, gói), hoặc cả tài liệu bắt đầu bằng \\documentclass.' },
-      },
-      required: ['chapter', 'latex'],
-      additionalProperties: false,
-    },
-    async run(args) {
-      const ready = latexAvailability();
-      if (!ready.ok) throw new ToolInputError(`Chưa dịch LaTeX được trên máy chủ này: ${ready.reason}`);
-      const ch = await findChapter(args);
-      const source = reqString(args, 'latex', 200_000);
-      if (!(await allowApiRequest('latex', viewer.id, RATE.limit, RATE.windowMs))) throw new ToolInputError('Bạn đã dịch quá nhiều lần trong một giờ. Thử lại sau.');
-      const replaced = !ch.latex && (ch.design || ch.content.trim()) ? '\nNội dung cũ của chương (Markdown hoặc trang thiết kế) đã được thay.' : '';
-      const r = await saveChapterLatex(ch.id, source);
-      if (!r.success) throw new ToolInputError(`Không dịch được, chương chưa đổi. ${r.error}`);
-      const preview = r.text.replace(/\s+/g, ' ').slice(0, 300);
-      return text(`Đã dịch và lưu ${r.pages} trang cho chương "${ch.title}".${replaced}\nChữ đọc được từ trang đầu: ${preview}${r.text.length > 300 ? '…' : ''}\n${links(ch.book, ch)}`);
-    },
-  };
-
-  return [guide, listBooks, getChapter, designChapter, editPage, createChapter, writeLatex];
+  return [guide, listBooks, getChapter, designChapter, editPage, createChapter];
 }

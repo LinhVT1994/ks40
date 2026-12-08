@@ -5,13 +5,14 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import {
   ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, BringToFront, Circle, Copy, Diamond, Eye, ImagePlus, Loader2, Minus, Plus,
-  Redo2, Save, SendToBack, Spline, Square, Trash2, Type, Undo2, Upload, X,
+  Redo2, Save, SendToBack, Sigma, Spline, Square, Trash2, Type, Undo2, Upload, X,
 } from 'lucide-react';
 import DesignedPage from '@/features/books/design/DesignedPage';
 import { TEMPLATES, uid } from '@/features/books/design/templates';
-import { PAGE_H, PAGE_W, type BookDesign, type ConnectorElement, type ConnectorEnd, type DesignElement, type DesignPage, type Fill, type ImageElement, type ShapeElement, type TextElement } from '@/features/books/design/types';
+import { isLatexPicture, PAGE_H, PAGE_W, type BookDesign, type ConnectorElement, type ConnectorEnd, type DesignElement, type DesignPage, type Fill, type ImageElement, type MathElement, type ShapeElement, type TextElement } from '@/features/books/design/types';
 import { connectorPath, endTarget } from '@/features/books/design/connector';
-import { saveChapterDesignAction } from '@/features/books/actions/design';
+import { renderLatexPictureAction, saveChapterDesignAction } from '@/features/books/actions/design';
+import { LATEX_SAMPLES } from './latex-samples';
 
 /**
  * The book studio: design a chapter page by page. Pages on the left, the page on a canvas in the middle (click to
@@ -88,7 +89,15 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
     setSaving(true);
     try {
       const r = await saveChapterDesignAction(chapter.id, designRef.current);
-      if (r.success) { setDirty(false); toast.success(`Đã lưu ${r.pages} trang`); }
+      if (r.success) {
+        // The server compiles LaTeX drawings on saving: take their pictures, nothing else.
+        const made = new Map<string, MathElement>();
+        for (const p of (r.design as BookDesign | null)?.pages ?? []) for (const e of p.elements) if (e.type === 'math') made.set(e.id, e);
+        if (made.size) setPics(made);
+        setDirty(false);
+        if (r.warnings?.length) r.warnings.forEach(w => toast.warning(w, { duration: 8000 }));
+        else toast.success(`Đã lưu ${r.pages} trang`);
+      }
       else toast.error(r.error);
     } catch { toast.error('Chưa lưu được, thử lại nhé.'); }
     finally { setSaving(false); }
@@ -100,12 +109,43 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
+  // ── LaTeX drawings ──
+  /** Pictures the server made, put on their elements wherever they are, as they were drawn and not as an edit. */
+  const setPics = useCallback((made: Map<string, { src?: string; key?: string; tex: string; h?: number }>) => {
+    change(d => ({ ...d, pages: d.pages.map(p => ({ ...p, elements: p.elements.map(e => {
+      const m = e.type === 'math' ? made.get(e.id) : undefined;
+      return m && e.type === 'math' && m.tex === e.tex ? { ...e, src: m.src, key: m.key, h: m.h ?? e.h } : e;
+    }) })) }), false);
+  }, [change]);
+  const [pic, setPic] = useState<{ id: string; busy: boolean; error?: string; line?: number } | null>(null);
+  const renderPicture = useCallback(async (id: string) => {
+    const el = designRef.current.pages.flatMap(p => p.elements).find(e => e.id === id);
+    if (!el || el.type !== 'math') return;
+    setPic({ id, busy: true });
+    try {
+      const r = await renderLatexPictureAction(el.tex);
+      if (r.success) {
+        // A new drawing takes its own shape; one already placed keeps its box.
+        setPics(new Map([[id, { src: r.src, key: r.key, tex: el.tex, h: el.src ? undefined : Math.round(Math.min(PAGE_H, el.w * r.ratio)) }]]));
+        setPic(null);
+      } else setPic({ id, busy: false, error: r.error, line: 'line' in r ? r.line : undefined });
+    } catch { setPic({ id, busy: false, error: 'Không dịch được. Thử lại sau.' }); }
+  }, [setPics]);
+
   // ── Adding ──
-  const add = useCallback((el: Omit<TextElement, 'id'> | Omit<ImageElement, 'id'> | Omit<ShapeElement, 'id'> | Omit<ConnectorElement, 'id'>) => {
+  const add = useCallback((el: Omit<TextElement, 'id'> | Omit<ImageElement, 'id'> | Omit<ShapeElement, 'id'> | Omit<ConnectorElement, 'id'> | Omit<MathElement, 'id'>) => {
     const e = { ...el, id: uid() } as DesignElement;
     setPage(p => ({ ...p, elements: [...p.elements, e] }));
     setSelId(e.id);
+    return e.id;
   }, [setPage]);
+  const addMath = (tex: string) => {
+    const picture = isLatexPicture(tex);
+    const id = add(picture
+      ? { type: 'math', x: 60, y: 260, w: 480, h: 300, tex }
+      : { type: 'math', x: 80, y: 350, w: 440, h: 100, tex, size: 26 });
+    if (picture) setTimeout(() => void renderPicture(id), 0);
+  };
   const addText = () => add({ type: 'text', x: 80, y: 320, w: 440, h: 120, text: 'Chữ mới', font: 'serif', size: 28, weight: 700, color: '#1d1d1f' });
   const addShape = (shape: ShapeElement['shape']) => add(
     shape === 'line' ? { type: 'shape', shape, x: 200, y: 398, w: 200, h: 4, stroke: '#1d1d1f', strokeWidth: 4 }
@@ -399,6 +439,7 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
   // eslint-disable-next-line react-hooks/exhaustive-deps -- placeImage reads the page as it is now
   }, [insertFiles, page]);
   const [imgMenu, setImgMenu] = useState(false);
+  const [mathMenu, setMathMenu] = useState(false);
   const [imgLink, setImgLink] = useState('');
 
   const readHref = `/read/${bookSlug}/${chapter.slug}`;
@@ -441,6 +482,19 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
               </div>
             )}
           </div>
+          <div className="relative">
+            <ToolBtn onClick={() => setMathMenu(v => !v)} title="Công thức và hình LaTeX" active={mathMenu}><Sigma className="h-4 w-4" /><span>LaTeX</span></ToolBtn>
+            {mathMenu && (
+              <div className="absolute left-1/2 top-11 z-20 w-64 -translate-x-1/2 overflow-hidden rounded-xl border border-black/5 bg-white py-1 text-[13px] shadow-xl dark:border-white/10 dark:bg-zinc-900">
+                {LATEX_SAMPLES.map(s => (
+                  <button key={s.label} type="button" onClick={() => { setMathMenu(false); addMath(s.tex); }}
+                    className="flex w-full flex-col px-3 py-1.5 text-left hover:bg-zinc-100 dark:hover:bg-white/10">
+                    <span className="font-medium">{s.label}</span><span className="text-[11px] text-zinc-500">{s.hint}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <ToolBtn onClick={() => addShape('rect')} title="Hình chữ nhật"><Square className="h-4 w-4" /></ToolBtn>
           <ToolBtn onClick={() => addShape('circle')} title="Hình tròn"><Circle className="h-4 w-4" /></ToolBtn>
           <ToolBtn onClick={() => addShape('line')} title="Đường kẻ"><Minus className="h-4 w-4" /></ToolBtn>
@@ -450,9 +504,6 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
             <Spline className="h-4 w-4" /><span>Nối</span>
           </ToolBtn>
         </div>
-        <Link href="?mode=latex" onClick={e => { if (dirty && !confirm('Bạn chưa lưu thay đổi. Vẫn chuyển sang LaTeX?')) e.preventDefault(); }}
-          title="Viết chương bằng LaTeX: công thức, bảng, hình TikZ"
-          className="inline-flex h-9 items-center rounded-lg px-2.5 font-serif text-sm font-semibold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/10">LaTeX</Link>
         <ToolBtn onClick={undo} title="Hoàn tác (⌘Z)" disabled={!past.current.length}><Undo2 className="h-4 w-4" /></ToolBtn>
         <ToolBtn onClick={redo} title="Làm lại (⇧⌘Z)" disabled={!future.current.length}><Redo2 className="h-4 w-4" /></ToolBtn>
         <a href={readHref} target="_blank" rel="noreferrer" title={dirty ? 'Lưu trước để xem bản mới nhất' : 'Xem như người đọc'}
@@ -566,7 +617,8 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
           {sel ? (
             <ElementPanel key={sel.id} el={sel} onChange={(patch, snap) => setEl(sel.id, patch, snap)} checkpoint={checkpoint}
               onUpload={() => pickFile(url => setEl(sel.id, { src: url } as Partial<DesignElement>))} uploading={uploading}
-              onDelete={removeSel} onDuplicate={duplicateSel} onLayer={layer} onNextStep={nextStep} />
+              onDelete={removeSel} onDuplicate={duplicateSel} onLayer={layer} onNextStep={nextStep}
+              pic={pic?.id === sel.id ? pic : null} onRenderPicture={() => void renderPicture(sel.id)} />
           ) : (
             <PagePanel page={page} index={idx} onChange={(bg, snap) => setPage(p => ({ ...p, bg }), snap)} checkpoint={checkpoint}
               onUpload={() => pickFile(url => setPage(p => ({ ...p, bg: { ...p.bg, image: { src: url, fit: 'cover' } } })))} uploading={uploading} />
@@ -660,7 +712,8 @@ function Seg<T extends string | number>({ value, options, onChange }: { value: T
   );
 }
 
-function ElementPanel({ el, onChange, checkpoint, onUpload, uploading, onDelete, onDuplicate, onLayer, onNextStep }: {
+function ElementPanel({ el, onChange, checkpoint, onUpload, uploading, onDelete, onDuplicate, onLayer, onNextStep, pic, onRenderPicture }: {
+  pic: { busy: boolean; error?: string; line?: number } | null; onRenderPicture: () => void;
   el: DesignElement;
   onChange: (patch: Partial<DesignElement>, snapshot: boolean) => void;
   checkpoint: () => void;
@@ -675,6 +728,7 @@ function ElementPanel({ el, onChange, checkpoint, onUpload, uploading, onDelete,
     <div>
       <div className="mb-4 flex items-center justify-between">
         <p className="font-semibold">{el.type === 'text' ? 'Chữ' : el.type === 'image' ? 'Ảnh' : el.type === 'connector' ? 'Đường nối'
+          : el.type === 'math' ? (isLatexPicture(el.tex) ? 'Hình LaTeX' : 'Công thức')
           : ({ line: 'Đường kẻ', circle: 'Hình tròn', diamond: 'Hình thoi', rect: 'Hình chữ nhật' })[el.shape]}</p>
         <div className="flex gap-1">
           <IconBtn onClick={() => onLayer('up')} title="Đưa lên trên cùng"><BringToFront className="h-4 w-4" /></IconBtn>
@@ -718,6 +772,8 @@ function ElementPanel({ el, onChange, checkpoint, onUpload, uploading, onDelete,
           </Section>
         </>
       )}
+
+      {el.type === 'math' && <MathPanel el={el} set={set} focus={focus} pic={pic} onRender={onRenderPicture} />}
 
       {el.type === 'image' && (
         <Section title="Ảnh">
@@ -857,4 +913,49 @@ function PagePanel({ page, index, onChange, checkpoint, onUpload, uploading }: {
 
 function IconBtn({ children, onClick, title }: { children: ReactNode; onClick: () => void; title: string }) {
   return <button type="button" onClick={onClick} title={title} aria-label={title} className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-zinc-100 dark:hover:bg-white/10">{children}</button>;
+}
+
+/** A formula (set live by KaTeX) or a LaTeX drawing (compiled by the server when asked, and on saving). */
+function MathPanel({ el, set, focus, pic, onRender }: {
+  el: MathElement; set: (patch: Partial<DesignElement>) => void; focus: () => void;
+  pic: { busy: boolean; error?: string; line?: number } | null; onRender: () => void;
+}) {
+  const picture = isLatexPicture(el.tex);
+  const stale = picture && !pic?.busy && (!el.src || !el.key);
+  return (
+    <>
+      <Section title={picture ? 'Mã LaTeX (TikZ)' : 'Công thức LaTeX'}>
+        <textarea spellCheck={false} className={`${picture ? 'min-h-56' : 'min-h-20'} w-full rounded-md border border-zinc-200 bg-white p-2 font-mono text-[12px] leading-relaxed outline-none focus:border-[#3a86ff] dark:border-white/10 dark:bg-zinc-800`}
+          value={el.tex} onFocus={focus} onChange={e => set({ tex: e.target.value } as Partial<MathElement>)}
+          onBlur={() => { if (picture && el.tex.trim()) onRender(); }} />
+        {picture ? (
+          <>
+            <button type="button" onClick={onRender} disabled={pic?.busy}
+              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md bg-zinc-900 text-[13px] font-medium text-white hover:bg-zinc-700 disabled:opacity-60 dark:bg-white dark:text-zinc-900">
+              {pic?.busy ? <><Loader2 className="h-4 w-4 animate-spin" />Đang dịch…</> : 'Dịch hình'}
+            </button>
+            {pic?.error && <p className="rounded-md bg-rose-50 p-2 text-[12px] leading-snug text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{pic.error}</p>}
+            {stale && !pic?.error && <p className="text-[11px] text-amber-600">Hình chưa dịch theo mã mới: bấm “Dịch hình” (khi lưu cũng tự dịch).</p>}
+            <p className="text-[11px] leading-snug text-zinc-500">
+              Kiểu có sẵn theo màu Lenote: <code>buoc</code>, <code>cauhoi</code>, <code>ketqua</code>, <code>ghichu</code>, <code>canhbao</code> cho ô; <code>noi</code> cho mũi tên; <code>nhan</code> cho chữ trên đường. Ví dụ <code>\node[cauhoi] (a) {'{Đúng?}'};</code>
+            </p>
+          </>
+        ) : (
+          <p className="text-[11px] leading-snug text-zinc-500">Viết như trong <code>$$…$$</code>, ví dụ <code>\frac{'{a}{b}'}</code>, <code>\sum_{'{k=1}'}^n</code>. Trong ô chữ thường, viết <code>$x^2$</code> để chèn công thức giữa câu.</p>
+        )}
+      </Section>
+      {!picture && (
+        <Section title="Hiển thị">
+          <Row label="Cỡ"><NumberField value={el.size ?? 22} min={6} max={200} onFocus={focus} onChange={v => set({ size: v } as Partial<MathElement>)} /></Row>
+          <Seg value={el.align ?? 'center'} onChange={v => { focus(); set({ align: v } as Partial<MathElement>); }} options={[{ v: 'left', label: 'Trái' }, { v: 'center', label: 'Giữa' }, { v: 'right', label: 'Phải' }]} />
+        </Section>
+      )}
+      {!picture && <Section title="Màu"><ColorField value={el.color} onFocus={focus} onChange={v => set({ color: v } as Partial<MathElement>)} /></Section>}
+      {picture && (
+        <Section title="Mô tả">
+          <input className={inputCls} value={el.alt ?? ''} placeholder="Hình này nói gì (cho người không xem được hình)" onFocus={focus} onChange={e => set({ alt: e.target.value || undefined } as Partial<MathElement>)} />
+        </Section>
+      )}
+    </>
+  );
 }

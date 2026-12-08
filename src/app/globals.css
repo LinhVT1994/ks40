@@ -1105,3 +1105,7 @@ blockquote:hover div:last-child::after {
 .book-pages :where(td, th) { overflow-wrap: anywhere; }
 .book-pages :where(td, th) code { white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important; }
 .book-pages table { font-size: 0.82em; }
+
+/* Formulas on designed book pages: the box places them, not KaTeX's display margins. */
+.lenote-math .katex-display { margin: 0; }
+.lenote-math .katex { font-size: 1em; }

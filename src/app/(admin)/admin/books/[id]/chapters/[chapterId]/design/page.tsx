@@ -7,8 +7,9 @@ import LatexStudio from '@/features/books/studio/LatexStudio';
 export const metadata = { title: 'Studio sách' };
 
 /**
- * The book studio: a chapter designed page by page (a chapter without a design starts from a cover page), or written in
- * LaTeX (?mode=latex; where a chapter written in LaTeX opens).
+ * The book studio: a chapter designed page by page (a chapter without a design starts from a cover page). LaTeX goes in
+ * pages as formulas and drawings; a chapter once written whole in LaTeX still opens in its own editor (?mode=pages to
+ * redesign it).
  */
 export default async function ChapterDesignPage({ params, searchParams }: {
   params: Promise<{ id: string; chapterId: string }>;
@@ -19,7 +20,7 @@ export default async function ChapterDesignPage({ params, searchParams }: {
   const chapter = book?.chapters.find(c => c.id === chapterId);
   if (!book || !chapter) notFound();
 
-  const latex = mode === 'latex' || (mode !== 'pages' && !!chapter.latex);
+  const latex = mode !== 'pages' && !!chapter.latex;
   if (latex) {
     return (
       <LatexStudio
