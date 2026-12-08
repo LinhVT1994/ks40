@@ -5,6 +5,7 @@ import { auth } from '@/auth';
 import { getSiteFeatures } from '@/lib/features';
 import { getChapterAction } from '@/features/member/actions/book';
 import BookReadView from '@/features/member/components/BookReadView';
+import { parseDesign } from '@/features/books/design/types';
 
 // "Đọc kiểu sách": a chapter in pages, on a page of its own. The chapter's own page stays the one for search engines.
 const loadChapter = cache(getChapterAction);
@@ -29,14 +30,16 @@ export default async function BookReadPage({ params }: Props) {
   const [data, session] = await Promise.all([loadChapter(slug, chapterSlug), auth()]);
   if (!data) notFound();
   const { book, chapter, chapters, prev, next, hasAccess, readChapterIds } = data;
+  const design = hasAccess && 'design' in chapter ? parseDesign(chapter.design) : null;
   // Locked or empty: the chapter's page says why and how to get in.
-  if (!hasAccess || !chapter.content) redirect(`/books/${slug}/${chapterSlug}`);
+  if (!hasAccess || (!chapter.content && !design)) redirect(`/books/${slug}/${chapterSlug}`);
 
   return (
     <BookReadView
       bookSlug={book.slug}
       bookTitle={book.title}
       chapter={{ id: chapter.id, title: chapter.title, slug: chapter.slug, content: chapter.content }}
+      design={design}
       index={chapters.findIndex(c => c.id === chapter.id)}
       total={chapters.length}
       prevSlug={prev?.slug ?? null}

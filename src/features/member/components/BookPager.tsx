@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Maximize2, Minimize2, Minus, Plus, X } from 'lucide-react';
+import { foldPage } from '@/features/books/lib/pageFold';
 const MarkdownViewer = dynamic(() => import('@/components/shared/MarkdownViewer'), { ssr: false });
 
 /*
@@ -198,65 +199,20 @@ export default function BookPager({ chapterTitle, content, index, prevHref, next
     startAtEnd.current = false;
     pageRef.current = to;
     const fwd = to > from;
-    const W = layer.clientWidth, H = layer.clientHeight;
 
     // The turning page: forward it is the page being left (the new one already lies under it); back it is the
     // previous page coming home over the current one.
     const front = pageCopy(fwd ? from : to);
     if (fwd) setPage(to);
-    const frontShade = document.createElement('div');
-    Object.assign(frontShade.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
-    front.appendChild(frontShade);
-    // Its back: plain paper, mirrored over the fold, casting a soft shadow on the page below.
-    const backWrap = document.createElement('div');
-    Object.assign(backWrap.style, { position: 'absolute', inset: '0', pointerEvents: 'none', filter: 'drop-shadow(0 0 10px rgba(0,0,0,0.22))' });
-    const back = document.createElement('div');
-    Object.assign(back.style, { position: 'absolute', inset: '0', background: theme.bg });
-    backWrap.appendChild(back);
-    layer.replaceChildren(front, backWrap);
-
-    const pt = (x: number, y: number) => `${x.toFixed(1)}px ${y.toFixed(1)}px`;
-    /** Draw the turn `p` of the way through: 0 the page flat, 1 the page gone. */
-    const draw = (p: number) => {
-      // The fold: a line from the top edge (xt) to the bottom edge (xb), sweeping right to left, leaning most mid-turn
-      // so the bottom corner leads.
-      const lean = 0.3 * W * Math.sin(Math.PI * p);
-      const mid = W * (1 - p) * 1.02;
-      const xt = mid + lean / 2, xb = mid - lean / 2;
-      front.style.clipPath = `polygon(${pt(-W, -1)}, ${pt(xt, -1)}, ${pt(xb, H + 1)}, ${pt(-W, H + 1)})`;
-      // The back is the part beyond the fold, mirrored across it: rotate(2ψ - 180°) · scaleX(-1) about a point on it.
-      const psi = Math.atan2(H, xb - xt);
-      const beta = (2 * psi * 180) / Math.PI - 180;
-      back.style.transformOrigin = pt(xt, 0);
-      back.style.transform = `rotate(${beta.toFixed(2)}deg) scaleX(-1)`;
-      back.style.clipPath = `polygon(${pt(xt, -1)}, ${pt(W * 3, -1)}, ${pt(W * 3, H + 1)}, ${pt(xb, H + 1)})`;
-      // Light: the back is brightest away from the fold; the front curves into shadow near it.
-      const deg = (Math.atan2(H, -(xb - xt)) * 180) / Math.PI; // the fold's normal, pointing left
-      const fold = (xt + xb) / 2 / W;
-      const dim = 0.14 * Math.sin(Math.PI * Math.min(1, p * 1.4));
-      back.style.backgroundImage = `linear-gradient(${(deg + 180).toFixed(1)}deg, rgba(0,0,0,${(dim * 0.9).toFixed(3)}) 0%, rgba(255,255,255,0.06) 18%, rgba(0,0,0,${(dim * 0.35).toFixed(3)}) 100%)`;
-      frontShade.style.background = `linear-gradient(${deg.toFixed(1)}deg, rgba(0,0,0,0) ${Math.max(0, fold * 100 - 14).toFixed(1)}%, rgba(0,0,0,${dim.toFixed(3)}) ${(fold * 100).toFixed(1)}%, rgba(0,0,0,0) ${(fold * 100 + 0.1).toFixed(1)}%)`;
-    };
-
-    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2) * 0.35 + (1 - Math.pow(1 - t, 3)) * 0.65;
-    const start = performance.now();
-    let raf = 0;
-    const done = () => {
-      if (finishTurn.current !== done) return;
-      finishTurn.current = null;
-      cancelAnimationFrame(raf);
-      // Back: put the strip on the new page under the leaf before the leaf goes, so the old page never flashes.
-      if (!fwd) flushSync(() => setPage(to));
-      layer.replaceChildren();
-    };
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / TURN_MS);
-      draw(fwd ? ease(t) : 1 - ease(t));
-      if (t < 1) raf = requestAnimationFrame(tick); else done();
-    };
-    draw(fwd ? 0 : 1);
-    finishTurn.current = done;
-    raf = requestAnimationFrame(tick);
+    const end = foldPage({
+      layer, front, paper: theme.bg, forward: fwd, duration: TURN_MS,
+      onEnd: () => {
+        if (finishTurn.current === end) finishTurn.current = null;
+        // Back: put the strip on the new page under the leaf before the leaf goes, so the old page never flashes.
+        if (!fwd) flushSync(() => setPage(to));
+      },
+    });
+    finishTurn.current = end;
   }, [jump, pageCopy, theme.bg]);
 
   const next = useCallback(() => {

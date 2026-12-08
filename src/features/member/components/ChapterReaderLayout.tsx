@@ -13,6 +13,7 @@ import InlineNoteEditor from './notes/InlineNoteEditor';
 import NotePopover from './notes/NotePopover';
 import HighlightActionToolbar from './notes/HighlightActionToolbar';
 import { saveChapterProgressAction } from '@/features/member/actions/book';
+import type { BookDesign } from '@/features/books/design/types';
 
 /** The reader's last choice of scroll or pages, kept on this device so the next chapter opens the same way. */
 
@@ -27,6 +28,7 @@ interface ChapterReaderLayoutProps {
   prevChapter: ChapterLink;
   nextChapter: ChapterLink;
   headings: { level: number; text: string; id: string }[];
+  design?: BookDesign | null;
   /** This chapter's text came back (free, or the book is open to the reader). */
   hasAccess: boolean;
   /** Every chapter is open to the reader, not just the free ones. */
@@ -42,6 +44,7 @@ export default function ChapterReaderLayout({
   prevChapter, 
   nextChapter,
   headings,
+  design,
   hasAccess,
   canAccessBook,
   signedIn,
@@ -324,6 +327,7 @@ export default function ChapterReaderLayout({
             bookTitle={book.title}
             audience={book.audience}
             chapter={currentChapter}
+            design={design}
             index={index}
             total={book.chapters.length}
             prevChapter={prevChapter}

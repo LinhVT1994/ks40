@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460">
+  <rect width="600" height="460" rx="36" fill="#f3eaff"/>
+  <rect x="50" y="56" width="200" height="60" rx="30" fill="#8338ec"/>
+  <text x="150" y="94" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">Lưu bài</text>
+  <rect x="270" y="56" width="200" height="60" rx="30" fill="#fff" stroke="#8338ec" stroke-width="3"/>
+  <text x="370" y="94" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#8338ec" text-anchor="middle">Huỷ</text>
+  <rect x="490" y="66" width="76" height="40" rx="20" fill="#06d6a0"/><circle cx="546" cy="86" r="15" fill="#fff"/>
+  <rect x="50" y="146" width="320" height="64" rx="16" fill="#fff" stroke="#c9b6f2" stroke-width="2"/>
+  <text x="74" y="186" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#9b8fb5">ban@vidu.com</text>
+  <rect x="390" y="146" width="176" height="64" rx="16" fill="#fff" stroke="#ef476f" stroke-width="3"/>
+  <text x="414" y="186" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#ef476f">Sai định dạng</text>
+  <rect x="50" y="240" width="516" height="180" rx="24" fill="#fff"/>
+  <rect x="74" y="264" width="160" height="132" rx="16" fill="#ffd166"/>
+  <circle cx="154" cy="320" r="30" fill="#ff8a5b"/>
+  <rect x="256" y="278" width="230" height="18" rx="9" fill="#2b2d42" opacity=".85"/>
+  <rect x="256" y="308" width="270" height="14" rx="7" fill="#2b2d42" opacity=".3"/>
+  <rect x="256" y="330" width="200" height="14" rx="7" fill="#2b2d42" opacity=".3"/>
+  <rect x="256" y="362" width="96" height="34" rx="17" fill="#3a86ff"/>
+</svg>

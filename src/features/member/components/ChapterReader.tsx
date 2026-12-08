@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { BookOpen, BookOpenText, Check, ChevronLeft, ChevronRight, Clock, Lock, PartyPopper, Star } from 'lucide-react';
 import dynamic from 'next/dynamic';
 const MarkdownViewer = dynamic(() => import('@/components/shared/MarkdownViewer'), { ssr: false });
+import DesignedPage from '@/features/books/design/DesignedPage';
+import type { BookDesign } from '@/features/books/design/types';
 
 /*
  * One chapter of a book: where it sits (the book, "Chương 3/12", minutes), its text, or why it is locked and how to
@@ -19,6 +21,8 @@ type ChapterReaderProps = {
   bookTitle: string;
   audience: string;
   chapter: { title: string; content: string; readTime: number };
+  /** A chapter designed page by page: shown as its pages, one under another. */
+  design?: BookDesign | null;
   /** 0-based place in the book, and how many chapters it has. */
   index: number;
   total: number;
@@ -61,7 +65,7 @@ function Locked({ audience, signedIn, bookSlug }: { audience: string; signedIn: 
 }
 
 export default function ChapterReader({
-  bookSlug, bookTitle, audience, chapter, index, total, prevChapter, nextChapter, hasAccess, signedIn, done, bookModeHref,
+  bookSlug, bookTitle, audience, chapter, design, index, total, prevChapter, nextChapter, hasAccess, signedIn, done, bookModeHref,
 }: ChapterReaderProps) {
   const last = !nextChapter;
 
@@ -113,7 +117,14 @@ export default function ChapterReader({
             {chapter.title}
           </h1>
 
-          {hasAccess ? (
+          {hasAccess && design ? (
+            <div className="space-y-6">
+              {design.pages.map((p, i) => (
+                <DesignedPage key={p.id} page={p} label={`Trang ${i + 1}`}
+                  className="mx-auto w-full max-w-[640px] rounded-2xl shadow-[0_18px_50px_-18px_rgba(0,0,0,0.35)] ring-1 ring-black/5" />
+              ))}
+            </div>
+          ) : hasAccess ? (
             <div className="prose prose-slate max-w-none dark:prose-invert
               prose-headings:font-display prose-headings:font-semibold prose-headings:scroll-mt-28
               prose-p:text-lg prose-p:leading-relaxed prose-p:text-zinc-600 dark:prose-p:text-slate-400

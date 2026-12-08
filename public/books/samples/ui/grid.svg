@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460">
+  <rect width="600" height="460" rx="36" fill="#e8f4ff"/>
+  <g opacity=".55" fill="#3a86ff">
+    <rect x="40" y="40" width="34" height="380" rx="6" opacity=".18"/><rect x="88" y="40" width="34" height="380" rx="6" opacity=".18"/>
+    <rect x="136" y="40" width="34" height="380" rx="6" opacity=".18"/><rect x="184" y="40" width="34" height="380" rx="6" opacity=".18"/>
+    <rect x="232" y="40" width="34" height="380" rx="6" opacity=".18"/><rect x="280" y="40" width="34" height="380" rx="6" opacity=".18"/>
+    <rect x="328" y="40" width="34" height="380" rx="6" opacity=".18"/><rect x="376" y="40" width="34" height="380" rx="6" opacity=".18"/>
+    <rect x="424" y="40" width="34" height="380" rx="6" opacity=".18"/><rect x="472" y="40" width="34" height="380" rx="6" opacity=".18"/>
+    <rect x="520" y="40" width="34" height="380" rx="6" opacity=".18"/>
+  </g>
+  <rect x="40" y="60" width="514" height="70" rx="16" fill="#3a86ff"/>
+  <rect x="40" y="150" width="226" height="250" rx="18" fill="#fff"/>
+  <rect x="58" y="168" width="190" height="110" rx="12" fill="#ffd166"/>
+  <rect x="58" y="296" width="150" height="14" rx="7" fill="#2b2d42" opacity=".8"/>
+  <rect x="58" y="320" width="120" height="12" rx="6" fill="#2b2d42" opacity=".3"/>
+  <rect x="280" y="150" width="274" height="118" rx="18" fill="#fff"/>
+  <rect x="298" y="170" width="70" height="70" rx="35" fill="#ef476f"/>
+  <rect x="384" y="186" width="140" height="14" rx="7" fill="#2b2d42" opacity=".8"/>
+  <rect x="384" y="210" width="100" height="12" rx="6" fill="#2b2d42" opacity=".3"/>
+  <rect x="280" y="282" width="274" height="118" rx="18" fill="#fff"/>
+  <rect x="298" y="302" width="70" height="70" rx="35" fill="#06d6a0"/>
+  <rect x="384" y="318" width="140" height="14" rx="7" fill="#2b2d42" opacity=".8"/>
+  <rect x="384" y="342" width="100" height="12" rx="6" fill="#2b2d42" opacity=".3"/>
+  <g fill="#ef476f" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700">
+    <text x="266" y="215" text-anchor="middle">16</text><text x="417" y="146" text-anchor="middle">24</text>
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+  <rect width="600" height="800" fill="#1b1b2f"/>
+  <g transform="translate(300 520)">
+    <g transform="rotate(-48)"><rect x="-38" y="-420" width="76" height="340" rx="38" fill="#ef476f"/></g>
+    <g transform="rotate(-32)"><rect x="-38" y="-420" width="76" height="340" rx="38" fill="#ff8a5b"/></g>
+    <g transform="rotate(-16)"><rect x="-38" y="-420" width="76" height="340" rx="38" fill="#ffd166"/></g>
+    <g transform="rotate(0)"><rect x="-38" y="-420" width="76" height="340" rx="38" fill="#06d6a0"/></g>
+    <g transform="rotate(16)"><rect x="-38" y="-420" width="76" height="340" rx="38" fill="#118ab2"/></g>
+    <g transform="rotate(32)"><rect x="-38" y="-420" width="76" height="340" rx="38" fill="#3a86ff"/></g>
+    <g transform="rotate(48)"><rect x="-38" y="-420" width="76" height="340" rx="38" fill="#8338ec"/></g>
+    <circle r="30" fill="#f1f1f6"/><circle r="10" fill="#1b1b2f"/>
+  </g>
+  <circle cx="90" cy="110" r="4" fill="#fff" opacity=".5"/><circle cx="520" cy="80" r="3" fill="#fff" opacity=".4"/>
+  <circle cx="480" cy="640" r="5" fill="#fff" opacity=".3"/><circle cx="110" cy="690" r="3" fill="#fff" opacity=".4"/>
+</svg>

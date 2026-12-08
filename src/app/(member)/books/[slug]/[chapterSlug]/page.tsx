@@ -6,6 +6,7 @@ import { getSiteFeatures } from '@/lib/features';
 import { getChapterAction } from '@/features/member/actions/book';
 import { parseHeadings } from '@/lib/slugify';
 import ChapterReaderLayout from '@/features/member/components/ChapterReaderLayout';
+import { parseDesign } from '@/features/books/design/types';
 
 // Metadata and the page read the same chapter: once per request.
 const loadChapter = cache(getChapterAction);
@@ -32,7 +33,9 @@ export default async function BookReaderPage({ params }: Props) {
   if (!data) notFound();
 
   const { book, chapter, chapters, prev, next, hasAccess, canAccessBook, readChapterIds } = data;
-  const headings = chapter.content ? parseHeadings(chapter.content) : [];
+  const design = hasAccess && 'design' in chapter ? parseDesign(chapter.design) : null;
+  // A designed chapter has no headings of its own to list (its text lives on the pages).
+  const headings = chapter.content && !design ? parseHeadings(chapter.content) : [];
 
   return (
     <ChapterReaderLayout
@@ -41,6 +44,7 @@ export default async function BookReaderPage({ params }: Props) {
       prevChapter={prev ?? null}
       nextChapter={next ?? null}
       headings={headings}
+      design={design}
       hasAccess={hasAccess}
       canAccessBook={canAccessBook}
       signedIn={!!session?.user}

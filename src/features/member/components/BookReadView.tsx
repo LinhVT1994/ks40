@@ -4,11 +4,15 @@ import { useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveChapterProgressAction } from '@/features/member/actions/book';
 import BookPager from './BookPager';
+import DesignedPager from '@/features/books/design/DesignedPager';
+import type { BookDesign } from '@/features/books/design/types';
 
 /** "Đọc kiểu sách" as a page of its own: the pager, saving progress when the chapter's last page shows. */
-export default function BookReadView({ bookSlug, bookTitle, chapter, index, total, prevSlug, nextSlug, signedIn, alreadyRead }: {
+export default function BookReadView({ bookSlug, bookTitle, chapter, design, index, total, prevSlug, nextSlug, signedIn, alreadyRead }: {
   bookSlug: string; bookTitle: string;
   chapter: { id: string; title: string; slug: string; content: string };
+  /** A chapter designed page by page: its pages, as laid out. */
+  design?: BookDesign | null;
   index: number; total: number;
   prevSlug: string | null; nextSlug: string | null;
   signedIn: boolean; alreadyRead: boolean;
@@ -21,6 +25,12 @@ export default function BookReadView({ bookSlug, bookTitle, chapter, index, tota
     saveChapterProgressAction(chapter.id).then(r => { if (!r.success) saving.current = false; });
   }, [signedIn, chapter.id]);
 
+  const prevHref = prevSlug ? `/read/${bookSlug}/${prevSlug}` : null;
+  const nextHref = nextSlug ? `/read/${bookSlug}/${nextSlug}` : null;
+  const close = () => router.push(`/books/${bookSlug}/${chapter.slug}`);
+  if (design) {
+    return <DesignedPager key={chapter.id} chapterTitle={chapter.title} design={design} prevHref={prevHref} nextHref={nextHref} onFinish={markRead} onClose={close} />;
+  }
   return (
     <BookPager
       key={chapter.id}
@@ -29,10 +39,10 @@ export default function BookReadView({ bookSlug, bookTitle, chapter, index, tota
       content={chapter.content}
       index={index}
       total={total}
-      prevHref={prevSlug ? `/read/${bookSlug}/${prevSlug}` : null}
-      nextHref={nextSlug ? `/read/${bookSlug}/${nextSlug}` : null}
+      prevHref={prevHref}
+      nextHref={nextHref}
       onFinish={markRead}
-      onClose={() => router.push(`/books/${bookSlug}/${chapter.slug}`)}
+      onClose={close}
     />
   );
 }
