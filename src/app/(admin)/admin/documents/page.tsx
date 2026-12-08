@@ -65,7 +65,7 @@ export default async function AdminDocumentsPage({
           <div>
             <h1 className="text-2xl font-bold text-zinc-800 dark:text-white font-display">Quản lý Nội dung</h1>
             <p className="text-sm text-zinc-500 mt-1">
-              {isArticleTab ? `${total} bài viết` : tab === 'series' ? `${series.length} series` : `${books.length} books`} trong hệ thống
+              {isArticleTab ? `${total} bài viết` : tab === 'series' ? `${series.length} series` : `${books.length} cuốn sách`} trong hệ thống
             </p>
           </div>
           {isArticleTab && (

@@ -9,7 +9,7 @@ const tabs = [
   { id: 'pending',  label: 'Chờ duyệt',   icon: Clock    },
   { id: 'admin',    label: 'Bài của Admin', icon: UserCog  },
   { id: 'series',   label: 'Series',       icon: BookOpen },
-  { id: 'books',    label: 'Books',        icon: Library  },
+  { id: 'books',    label: 'Sách',         icon: Library  },
 ] as const;
 
 type TabId = (typeof tabs)[number]['id'];

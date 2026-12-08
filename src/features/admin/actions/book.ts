@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { ArticleAudience, BookFormat } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { slugify } from '@/lib/slugify';
+import { parseDesign, type DesignPage } from '@/features/books/design/types';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -31,12 +32,17 @@ export type BookSummary = {
   id: string;
   title: string;
   slug: string;
+  description: string | null;
   cover: string | null;
   audience: ArticleAudience;
   published: boolean;
+  format: BookFormat;
   author: { name: string };
   _count: { chapters: number };
   createdAt: Date;
+  updatedAt: Date;
+  /** The first page of the first chapter, for a book without a cover of its own (designed or LaTeX books). */
+  firstPage: DesignPage | null;
 };
 
 export type ChapterSummary = {
@@ -62,20 +68,17 @@ async function requireAdmin() {
 
 export async function getAllBooksAction(): Promise<BookSummary[]> {
   await requireAdmin();
-  return db.book.findMany({
-    orderBy: { createdAt: 'desc' },
+  const books = await db.book.findMany({
+    orderBy: { updatedAt: 'desc' },
     select: {
-      id: true,
-      title: true,
-      slug: true,
-      cover: true,
-      audience: true,
-      published: true,
+      id: true, title: true, slug: true, description: true, cover: true, audience: true, published: true, format: true,
       author: { select: { name: true } },
       _count: { select: { chapters: true } },
-      createdAt: true,
+      createdAt: true, updatedAt: true,
+      chapters: { orderBy: { order: 'asc' }, take: 1, select: { design: true } },
     },
   });
+  return books.map(({ chapters, ...b }) => ({ ...b, firstPage: parseDesign(chapters[0]?.design)?.pages[0] ?? null }));
 }
 
 export async function getBookAdminAction(id: string) {
