@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Check, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import BrandLogo from '@/components/shared/BrandLogo';
@@ -89,12 +89,20 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         </div>
       </div>
 
-      <form action={decideOAuthAction} className="mt-6 space-y-2.5">
+      <form action={decideOAuthAction} className="mt-6 space-y-3">
         {(['client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state'] as const).map(k => p[k] !== undefined && <input key={k} type="hidden" name={k} value={p[k]} />)}
         {/* Writing is granted when the app asks for it and the account may write, as the switch did by default. */}
         {isWriter && askWrite && <input type="hidden" name="write" value="on" />}
-        <button type="submit" name="decision" value="allow" className="ui-button w-full justify-center">Cho phép</button>
-        <button type="submit" name="decision" value="deny" className="w-full rounded-full py-2.5 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white">Từ chối</button>
+        <button type="submit" name="decision" value="allow"
+          className="group relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-b from-[#2f8cff] to-primary text-[15px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,.25)_inset,0_8px_20px_-6px_rgba(0,113,227,.55)] transition duration-200 hover:-translate-y-px hover:shadow-[0_1px_0_rgba(255,255,255,.25)_inset,0_12px_26px_-6px_rgba(0,113,227,.6)] active:translate-y-0 active:scale-[.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25">
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-white/25 opacity-0 transition-all duration-700 group-hover:left-[120%] group-hover:opacity-100" />
+          <Check className="h-[18px] w-[18px]" strokeWidth={2.5} />
+          Cho phép
+        </button>
+        <button type="submit" name="decision" value="deny"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-zinc-700 ring-1 ring-zinc-200 transition duration-200 hover:bg-zinc-50 hover:text-zinc-900 hover:ring-zinc-300 active:scale-[.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-300/50 dark:bg-white/5 dark:text-slate-200 dark:ring-white/10 dark:hover:bg-white/10 dark:hover:text-white">
+          Từ chối
+        </button>
       </form>
 
       <p className="mt-6 text-xs leading-relaxed text-zinc-400">
