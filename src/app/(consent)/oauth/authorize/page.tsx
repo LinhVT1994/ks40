@@ -80,10 +80,6 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
       <h1 className="mt-7 font-display text-2xl font-semibold leading-snug tracking-tight text-zinc-900 dark:text-white">
         {app} muốn truy cập tài khoản Lenote của bạn
       </h1>
-      <p className="mx-auto mt-2.5 max-w-[22rem] text-sm leading-relaxed text-zinc-500 dark:text-slate-400">
-        {app} sẽ đọc được bài viết, thuật ngữ và sản phẩm trên Lenote cùng bài viết của bạn
-        {isWriter && askWrite ? ', và có thể soạn, sửa, đăng bài thay bạn.' : '.'}
-      </p>
 
       <div className="mt-6 flex items-center gap-3.5 rounded-2xl bg-white/80 p-3 pr-4 text-left shadow-[0_1px_2px_rgba(0,0,0,.04),0_6px_16px_-8px_rgba(0,0,0,.12)] ring-1 ring-zinc-900/[0.06] dark:bg-white/[0.04] dark:shadow-none dark:ring-white/10">
         <span className="relative shrink-0">
