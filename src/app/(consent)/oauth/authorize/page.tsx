@@ -72,7 +72,8 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   const app = check.client.name;
 
   return (
-    <div className="w-full max-w-[24rem] text-center">
+    <div className="w-full max-w-[26rem]">
+    <div className="ui-auth-card !max-w-none !p-7 text-center sm:!p-9">
       <Pair name={app} />
       <h1 className="mt-7 font-display text-2xl font-semibold leading-snug tracking-tight text-zinc-900 dark:text-white">
         {app} muốn truy cập tài khoản Lenote của bạn
@@ -84,7 +85,6 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
           <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{user.name}</p>
           <p className="truncate text-xs text-zinc-500">{user.email}</p>
         </div>
-        <SwitchAccount back={here} />
       </div>
 
       <form action={decideOAuthAction} className="mt-6 space-y-2.5">
@@ -97,6 +97,11 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
 
       <p className="mt-6 text-xs leading-relaxed text-zinc-400">
         Cho phép xong, bạn quay lại <b className="font-semibold text-zinc-600 dark:text-slate-300">{targetLabel}</b>.
+      </p>
+    </div>
+
+      <p className="mt-5 text-center text-sm text-zinc-500 dark:text-slate-400">
+        Không phải bạn? <SwitchAccount back={here} />
       </p>
     </div>
   );
