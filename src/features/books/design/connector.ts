@@ -62,13 +62,14 @@ export function connectorPath(c: ConnectorElement, els: DesignElement[]): Connec
   const back = headSize(sw) * 0.75;
 
   let s: Pt, e: Pt, outDir: Pt, inDir: Pt;
-  const horizontal = Math.abs(bc.x - ac.x) >= Math.abs(bc.y - ac.y);
   // An elbow between boxes apart both ways bends once (an L): up first when it climbs back, as a loop does, else
   // sideways first, so it goes round what sits between rather than through it.
   const boxA = a ?? { x: ac.x, y: ac.y, w: 0, h: 0 }, boxB = b ?? { x: bc.x, y: bc.y, w: 0, h: 0 };
   const apartX = boxB.x > boxA.x + boxA.w + 8 || boxA.x > boxB.x + boxB.w + 8;
   const apartY = boxB.y > boxA.y + boxA.h + 8 || boxA.y > boxB.y + boxB.h + 8;
   const ell = route === 'elbow' && apartX && apartY;
+  // Boxes one above the other go up or down first, side by side across first; otherwise the longer way.
+  const horizontal = apartX && !apartY ? true : apartY && !apartX ? false : Math.abs(bc.x - ac.x) >= Math.abs(bc.y - ac.y);
   if (ell) {
     const vFirst = bc.y < ac.y;
     const sSide = vFirst ? (bc.y >= ac.y ? 's' : 'n') : (bc.x >= ac.x ? 'e' : 'w');

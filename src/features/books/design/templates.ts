@@ -105,6 +105,15 @@ export const TEMPLATES: Template[] = [
     },
   },
   {
+    id: 'tree', label: 'Cây quyết định',
+    make: () => decisionTree({
+      title: 'Cây quyết định', kicker: 'Chọn thế nào?',
+      root: 'Câu hỏi chính?',
+      yes: { question: 'Câu hỏi A?', yes: 'Kết quả 1', no: 'Kết quả 2' },
+      no: { question: 'Câu hỏi B?', yes: 'Kết quả 3', no: 'Kết quả 4' },
+    }),
+  },
+  {
     id: 'end', label: 'Trang kết',
     make: () => page({ color: '#ffffff' }, [
       { type: 'shape', shape: 'circle', x: 210, y: 210, w: 180, h: 180, fill: '#06d6a0' },
@@ -115,3 +124,39 @@ export const TEMPLATES: Template[] = [
     ]),
   },
 ];
+
+/**
+ * A two-level decision tree: a question, two follow-up questions, four answers. The links bend once (down, then
+ * across), the way a tree is drawn, and carry "Có" and "Không".
+ */
+export function decisionTree(t: {
+  title: string; kicker: string; note?: string; root: string;
+  yes: { question: string; yes: string; no: string };
+  no: { question: string; yes: string; no: string };
+}): DesignPage {
+  const id = () => uid();
+  const [r, a, b, a1, a2, b1, b2] = [id(), id(), id(), id(), id(), id(), id()];
+  const ask = { type: 'shape' as const, shape: 'diamond' as const, fill: '#fff1c7', stroke: '#e0a800', strokeWidth: 1.5, textSize: 12, textColor: '#5c4200' };
+  const leaf = (n: number) => ({ type: 'shape' as const, shape: 'rect' as const, radius: 12, strokeWidth: 1.5, textSize: 12, textWeight: 600 as const,
+    fill: ['#d8f8ec', '#e3f0ff', '#ece0ff', '#ffe3ea'][n], stroke: ['#06d6a0', '#3a86ff', '#8338ec', '#ef476f'][n], textColor: ['#03543f', '#123a7a', '#3c1f6e', '#7a1631'][n] });
+  const link = (from: string, to: string, label: string) => ({ id: id(), type: 'connector' as const, x: 0, y: 0, w: 1, h: 1,
+    from: { id: from, x: 0, y: 0 }, to: { id: to, x: 0, y: 0 }, route: 'elbow' as const, stroke: '#2b2d42', strokeWidth: 1.5, label });
+  return {
+    id: uid('p'), bg: { color: '#fbfbfd' },
+    elements: [
+      { id: id(), type: 'text', x: 56, y: 56, w: 488, h: 24, text: t.kicker, font: 'sans', size: 13, weight: 700, color: '#3a86ff', uppercase: true, letterSpacing: 0.12 },
+      { id: id(), type: 'text', x: 56, y: 84, w: 488, h: 50, text: t.title, font: 'serif', size: 34, weight: 700, color: '#1f2a44' },
+      { ...ask, id: r, x: 205, y: 170, w: 190, h: 90, text: t.root },
+      { ...ask, id: a, x: 85, y: 310, w: 150, h: 84, text: t.yes.question },
+      { ...ask, id: b, x: 365, y: 310, w: 150, h: 84, text: t.no.question },
+      { ...leaf(0), id: a1, x: 36, y: 450, w: 104, h: 56, text: t.yes.yes },
+      { ...leaf(1), id: a2, x: 176, y: 450, w: 104, h: 56, text: t.yes.no },
+      { ...leaf(2), id: b1, x: 316, y: 450, w: 104, h: 56, text: t.no.yes },
+      { ...leaf(3), id: b2, x: 456, y: 450, w: 104, h: 56, text: t.no.no },
+      link(r, a, 'Có'), link(r, b, 'Không'),
+      link(a, a1, 'Có'), link(a, a2, 'Không'),
+      link(b, b1, 'Có'), link(b, b2, 'Không'),
+      ...(t.note ? [{ id: id(), type: 'text' as const, x: 56, y: 560, w: 488, h: 180, text: t.note, font: 'serif' as const, size: 16, color: '#33415c', lineHeight: 1.6 }] : []),
+    ],
+  };
+}

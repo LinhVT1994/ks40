@@ -10,7 +10,7 @@ import { connectorPath, headShape } from './connector';
 /** Page units to CSS: 600 units are the page's full width. */
 const u = (n: number) => `${(n / PAGE_W) * 100}cqw`;
 
-const FONTS: Record<TextFont, string> = {
+export const FONTS: Record<TextFont, string> = {
   serif: 'ui-serif, "New York", "Noto Serif", Georgia, Cambria, serif',
   sans: 'var(--font-reading), ui-sans-serif, system-ui, sans-serif',
   display: 'var(--font-display)',
