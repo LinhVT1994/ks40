@@ -80,8 +80,9 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
       <h1 className="mt-8 font-display text-2xl text-balance font-semibold leading-snug tracking-tight sm:text-[1.625rem] text-zinc-900 dark:text-white">
         <span className="whitespace-nowrap">{app} muốn truy cập</span> <span className="whitespace-nowrap">tài khoản Lenote của bạn</span>
       </h1>
-      <p className="mx-auto mt-3 max-w-[22rem] text-balance text-sm leading-relaxed text-zinc-500 dark:text-slate-400">
-        <span className="whitespace-nowrap">Ứng dụng sẽ có thể truy cập thông tin</span> <span className="whitespace-nowrap">và nội dung trong tài khoản của bạn.</span>
+      <p className="mx-auto mt-3 max-w-[23rem] text-balance text-sm leading-relaxed text-zinc-500 dark:text-slate-400">
+        Ứng dụng sẽ có thể truy cập thông tin và nội dung trong tài khoản của bạn, như bài viết và hoạt động trên Lenote.
+        Bạn có thể ngắt kết nối bất cứ lúc nào trong <span className="whitespace-nowrap">Cài đặt.</span>
       </p>
 
       <div className="mt-8 flex items-center gap-3.5 rounded-2xl bg-white/80 p-3 pr-4 text-left shadow-[0_1px_2px_rgba(0,0,0,.04),0_6px_16px_-8px_rgba(0,0,0,.12)] ring-1 ring-zinc-900/[0.06] dark:bg-white/[0.04] dark:shadow-none dark:ring-white/10">
