@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { BookOpen, FileText, PenLine, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import BrandLogo from '@/components/shared/BrandLogo';
@@ -18,7 +18,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 /** The asking app and Lenote side by side, joined by a dotted line. The app has no logo here, so it gets its initial. */
 function Pair({ name }: { name: string }) {
   return (
-    <div className="flex items-center justify-center gap-3 lg:justify-start" aria-hidden>
+    <div className="flex items-center justify-center gap-3" aria-hidden>
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-900 font-display text-2xl font-semibold text-white shadow-sm dark:bg-white dark:text-zinc-900">
         {name.trim().charAt(0).toUpperCase() || '?'}
       </span>
@@ -71,22 +71,15 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   const targetLabel = target.protocol === 'http:' || target.protocol === 'https:' ? target.host : target.protocol.replace(':', '');
   const app = check.client.name;
 
-  const perms = [
-    { icon: BookOpen, title: 'Đọc nội dung trên Lenote', text: 'Bài viết, thuật ngữ và sản phẩm, với quyền của tài khoản bạn (gồm bài dành cho hội viên nếu bạn đọc được).' },
-    { icon: FileText, title: 'Xem bài viết của bạn', text: 'Danh sách bài của bạn, kể cả bản nháp.' },
-  ];
-
   return (
-    // Phones: one column. Laptops: a wide card in two halves, who is connecting on the left, what it may do on the right.
-    <div className="ui-auth-card !max-w-[28rem] overflow-hidden !p-7 sm:!p-9 lg:grid lg:!max-w-[60rem] lg:grid-cols-[23rem_minmax(0,1fr)] lg:!p-0">
-      <section className="lg:flex lg:flex-col lg:border-r lg:border-zinc-100 lg:bg-gradient-to-b lg:from-primary/[0.06] lg:to-transparent lg:p-10 dark:lg:border-white/5">
+    <div className="ui-auth-card !max-w-[26rem] !p-7 text-center sm:!p-9">
       <Pair name={app} />
-      <h1 className="mt-6 text-center font-display text-[1.375rem] font-semibold leading-snug tracking-tight text-zinc-900 dark:text-white lg:mt-8 lg:text-left lg:text-[1.75rem] lg:leading-tight">
+      <h1 className="mt-6 font-display text-[1.375rem] font-semibold leading-snug tracking-tight text-zinc-900 dark:text-white">
         Kết nối {app} với Lenote
       </h1>
-      <p className="mt-1.5 text-center text-sm text-zinc-500 dark:text-slate-400 lg:mt-3 lg:text-left lg:text-[0.9375rem] lg:leading-relaxed">{app} xin quyền truy cập tài khoản Lenote của bạn.</p>
+      <p className="mt-1.5 text-sm text-zinc-500 dark:text-slate-400">{app} xin quyền truy cập tài khoản Lenote của bạn.</p>
 
-      <div className="mt-6 flex items-center gap-3 rounded-2xl bg-zinc-50 px-3.5 py-3 dark:bg-white/5 lg:mt-8 lg:bg-white lg:shadow-sm lg:ring-1 lg:ring-black/[0.05] dark:lg:bg-white/5 dark:lg:ring-white/10">
+      <div className="mt-6 flex items-center gap-3 rounded-2xl bg-zinc-50 px-3.5 py-3 text-left dark:bg-white/5">
         <Avatar src={user.image} name={user.name} size={36} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{user.name}</p>
@@ -94,52 +87,20 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         </div>
         <SwitchAccount back={here} />
       </div>
-      <p className="mt-auto hidden pt-10 text-xs leading-relaxed text-zinc-400 lg:block">
-        Ngắt kết nối bất cứ lúc nào trong <span className="whitespace-nowrap">Cài đặt → MCP &amp; API</span>.
-      </p>
-      </section>
 
-      <form action={decideOAuthAction} className="mt-6 lg:mt-0 lg:flex lg:flex-col lg:p-10">
-        <p className="mb-5 hidden text-sm font-semibold text-zinc-900 dark:text-white lg:block">Quyền được cấp</p>
+      <form action={decideOAuthAction} className="mt-6">
         {(['client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state'] as const).map(k => p[k] !== undefined && <input key={k} type="hidden" name={k} value={p[k]} />)}
-
-        <ul className="divide-y divide-zinc-100 dark:divide-white/5">
-          {perms.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="flex gap-3 py-3 first:pt-0">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-zinc-900 dark:text-white">{title}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-zinc-500 dark:text-slate-400">{text}</span>
-              </span>
-            </li>
-          ))}
-          {isWriter && (
-            <li className="py-3">
-              <label className="flex cursor-pointer gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400"><PenLine className="h-4 w-4" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-zinc-900 dark:text-white">Viết và {user.role === 'ADMIN' ? 'đăng' : 'gửi duyệt'} bài <span className="ml-1 font-normal text-zinc-400">· tuỳ chọn</span></span>
-                  <span className="mt-0.5 block text-xs font-normal leading-relaxed text-zinc-500 dark:text-slate-400">{user.role === 'ADMIN'
-                    ? 'Tạo bản nháp, sửa và đăng thẳng bài của bạn (quản trị viên không cần duyệt).'
-                    : 'Tạo bản nháp, sửa và gửi duyệt bài của bạn. Bài chỉ lên trang sau khi được duyệt.'}</span>
-                </span>
-                <input type="checkbox" name="write" defaultChecked={askWrite} className="peer sr-only" />
-                <span aria-hidden className="relative mt-1 h-5 w-9 shrink-0 rounded-full bg-zinc-200 transition peer-checked:bg-primary dark:peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 dark:bg-white/10 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4" />
-              </label>
-            </li>
-          )}
-        </ul>
-
-        <div className="mt-5 grid grid-cols-2 gap-3 lg:mt-auto lg:pt-8">
+        {/* Writing is granted when the app asks for it and the account may write, as the switch did by default. */}
+        {isWriter && askWrite && <input type="hidden" name="write" value="on" />}
+        <div className="grid grid-cols-2 gap-3">
           <button type="submit" name="decision" value="deny" className="ui-button ui-button-secondary justify-center">Từ chối</button>
           <button type="submit" name="decision" value="allow" className="ui-button justify-center">Cho phép</button>
         </div>
-
-        <p className="mt-5 text-center text-xs leading-relaxed text-zinc-400 lg:mt-4 lg:text-left">
-          Cho phép xong, bạn quay lại <b className="font-semibold text-zinc-600 dark:text-slate-300">{targetLabel}</b>. Chỉ cho phép nếu bạn vừa kết nối Lenote từ ứng dụng này.
-          <span className="lg:hidden"> Ngắt kết nối bất cứ lúc nào trong <span className="whitespace-nowrap">Cài đặt → MCP &amp; API</span>.</span>
-        </p>
       </form>
+
+      <p className="mt-5 text-xs leading-relaxed text-zinc-400">
+        Cho phép xong, bạn quay lại <b className="font-semibold text-zinc-600 dark:text-slate-300">{targetLabel}</b>. Ngắt kết nối bất cứ lúc nào trong <span className="whitespace-nowrap">Cài đặt → MCP &amp; API</span>.
+      </p>
     </div>
   );
 }
