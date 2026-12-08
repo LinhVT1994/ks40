@@ -9,19 +9,18 @@ import { checkAuthorizeRequest } from '@/features/mcp/server/oauth';
 import { wantsWrite } from '@/features/mcp/lib/oauth';
 import { decideOAuthAction } from '@/features/mcp/actions/oauth';
 import SwitchAccount from '@/features/mcp/components/SwitchAccount';
+import AppIcon from '@/features/mcp/components/AppIcon';
 
 export const metadata: Metadata = { title: 'Cho phép truy cập', robots: { index: false, follow: false } };
 
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-/** The asking app and Lenote side by side, joined by a dotted line. The app has no logo here, so it gets its initial. */
-function Pair({ name }: { name: string }) {
+/** The asking app and Lenote side by side, joined by a dotted line. */
+function Pair({ host }: { host: string | null }) {
   return (
     <div className="flex items-center justify-center gap-3" aria-hidden>
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-900 font-display text-2xl font-semibold text-white shadow-sm dark:bg-white dark:text-zinc-900">
-        {name.trim().charAt(0).toUpperCase() || '?'}
-      </span>
+      <AppIcon host={host} />
       <span className="flex items-center gap-1">
         {[0, 1, 2].map(i => <span key={i} className="h-1 w-1 rounded-full bg-zinc-300 dark:bg-white/20" />)}
         <span className="mx-1 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
@@ -74,7 +73,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   return (
     <div className="w-full max-w-[26rem]">
     <div className="ui-auth-card !max-w-none !p-7 text-center sm:!p-9">
-      <Pair name={app} />
+      <Pair host={target.protocol === 'https:' ? target.host : null} />
       <h1 className="mt-7 font-display text-2xl font-semibold leading-snug tracking-tight text-zinc-900 dark:text-white">
         {app} muốn truy cập tài khoản Lenote của bạn
       </h1>
