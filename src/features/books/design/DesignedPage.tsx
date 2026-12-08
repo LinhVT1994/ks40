@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
-import { PAGE_W, PAGE_H, type DesignElement, type DesignPage, type Fill, type TextElement, type TextFont } from './types';
+import { PAGE_W, PAGE_H, type ConnectorElement, type DesignElement, type DesignPage, type Fill, type ShapeElement, type TextElement, type TextFont } from './types';
+import { connectorPath, headShape } from './connector';
 
 /**
  * One designed page, drawn at whatever width its box has: everything is measured in page units (600 across) turned
@@ -86,7 +87,50 @@ function textStyle(e: TextElement): CSSProperties {
   };
 }
 
-function Element({ e }: { e: DesignElement }) {
+/** The words in a diagram's box, centred. */
+function ShapeLabel({ e }: { e: ShapeElement }) {
+  if (!e.text) return null;
+  const inset = e.shape === 'diamond' ? '18%' : e.shape === 'circle' ? '12%' : u(10);
+  return (
+    <div style={{ position: 'absolute', inset, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
+      fontFamily: FONTS[e.font ?? 'sans'], fontSize: u(e.textSize ?? 16), fontWeight: e.textWeight ?? 600, lineHeight: 1.3,
+      color: e.textColor ?? '#1d1d1f', overflow: 'hidden', overflowWrap: 'break-word' }}>
+      <div>{e.text.split('\n').map((l, i) => <Fragment key={i}>{i > 0 && <br />}{inline(l, `s${i}`)}</Fragment>)}</div>
+    </div>
+  );
+}
+
+/** A diagram's link, drawn over the whole page in page units so it scales with it. */
+function Connector({ e, els }: { e: ConnectorElement; els: DesignElement[] }) {
+  const p = connectorPath(e, els);
+  const sw = e.strokeWidth ?? 2;
+  const color = e.stroke ?? '#1d1d1f';
+  const heads = ([['start', e.startHead ?? 'none', p.start, { x: -p.outDir.x, y: -p.outDir.y }], ['end', e.endHead ?? 'arrow', p.end, p.inDir]] as const)
+    .filter(([, kind]) => kind !== 'none')
+    .map(([key, kind, tip, dir]) => {
+      const h = headShape(kind as 'arrow' | 'dot', tip, dir, sw);
+      return h.kind === 'circle'
+        ? <circle key={key} cx={h.cx} cy={h.cy} r={h.r} fill={color} />
+        : <polygon key={key} points={h.points} fill={color} stroke={color} strokeWidth={sw * 0.4} strokeLinejoin="round" />;
+    });
+  return (
+    <div data-el={e.id} aria-hidden style={{ position: 'absolute', inset: 0, opacity: e.opacity, pointerEvents: 'none' }}>
+      <svg viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}>
+        <path d={p.d} fill="none" stroke={color} strokeWidth={sw} strokeLinecap={e.dashed ? 'butt' : 'round'} strokeLinejoin="round"
+          strokeDasharray={e.dashed ? `${sw * 3} ${sw * 2.2}` : undefined} />
+        {heads}
+      </svg>
+      {e.label && (
+        <span style={{ position: 'absolute', left: u(p.mid.x), top: u(p.mid.y), transform: 'translate(-50%, -50%)', whiteSpace: 'nowrap',
+          padding: `${u(2)} ${u(7)}`, borderRadius: u(6), background: 'rgba(255,255,255,0.92)', color,
+          fontFamily: FONTS.sans, fontSize: u(12), fontWeight: 600, lineHeight: 1.3 }}>{e.label}</span>
+      )}
+    </div>
+  );
+}
+
+function Element({ e, els }: { e: DesignElement; els: DesignElement[] }) {
+  if (e.type === 'connector') return <Connector e={e} els={els} />;
   const box: CSSProperties = {
     position: 'absolute',
     left: u(e.x), top: u(e.y), width: u(e.w), height: u(e.h),
@@ -111,12 +155,24 @@ function Element({ e }: { e: DesignElement }) {
   if (e.shape === 'line') {
     return <div data-el={e.id} aria-hidden style={{ ...box, height: 0, top: u(e.y + e.h / 2), borderTop: `${u(e.strokeWidth ?? 2)} solid ${e.stroke ?? e.fill ?? 'currentColor'}` }} />;
   }
+  if (e.shape === 'diamond') {
+    const sw = e.stroke ? e.strokeWidth ?? 2 : 0;
+    return (
+      <div data-el={e.id} style={box}>
+        <svg viewBox={`0 0 ${e.w} ${e.h}`} preserveAspectRatio="none" aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}>
+          <polygon points={`${e.w / 2},${sw / 2} ${e.w - sw / 2},${e.h / 2} ${e.w / 2},${e.h - sw / 2} ${sw / 2},${e.h / 2}`}
+            fill={e.fill ?? 'none'} stroke={e.stroke} strokeWidth={sw || undefined} strokeLinejoin="round" />
+        </svg>
+        <ShapeLabel e={e} />
+      </div>
+    );
+  }
   return (
-    <div data-el={e.id} aria-hidden style={{
-      ...box, background: e.fill,
+    <div data-el={e.id} style={{
+      ...box, background: e.fill, boxSizing: 'border-box',
       border: e.stroke ? `${u(e.strokeWidth ?? 2)} solid ${e.stroke}` : undefined,
       borderRadius: e.shape === 'circle' ? '50%' : e.radius !== undefined ? u(e.radius) : undefined,
-    }} />
+    }}><ShapeLabel e={e} /></div>
   );
 }
 
@@ -134,7 +190,7 @@ export default function DesignedPage({ page, className, style, label }: {
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: page.bg.image.fit ?? 'cover',
             objectPosition: page.bg.image.position, opacity: page.bg.image.opacity ?? 1 }} />
       )}
-      {page.elements.map(e => <Element key={e.id} e={e} />)}
+      {page.elements.map(e => <Element key={e.id} e={e} els={page.elements} />)}
     </div>
   );
 }

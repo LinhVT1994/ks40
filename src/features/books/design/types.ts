@@ -60,15 +60,44 @@ export type ImageElement = Box & {
 
 export type ShapeElement = Box & {
   type: 'shape';
-  shape: 'rect' | 'circle' | 'line';
+  /** A diamond is a diagram's decision. */
+  shape: 'rect' | 'circle' | 'diamond' | 'line';
   fill?: string;
   /** For a line, its colour; for a rect or circle, an outline. */
   stroke?: string;
   strokeWidth?: number;
   radius?: number;
+  /** Words in the middle of the shape, as a diagram's box: plain lines, **bold** and *italic*. */
+  text?: string;
+  textColor?: string;
+  textSize?: number;
+  textWeight?: 400 | 500 | 600 | 700 | 800;
+  font?: TextFont;
 };
 
-export type DesignElement = TextElement | ImageElement | ShapeElement;
+/** Where a connector starts or ends: on another element of the page (it follows when that one moves), or at a point. */
+export type ConnectorEnd = { id?: string; x: number; y: number };
+export type ArrowHead = 'arrow' | 'dot' | 'none';
+
+/**
+ * A diagram's link between two elements: a straight, bent or curved line with an arrow head. Its box (x, y, w, h)
+ * only records where it was last drawn; the line itself is worked out from its ends each time (connector.ts).
+ */
+export type ConnectorElement = Box & {
+  type: 'connector';
+  from: ConnectorEnd;
+  to: ConnectorEnd;
+  route?: 'straight' | 'elbow' | 'curve';
+  stroke?: string;
+  strokeWidth?: number;
+  dashed?: boolean;
+  startHead?: ArrowHead;
+  /** 'arrow' unless set. */
+  endHead?: ArrowHead;
+  label?: string;
+};
+
+export type DesignElement = TextElement | ImageElement | ShapeElement | ConnectorElement;
 
 export type DesignPage = { id: string; bg?: Fill; elements: DesignElement[] };
 
@@ -146,7 +175,7 @@ function parseElement(v: unknown): DesignElement | null {
     });
   }
   if (e.type === 'shape') {
-    const shape = oneOf(e.shape, ['rect', 'circle', 'line'] as const);
+    const shape = oneOf(e.shape, ['rect', 'circle', 'diamond', 'line'] as const);
     if (!shape) return null;
     return clean({
       ...box, type: 'shape' as const, shape,
@@ -154,6 +183,35 @@ function parseElement(v: unknown): DesignElement | null {
       stroke: color(e.stroke),
       strokeWidth: num(e.strokeWidth, 0, 40),
       radius: num(e.radius, 0, 400),
+      text: shape === 'line' ? undefined : str(e.text, 500) || undefined,
+      textColor: color(e.textColor),
+      textSize: num(e.textSize, 6, 120),
+      textWeight: oneOf(e.textWeight, [400, 500, 600, 700, 800] as const),
+      font: oneOf(e.font, ['serif', 'sans', 'display', 'mono'] as const),
+    });
+  }
+  if (e.type === 'connector') {
+    const end = (v: unknown): ConnectorEnd | undefined => {
+      if (!v || typeof v !== 'object') return undefined;
+      const o = v as Record<string, unknown>;
+      return clean({
+        id: typeof o.id === 'string' && /^[\w-]{1,40}$/.test(o.id) ? o.id : undefined,
+        x: num(o.x, -PAGE_W, PAGE_W * 2) ?? 0,
+        y: num(o.y, -PAGE_H, PAGE_H * 2) ?? 0,
+      });
+    };
+    const from = end(e.from), to = end(e.to);
+    if (!from || !to) return null;
+    const heads = ['arrow', 'dot', 'none'] as const;
+    return clean({
+      ...box, type: 'connector' as const, from, to,
+      route: oneOf(e.route, ['straight', 'elbow', 'curve'] as const),
+      stroke: color(e.stroke),
+      strokeWidth: num(e.strokeWidth, 0.5, 20),
+      dashed: e.dashed === true || undefined,
+      startHead: oneOf(e.startHead, heads),
+      endHead: oneOf(e.endHead, heads),
+      label: str(e.label, 200) || undefined,
     });
   }
   return null;
@@ -167,7 +225,7 @@ export function parseDesign(v: unknown): BookDesign | null {
   const out: DesignPage[] = pages.slice(0, 300).flatMap(p => {
     if (!p || typeof p !== 'object') return [];
     const page = p as Record<string, unknown>;
-    const elements = Array.isArray(page.elements) ? page.elements.slice(0, 80).map(parseElement).filter((e): e is DesignElement => !!e) : [];
+    const elements = Array.isArray(page.elements) ? page.elements.slice(0, 120).map(parseElement).filter((e): e is DesignElement => !!e) : [];
     return [clean({ id: anId(page.id, 'p'), bg: parseFill(page.bg), elements })];
   });
   return out.length ? { version: 1, pages: out } : null;
@@ -177,9 +235,13 @@ export function parseDesign(v: unknown): BookDesign | null {
 export function designText(design: BookDesign): string {
   return design.pages
     .map(p => p.elements
-      .filter((e): e is TextElement | ImageElement => e.type === 'text' || (e.type === 'image' && !!(e.alt || e.caption)))
-      .sort((a, b) => a.y - b.y || a.x - b.x)
-      .map(e => (e.type === 'text' ? e.text : [e.alt, e.caption].filter(Boolean).join(' — ')))
+      .map(e => ({ e, words: e.type === 'text' ? e.text
+        : e.type === 'image' ? [e.alt, e.caption].filter(Boolean).join(' — ')
+        : e.type === 'shape' ? e.text ?? ''
+        : e.label ?? '' }))
+      .filter(t => t.words.trim())
+      .sort((a, b) => a.e.y - b.e.y || a.e.x - b.e.x)
+      .map(t => t.words)
       .join('\n\n'))
     .filter(Boolean)
     .join('\n\n---\n\n');

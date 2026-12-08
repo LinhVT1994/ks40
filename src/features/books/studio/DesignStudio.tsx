@@ -4,12 +4,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import Link from 'next/link';
 import { toast } from 'sonner';
 import {
-  ArrowDown, ArrowLeft, ArrowUp, BringToFront, Circle, Copy, Eye, ImagePlus, Loader2, Minus, Plus, Redo2, Save,
-  SendToBack, Square, Trash2, Type, Undo2, Upload, X,
+  ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, BringToFront, Circle, Copy, Diamond, Eye, ImagePlus, Loader2, Minus, Plus,
+  Redo2, Save, SendToBack, Spline, Square, Trash2, Type, Undo2, Upload, X,
 } from 'lucide-react';
 import DesignedPage from '@/features/books/design/DesignedPage';
 import { TEMPLATES, uid } from '@/features/books/design/templates';
-import { PAGE_H, PAGE_W, type BookDesign, type DesignElement, type DesignPage, type Fill, type ImageElement, type ShapeElement, type TextElement } from '@/features/books/design/types';
+import { PAGE_H, PAGE_W, type BookDesign, type ConnectorElement, type ConnectorEnd, type DesignElement, type DesignPage, type Fill, type ImageElement, type ShapeElement, type TextElement } from '@/features/books/design/types';
+import { connectorBounds, connectorPath, endTarget } from '@/features/books/design/connector';
 import { saveChapterDesignAction } from '@/features/books/actions/design';
 
 /**
@@ -22,6 +23,12 @@ import { saveChapterDesignAction } from '@/features/books/actions/design';
 const SWATCHES = ['#ffffff', '#fffaf3', '#f5f5f7', '#1d1d1f', '#2b2d42', '#1b1b2f', '#ef476f', '#ff7a59', '#ffd166', '#06d6a0', '#118ab2', '#3a86ff', '#8338ec', '#e3f0ff', '#ece0ff', '#fff1c7'];
 const SNAP = 6;
 type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+type Pt = { x: number; y: number };
+
+/** Connectors keep a box of where they were last drawn (for ordering the chapter's words); refresh it before saving. */
+function withBounds(d: BookDesign): BookDesign {
+  return { ...d, pages: d.pages.map(p => ({ ...p, elements: p.elements.map(e => (e.type === 'connector' ? { ...e, ...connectorBounds(connectorPath(e, p.elements)) } : e)) })) };
+}
 
 type Props = {
   bookId: string; bookTitle: string; bookSlug: string;
@@ -37,6 +44,9 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
   const [dirty, setDirty] = useState(false);
   const [picker, setPicker] = useState(false);
   const [guides, setGuides] = useState<{ x?: number; y?: number }>({});
+  // The connect tool: off (null), waiting for a first end, or drawing from one towards the pointer.
+  const [connect, setConnect] = useState<{ from: ConnectorEnd | null; live?: Pt } | null>(null);
+  const [hoverTarget, setHoverTarget] = useState<string | null>(null);
 
   // History: a snapshot before each change; typing in a field joins one step until the field is left.
   const past = useRef<BookDesign[]>([]);
@@ -82,7 +92,7 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
   const save = useCallback(async () => {
     setSaving(true);
     try {
-      const r = await saveChapterDesignAction(chapter.id, designRef.current);
+      const r = await saveChapterDesignAction(chapter.id, withBounds(designRef.current));
       if (r.success) { setDirty(false); toast.success(`Đã lưu ${r.pages} trang`); }
       else toast.error(r.error);
     } catch { toast.error('Chưa lưu được, thử lại nhé.'); }
@@ -96,25 +106,46 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
   }, [dirty]);
 
   // ── Adding ──
-  const add = useCallback((el: Omit<TextElement, 'id'> | Omit<ImageElement, 'id'> | Omit<ShapeElement, 'id'>) => {
+  const add = useCallback((el: Omit<TextElement, 'id'> | Omit<ImageElement, 'id'> | Omit<ShapeElement, 'id'> | Omit<ConnectorElement, 'id'>) => {
     const e = { ...el, id: uid() } as DesignElement;
     setPage(p => ({ ...p, elements: [...p.elements, e] }));
     setSelId(e.id);
   }, [setPage]);
   const addText = () => add({ type: 'text', x: 80, y: 320, w: 440, h: 120, text: 'Chữ mới', font: 'serif', size: 28, weight: 700, color: '#1d1d1f' });
-  const addShape = (shape: ShapeElement['shape']) => add(shape === 'line'
-    ? { type: 'shape', shape, x: 200, y: 398, w: 200, h: 4, stroke: '#1d1d1f', strokeWidth: 4 }
-    : { type: 'shape', shape, x: 200, y: 300, w: 200, h: 200, fill: '#ffd166', radius: shape === 'rect' ? 24 : undefined });
+  const addShape = (shape: ShapeElement['shape']) => add(
+    shape === 'line' ? { type: 'shape', shape, x: 200, y: 398, w: 200, h: 4, stroke: '#1d1d1f', strokeWidth: 4 }
+    : shape === 'diamond' ? { type: 'shape', shape, x: 210, y: 330, w: 180, h: 140, fill: '#fff1c7', stroke: '#e0a800', strokeWidth: 2, text: 'Đúng không?', textSize: 15 }
+    : { type: 'shape', shape, x: 200, y: 340, w: 200, h: shape === 'rect' ? 90 : 200, fill: '#e3f0ff', stroke: '#3a86ff', strokeWidth: 2, radius: shape === 'rect' ? 16 : undefined, text: 'Bước', textSize: 16 });
+
+  const newConnector = useCallback((from: ConnectorEnd, to: ConnectorEnd) => {
+    if (from.id && from.id === to.id) return;
+    add({ type: 'connector', x: 0, y: 0, w: 1, h: 1, from, to, stroke: '#1d1d1f', strokeWidth: 2 });
+    setConnect(null); setHoverTarget(null);
+  }, [add]);
+
+  /** A copy of the picked box beside or below it, joined to it by an arrow: a flowchart's next step. */
+  const nextStep = (dir: 'right' | 'down') => {
+    if (!sel || sel.type !== 'shape' || sel.shape === 'line') return;
+    const gap = 70;
+    const copy = { ...sel, id: uid(), x: dir === 'right' ? sel.x + sel.w + gap : sel.x, y: dir === 'down' ? sel.y + sel.h + gap : sel.y } as ShapeElement;
+    const link: ConnectorElement = { id: uid(), type: 'connector', x: 0, y: 0, w: 1, h: 1, from: { id: sel.id, x: 0, y: 0 }, to: { id: copy.id, x: 0, y: 0 }, stroke: '#1d1d1f', strokeWidth: 2 };
+    setPage(p => ({ ...p, elements: [...p.elements, copy, link] }));
+    setSelId(copy.id);
+  };
   const addImage = (src: string) => add({ type: 'image', x: 60, y: 200, w: 480, h: 360, src, fit: 'cover', radius: 20 });
 
   const removeSel = useCallback(() => {
     if (!selId) return;
-    setPage(p => ({ ...p, elements: p.elements.filter(e => e.id !== selId) }));
+    // Lines joined to what goes go with it.
+    setPage(p => ({ ...p, elements: p.elements.filter(e => e.id !== selId && !(e.type === 'connector' && (e.from.id === selId || e.to.id === selId))) }));
     setSelId(null);
   }, [selId, setPage]);
   const duplicateSel = useCallback(() => {
     if (!sel) return;
-    const copy = { ...sel, id: uid(), x: sel.x + 16, y: sel.y + 16 } as DesignElement;
+    const shift = (end: ConnectorEnd) => (end.id ? end : { x: end.x + 16, y: end.y + 16 });
+    const copy = (sel.type === 'connector'
+      ? { ...sel, id: uid(), from: shift(sel.from), to: shift(sel.to) }
+      : { ...sel, id: uid(), x: sel.x + 16, y: sel.y + 16 }) as DesignElement;
     setPage(p => ({ ...p, elements: [...p.elements, copy] }));
     setSelId(copy.id);
   }, [sel, setPage]);
@@ -139,7 +170,9 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
   };
   const duplicatePage = (i: number) => {
     const p = pages[i];
-    const copy: DesignPage = { ...p, id: uid('p'), elements: p.elements.map(e => ({ ...e, id: uid() })) };
+    const ids = new Map(p.elements.map(e => [e.id, uid()]));
+    const remap = (end: ConnectorEnd) => (end.id && ids.has(end.id) ? { ...end, id: ids.get(end.id) } : end);
+    const copy: DesignPage = { ...p, id: uid('p'), elements: p.elements.map(e => ({ ...e, id: ids.get(e.id)!, ...(e.type === 'connector' ? { from: remap(e.from), to: remap(e.to) } : {}) }) as DesignElement) };
     change(d => ({ ...d, pages: [...d.pages.slice(0, i + 1), copy, ...d.pages.slice(i + 1)] }));
     setPageIdx(i + 1); setSelId(null);
   };
@@ -162,7 +195,19 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
   }, []);
 
   // ── Dragging and resizing, in page units, snapping to the page's edges, centre and margins ──
-  const drag = useRef<{ id: string; mode: 'move' | Handle; sx: number; sy: number; box: { x: number; y: number; w: number; h: number }; moved: boolean } | null>(null);
+  const canvas = useRef<HTMLDivElement>(null);
+  const toPage = (e: { clientX: number; clientY: number }): Pt => {
+    const r = canvas.current!.getBoundingClientRect();
+    return { x: Math.round((e.clientX - r.left) / scale), y: Math.round((e.clientY - r.top) / scale) };
+  };
+  /** The topmost box under a point (connectors aside). */
+  const elementAt = (pt: Pt, skip?: string) => [...page.elements].reverse().find(el =>
+    el.type !== 'connector' && el.id !== skip && pt.x >= el.x && pt.x <= el.x + el.w && pt.y >= el.y && pt.y <= el.y + Math.max(el.h, 6));
+  const drag = useRef<{
+    id: string; mode: 'move' | Handle | 'from' | 'to'; sx: number; sy: number; box: { x: number; y: number; w: number; h: number }; moved: boolean;
+    ends?: { from: ConnectorEnd; to: ConnectorEnd };
+  } | null>(null);
+  const connectDown = useRef<Pt | null>(null);
   const snapX = (vals: number[]) => {
     const targets = [0, 48, PAGE_W / 2, PAGE_W - 48, PAGE_W];
     for (const v of vals) for (const t of targets) if (Math.abs(v - t) < SNAP) return { d: t - v, at: t };
@@ -173,18 +218,49 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
     for (const v of vals) for (const t of targets) if (Math.abs(v - t) < SNAP) return { d: t - v, at: t };
     return null;
   };
-  const onPointerDown = (e: React.PointerEvent, el: DesignElement, mode: 'move' | Handle) => {
+  /** With the connect tool, a press on a box or the page starts a line there, or ends the one being drawn. */
+  const connectAt = (e: React.PointerEvent, el: DesignElement | undefined) => {
+    e.stopPropagation(); e.preventDefault();
+    const pt = toPage(e);
+    const end: ConnectorEnd = el ? { id: el.id, x: pt.x, y: pt.y } : pt;
+    if (connect?.from) { newConnector(connect.from, end); return; }
+    setConnect({ from: end, live: pt });
+    connectDown.current = pt;
+    canvas.current?.setPointerCapture(e.pointerId);
+  };
+  const onPointerDown = (e: React.PointerEvent, el: DesignElement, mode: 'move' | Handle | 'from' | 'to') => {
+    if (connect && mode === 'move' && el.type !== 'connector') { connectAt(e, el); return; }
     e.stopPropagation(); e.preventDefault();
     setSelId(el.id);
-    drag.current = { id: el.id, mode, sx: e.clientX, sy: e.clientY, box: { x: el.x, y: el.y, w: el.w, h: el.h }, moved: false };
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { id: el.id, mode, sx: e.clientX, sy: e.clientY, box: { x: el.x, y: el.y, w: el.w, h: el.h }, moved: false,
+      ends: el.type === 'connector' ? { from: el.from, to: el.to } : undefined };
+    (e.target as Element).setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (connect?.from) {
+      const pt = toPage(e);
+      setConnect(c => (c ? { ...c, live: pt } : c));
+      setHoverTarget(elementAt(pt, connect.from.id)?.id ?? null);
+      return;
+    }
     const d = drag.current;
     if (!d) return;
     const dx = (e.clientX - d.sx) / scale, dy = (e.clientY - d.sy) / scale;
     if (!d.moved && Math.abs(dx) + Math.abs(dy) < 2) return;
     if (!d.moved) { checkpoint(); d.moved = true; }
+    if (d.ends) {
+      // A line: its ends are dragged one at a time, or the whole line when the ends are free.
+      if (d.mode === 'from' || d.mode === 'to') {
+        const pt = toPage(e);
+        const other = d.mode === 'from' ? d.ends.to : d.ends.from;
+        setHoverTarget(elementAt(pt, other.id)?.id ?? null);
+        setEl(d.id, { [d.mode]: pt } as Partial<DesignElement>, false);
+      } else {
+        const shift = (end: ConnectorEnd) => (end.id ? end : { x: Math.round(end.x + dx), y: Math.round(end.y + dy) });
+        setEl(d.id, { from: shift(d.ends.from), to: shift(d.ends.to) } as Partial<DesignElement>, false);
+      }
+      return;
+    }
     let { x, y, w, h } = d.box;
     const g: { x?: number; y?: number } = {};
     if (d.mode === 'move') {
@@ -209,7 +285,24 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
     setGuides(g);
     setEl(d.id, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }, false);
   };
-  const onPointerUp = () => { drag.current = null; setGuides({}); };
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (connect?.from && connectDown.current) {
+      // Pressed and dragged: the line ends where the pointer is let go. A plain click waits for a second click.
+      const pt = toPage(e), down = connectDown.current;
+      connectDown.current = null;
+      if (Math.hypot(pt.x - down.x, pt.y - down.y) > 10) {
+        const target = elementAt(pt, connect.from.id);
+        newConnector(connect.from, target ? { id: target.id, x: pt.x, y: pt.y } : pt);
+      }
+      return;
+    }
+    const d = drag.current;
+    if (d && (d.mode === 'from' || d.mode === 'to') && d.moved && hoverTarget) {
+      const pt = toPage(e);
+      setEl(d.id, { [d.mode]: { id: hoverTarget, x: pt.x, y: pt.y } } as Partial<DesignElement>, false);
+    }
+    drag.current = null; setGuides({}); setHoverTarget(null);
+  };
 
   // ── Keys ──
   useEffect(() => {
@@ -221,9 +314,9 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
       if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSel(); return; }
-      if (e.key === 'Escape') { setSelId(null); setPicker(false); return; }
+      if (e.key === 'Escape') { setSelId(null); setPicker(false); setConnect(null); setHoverTarget(null); return; }
       if ((e.key === 'Delete' || e.key === 'Backspace') && selId) { e.preventDefault(); removeSel(); return; }
-      if (sel && e.key.startsWith('Arrow')) {
+      if (sel && sel.type !== 'connector' && e.key.startsWith('Arrow')) {
         e.preventDefault();
         const step = e.shiftKey ? 10 : 1;
         const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
@@ -277,6 +370,11 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
           <ToolBtn onClick={() => addShape('rect')} title="Hình chữ nhật"><Square className="h-4 w-4" /></ToolBtn>
           <ToolBtn onClick={() => addShape('circle')} title="Hình tròn"><Circle className="h-4 w-4" /></ToolBtn>
           <ToolBtn onClick={() => addShape('line')} title="Đường kẻ"><Minus className="h-4 w-4" /></ToolBtn>
+          <span className="mx-0.5 h-5 w-px bg-zinc-300 dark:bg-white/15" />
+          <ToolBtn onClick={() => addShape('diamond')} title="Hình thoi (điều kiện trong sơ đồ)"><Diamond className="h-4 w-4" /></ToolBtn>
+          <ToolBtn onClick={() => { setConnect(c => (c ? null : { from: null })); setSelId(null); }} title="Nối hai hình bằng mũi tên" active={!!connect}>
+            <Spline className="h-4 w-4" /><span>Nối</span>
+          </ToolBtn>
         </div>
         <ToolBtn onClick={undo} title="Hoàn tác (⌘Z)" disabled={!past.current.length}><Undo2 className="h-4 w-4" /></ToolBtn>
         <ToolBtn onClick={redo} title="Làm lại (⇧⌘Z)" disabled={!future.current.length}><Redo2 className="h-4 w-4" /></ToolBtn>
@@ -316,18 +414,49 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
 
         {/* Canvas */}
         <main ref={stage} className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden" onPointerDown={() => setSelId(null)}>
-          <div className="relative shadow-[0_20px_60px_-20px_rgba(0,0,0,0.35)]" style={{ width: PAGE_W * scale, height: PAGE_H * scale }}
+          <div ref={canvas} className={`relative shadow-[0_20px_60px_-20px_rgba(0,0,0,0.35)] ${connect ? 'cursor-crosshair' : ''}`} style={{ width: PAGE_W * scale, height: PAGE_H * scale }}
+            onPointerDown={e => { if (connect) connectAt(e, undefined); }}
             onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
             <DesignedPage page={page} className="pointer-events-none absolute inset-0 w-full" />
             {/* Hit boxes, on top of the drawn page, in the same order */}
             <div className="absolute inset-0">
-              {page.elements.map(el => (
+              {page.elements.filter(el => el.type !== 'connector').map(el => (
                 <div key={el.id} onPointerDown={e => onPointerDown(e, el, 'move')}
                   onDoubleClick={() => { if (el.type === 'text') document.getElementById('studio-text')?.focus(); }}
-                  className={`absolute cursor-move ${el.id === selId ? '' : 'hover:outline hover:outline-1 hover:outline-[#3a86ff]/60'}`}
+                  className={`absolute ${connect ? 'cursor-crosshair' : 'cursor-move'} ${el.id === hoverTarget ? 'outline outline-2 outline-[#06d6a0]' : el.id === selId ? '' : 'hover:outline hover:outline-1 hover:outline-[#3a86ff]/60'}`}
                   style={{ left: el.x * scale, top: el.y * scale, width: el.w * scale, height: Math.max(el.h, 6) * scale, transform: el.rotate ? `rotate(${el.rotate}deg)` : undefined }} />
               ))}
-              {sel && (
+              {/* Lines: a wide invisible stroke to pick them by, the picked one drawn over in blue with its two ends */}
+              <svg viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+                {page.elements.map(el => {
+                  if (el.type !== 'connector') return null;
+                  const path = connectorPath(el, page.elements);
+                  return (
+                    <g key={el.id}>
+                      <path d={path.d} fill="none" stroke="transparent" strokeWidth={14 / scale} className={connect ? '' : 'cursor-pointer'}
+                        style={{ pointerEvents: connect ? 'none' : 'stroke' }} onPointerDown={e => onPointerDown(e, el, 'move')} />
+                      {el.id === selId && <path d={path.d} fill="none" stroke="#3a86ff" strokeWidth={2 / scale} strokeDasharray={`${6 / scale} ${4 / scale}`} />}
+                    </g>
+                  );
+                })}
+                {connect?.from && connect.live && (() => {
+                  const t = endTarget(connect.from, page.elements);
+                  const a = t ? { x: t.x + t.w / 2, y: t.y + t.h / 2 } : connect.from;
+                  return <line x1={a.x} y1={a.y} x2={connect.live.x} y2={connect.live.y} stroke="#06d6a0" strokeWidth={2 / scale} strokeDasharray={`${6 / scale} ${4 / scale}`} />;
+                })()}
+              </svg>
+              {sel?.type === 'connector' && (() => {
+                const path = connectorPath(sel, page.elements);
+                return (['from', 'to'] as const).map(k => {
+                  const pt = k === 'from' ? path.start : path.end;
+                  return (
+                    <span key={k} onPointerDown={e => onPointerDown(e, sel, k)} title="Kéo đầu này sang hình khác"
+                      className={`absolute h-3.5 w-3.5 cursor-grab rounded-full border-2 border-[#3a86ff] ${(k === 'from' ? sel.from : sel.to).id ? 'bg-[#3a86ff]' : 'bg-white'}`}
+                      style={{ left: pt.x * scale - 7, top: pt.y * scale - 7 }} />
+                  );
+                });
+              })()}
+              {sel && sel.type !== 'connector' && (
                 <div className="pointer-events-none absolute outline outline-2 outline-[#3a86ff]"
                   style={{ left: sel.x * scale, top: sel.y * scale, width: sel.w * scale, height: Math.max(sel.h, 6) * scale, transform: sel.rotate ? `rotate(${sel.rotate}deg)` : undefined }}>
                   {(['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as Handle[]).map(hd => (
@@ -346,7 +475,9 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
             </div>
           </div>
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 text-[11px] text-zinc-500">
-            Trang {idx + 1}/{pages.length} · Kéo để di chuyển · Giữ Alt để tắt hít · ⌘D nhân bản · Delete xoá
+            {connect
+              ? (connect.from ? 'Bấm hoặc thả vào hình thứ hai (hay một chỗ trống) · Esc để huỷ' : 'Bấm vào hình bắt đầu, hoặc kéo từ hình này sang hình kia · Esc để huỷ')
+              : `Trang ${idx + 1}/${pages.length} · Kéo để di chuyển · Giữ Alt để tắt hít · ⌘D nhân bản · Delete xoá`}
           </p>
         </main>
 
@@ -355,7 +486,7 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
           {sel ? (
             <ElementPanel key={sel.id} el={sel} onChange={(patch, snap) => setEl(sel.id, patch, snap)} checkpoint={checkpoint}
               onUpload={() => pickFile(url => setEl(sel.id, { src: url } as Partial<DesignElement>))} uploading={uploading}
-              onDelete={removeSel} onDuplicate={duplicateSel} onLayer={layer} />
+              onDelete={removeSel} onDuplicate={duplicateSel} onLayer={layer} onNextStep={nextStep} />
           ) : (
             <PagePanel page={page} index={idx} onChange={(bg, snap) => setPage(p => ({ ...p, bg }), snap)} checkpoint={checkpoint}
               onUpload={() => pickFile(url => setPage(p => ({ ...p, bg: { ...p.bg, image: { src: url, fit: 'cover' } } })))} uploading={uploading} />
@@ -397,10 +528,10 @@ function TemplateCard({ label, make, onPick }: { label: string; make: () => Desi
 
 // ── Small parts ──
 
-function ToolBtn({ children, onClick, title, disabled }: { children: ReactNode; onClick: () => void; title: string; disabled?: boolean }) {
+function ToolBtn({ children, onClick, title, disabled, active }: { children: ReactNode; onClick: () => void; title: string; disabled?: boolean; active?: boolean }) {
   return (
-    <button type="button" onClick={onClick} title={title} aria-label={title} disabled={disabled}
-      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition hover:bg-white disabled:opacity-35 dark:hover:bg-white/10">
+    <button type="button" onClick={onClick} title={title} aria-label={title} disabled={disabled} aria-pressed={active}
+      className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition disabled:opacity-35 ${active ? 'bg-[#3a86ff] text-white' : 'hover:bg-white dark:hover:bg-white/10'}`}>
       {children}
     </button>
   );
@@ -449,12 +580,13 @@ function Seg<T extends string | number>({ value, options, onChange }: { value: T
   );
 }
 
-function ElementPanel({ el, onChange, checkpoint, onUpload, uploading, onDelete, onDuplicate, onLayer }: {
+function ElementPanel({ el, onChange, checkpoint, onUpload, uploading, onDelete, onDuplicate, onLayer, onNextStep }: {
   el: DesignElement;
   onChange: (patch: Partial<DesignElement>, snapshot: boolean) => void;
   checkpoint: () => void;
   onUpload: () => void; uploading: boolean;
   onDelete: () => void; onDuplicate: () => void; onLayer: (d: 'up' | 'down') => void;
+  onNextStep: (d: 'right' | 'down') => void;
 }) {
   // Each field records one undo step when it is entered, then edits in place.
   const set = (patch: Partial<DesignElement>) => onChange(patch, false);
@@ -462,7 +594,8 @@ function ElementPanel({ el, onChange, checkpoint, onUpload, uploading, onDelete,
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <p className="font-semibold">{el.type === 'text' ? 'Chữ' : el.type === 'image' ? 'Ảnh' : el.shape === 'line' ? 'Đường kẻ' : el.shape === 'circle' ? 'Hình tròn' : 'Hình chữ nhật'}</p>
+        <p className="font-semibold">{el.type === 'text' ? 'Chữ' : el.type === 'image' ? 'Ảnh' : el.type === 'connector' ? 'Đường nối'
+          : ({ line: 'Đường kẻ', circle: 'Hình tròn', diamond: 'Hình thoi', rect: 'Hình chữ nhật' })[el.shape]}</p>
         <div className="flex gap-1">
           <IconBtn onClick={() => onLayer('up')} title="Đưa lên trên cùng"><BringToFront className="h-4 w-4" /></IconBtn>
           <IconBtn onClick={() => onLayer('down')} title="Đưa xuống dưới cùng"><SendToBack className="h-4 w-4" /></IconBtn>
@@ -523,6 +656,46 @@ function ElementPanel({ el, onChange, checkpoint, onUpload, uploading, onDelete,
         </Section>
       )}
 
+      {el.type === 'connector' && (
+        <>
+          <Section title="Kiểu đường">
+            <Seg value={el.route ?? 'straight'} onChange={v => { focus(); set({ route: v }); }} options={[{ v: 'straight', label: 'Thẳng' }, { v: 'elbow', label: 'Gấp khúc' }, { v: 'curve', label: 'Cong' }]} />
+            <Row label="Đầu"><Seg value={el.startHead ?? 'none'} onChange={v => { focus(); set({ startHead: v }); }} options={[{ v: 'none', label: '—' }, { v: 'arrow', label: '◀' }, { v: 'dot', label: '●' }]} /></Row>
+            <Row label="Cuối"><Seg value={el.endHead ?? 'arrow'} onChange={v => { focus(); set({ endHead: v }); }} options={[{ v: 'none', label: '—' }, { v: 'arrow', label: '▶' }, { v: 'dot', label: '●' }]} /></Row>
+            <label className="flex items-center gap-1.5 text-[13px]"><input type="checkbox" checked={!!el.dashed} onChange={e => { focus(); set({ dashed: e.target.checked || undefined }); }} />Nét đứt</label>
+            <button type="button" onClick={() => { focus(); set({ from: el.to, to: el.from, startHead: el.endHead ?? 'arrow', endHead: el.startHead ?? 'none' }); }}
+              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md bg-zinc-100 text-[13px] font-medium hover:bg-zinc-200 dark:bg-white/10"><ArrowLeftRight className="h-4 w-4" />Đảo chiều</button>
+          </Section>
+          <Section title="Chữ trên đường">
+            <input className={inputCls} value={el.label ?? ''} placeholder="ví dụ: Có / Không" onFocus={focus} onChange={e => set({ label: e.target.value || undefined })} />
+          </Section>
+          <Section title="Màu và độ dày">
+            <ColorField value={el.stroke} onFocus={focus} onChange={v => set({ stroke: v })} />
+            <Row label="Độ dày"><NumberField value={el.strokeWidth ?? 2} min={0.5} max={20} step={0.5} onFocus={focus} onChange={v => set({ strokeWidth: v })} /></Row>
+          </Section>
+          <p className="text-[11px] leading-snug text-zinc-500">Kéo chấm ở hai đầu sang hình khác để nối lại. Chấm đặc là đang bám vào một hình: hình đi đâu, đường theo đó.</p>
+        </>
+      )}
+
+      {el.type === 'shape' && el.shape !== 'line' && (
+        <Section title="Chữ trong hình">
+          <textarea className="min-h-16 w-full rounded-md border border-zinc-200 bg-white p-2 text-[13px] outline-none focus:border-[#3a86ff] dark:border-white/10 dark:bg-zinc-800"
+            id="studio-text" value={el.text ?? ''} placeholder="Tên bước, câu hỏi…" onFocus={focus} onChange={e => set({ text: e.target.value || undefined })} />
+          <Row label="Cỡ"><NumberField value={el.textSize ?? 16} min={6} max={120} onFocus={focus} onChange={v => set({ textSize: v })} /></Row>
+          <Row label="Đậm">
+            <select className={`${inputCls} w-28`} value={el.textWeight ?? 600} onFocus={focus} onChange={e => set({ textWeight: Number(e.target.value) as ShapeElement['textWeight'] })}>
+              {[400, 500, 600, 700, 800].map(w => <option key={w} value={w}>{w}</option>)}
+            </select>
+          </Row>
+          <span className="text-zinc-600 dark:text-zinc-400">Màu chữ</span>
+          <ColorField value={el.textColor} onFocus={focus} onChange={v => set({ textColor: v })} />
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onClick={() => onNextStep('right')} className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-zinc-100 text-[12px] font-medium hover:bg-zinc-200 dark:bg-white/10"><ArrowRight className="h-3.5 w-3.5" />Bước bên phải</button>
+            <button type="button" onClick={() => onNextStep('down')} className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-zinc-100 text-[12px] font-medium hover:bg-zinc-200 dark:bg-white/10"><ArrowDown className="h-3.5 w-3.5" />Bước bên dưới</button>
+          </div>
+        </Section>
+      )}
+
       {el.type === 'shape' && (
         <Section title={el.shape === 'line' ? 'Đường kẻ' : 'Hình'}>
           {el.shape !== 'line' && <><span className="text-zinc-600 dark:text-zinc-400">Màu nền</span><ColorField value={el.fill} allowNone onFocus={focus} onChange={v => set({ fill: v })} /></>}
@@ -533,7 +706,7 @@ function ElementPanel({ el, onChange, checkpoint, onUpload, uploading, onDelete,
         </Section>
       )}
 
-      <Section title="Vị trí">
+      {el.type !== 'connector' && <Section title="Vị trí">
         <div className="grid grid-cols-2 gap-2">
           {(['x', 'y', 'w', 'h'] as const).map(k => (
             <label key={k} className="flex items-center gap-1.5"><span className="w-4 text-zinc-500">{({ x: 'X', y: 'Y', w: 'R', h: 'C' })[k]}</span>
@@ -544,7 +717,7 @@ function ElementPanel({ el, onChange, checkpoint, onUpload, uploading, onDelete,
         <Row label="Độ mờ">
           <input type="range" min={0} max={1} step={0.05} value={el.opacity ?? 1} onPointerDown={focus} onChange={e => set({ opacity: Number(e.target.value) })} className="w-28" />
         </Row>
-      </Section>
+      </Section>}
     </div>
   );
 }

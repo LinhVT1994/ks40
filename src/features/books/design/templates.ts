@@ -79,6 +79,32 @@ export const TEMPLATES: Template[] = [
     ]),
   },
   {
+    id: 'flow', label: 'Sơ đồ quy trình',
+    make: () => {
+      // Boxes first, with their ids, so the arrows can name them.
+      const [a, b, c, d, e] = [uid(), uid(), uid(), uid(), uid()];
+      const box = { type: 'shape' as const, shape: 'rect' as const, strokeWidth: 2, textSize: 16 };
+      const link = (from: string, to: string, extra: object = {}) =>
+        ({ id: uid(), type: 'connector' as const, x: 0, y: 0, w: 1, h: 1, from: { id: from, x: 0, y: 0 }, to: { id: to, x: 0, y: 0 }, stroke: '#2b2d42', strokeWidth: 2, ...extra });
+      return {
+        id: uid('p'), bg: { color: '#fbfbfd' },
+        elements: [
+          { id: uid(), type: 'text', x: 48, y: 48, w: 504, h: 50, text: 'Quy trình duyệt bài', font: 'serif', size: 32, weight: 700, color: '#1f2a44' },
+          { id: uid(), type: 'text', x: 48, y: 100, w: 504, h: 30, text: 'Mỗi hộp là một bước, mũi tên là thứ tự.', font: 'sans', size: 15, color: '#6e6e73' },
+          { ...box, id: a, x: 200, y: 160, w: 200, h: 64, radius: 32, fill: '#d8f8ec', stroke: '#06d6a0', text: 'Bắt đầu', textColor: '#03543f' },
+          { ...box, id: b, x: 190, y: 284, w: 220, h: 80, radius: 14, fill: '#e3f0ff', stroke: '#3a86ff', text: 'Viết bản nháp', textColor: '#123a7a' },
+          { type: 'shape', shape: 'diamond', id: c, x: 200, y: 424, w: 200, h: 140, fill: '#fff1c7', stroke: '#e0a800', strokeWidth: 2, text: 'Đạt yêu cầu?', textSize: 15, textColor: '#6b4d00' },
+          { ...box, id: d, x: 450, y: 449, w: 120, h: 90, radius: 14, fill: '#ffe3ea', stroke: '#ef476f', text: 'Sửa lại', textColor: '#7a1631' },
+          { ...box, id: e, x: 200, y: 624, w: 200, h: 64, radius: 32, fill: '#d8f8ec', stroke: '#06d6a0', text: 'Đăng bài', textColor: '#03543f' },
+          link(a, b), link(b, c),
+          link(c, e, { label: 'Có' }),
+          link(c, d, { label: 'Không' }),
+          link(d, b, { route: 'elbow', dashed: true }),
+        ],
+      } satisfies DesignPage;
+    },
+  },
+  {
     id: 'end', label: 'Trang kết',
     make: () => page({ color: '#ffffff' }, [
       { type: 'shape', shape: 'circle', x: 210, y: 210, w: 180, h: 180, fill: '#06d6a0' },
