@@ -77,7 +77,7 @@ export default function LatexStudio({ bookId, bookTitle, bookSlug, chapter, init
     if (busy) return;
     setBusy('preview'); setError(null);
     try {
-      const r = await previewLatexAction(source);
+      const r = await previewLatexAction(source, chapter.id);
       if (r.success) setPages(r.pages);
       else setError({ message: r.error, line: r.line });
     } catch { toast.error('Không dịch được. Thử lại sau.'); }

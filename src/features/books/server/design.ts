@@ -98,11 +98,20 @@ function revalidate(chapter: { slug: string; book: { slug: string } }) {
  * A chapter written in LaTeX: compiled (see latex.ts), each page stored as a picture and laid on a page of its own,
  * with the page's text as the picture's description, the source kept for the next edit.
  */
+/** Where a chapter sits in its book, for LaTeX: its number, and its first page after the pages of the chapters before it. */
+export async function latexContext(chapterId: string) {
+  const ch = await db.chapter.findUnique({ where: { id: chapterId }, select: { order: true, bookId: true, book: { select: { title: true } } } });
+  if (!ch) return undefined;
+  const before = await db.chapter.findMany({ where: { bookId: ch.bookId, order: { lt: ch.order } }, select: { design: true } });
+  const pages = before.reduce((n, c) => n + (Array.isArray((c.design as { pages?: unknown } | null)?.pages) ? (c.design as { pages: unknown[] }).pages.length : 0), 0);
+  return { chapter: before.length + 1, firstPage: pages + 1, book: ch.book.title };
+}
+
 export async function saveChapterLatex(chapterId: string, source: string): Promise<{ success: true; pages: number; text: string } | { success: false; error: string; line?: number }> {
   const { compileLatex, LatexError } = await import('./latex');
   const { storeImage } = await import('@/lib/image-store');
   let out;
-  try { out = await compileLatex(source); } catch (err) {
+  try { out = await compileLatex(source, await latexContext(chapterId)); } catch (err) {
     if (err instanceof LatexError) return { success: false, error: err.message, line: err.line };
     throw err;
   }

@@ -1,7 +1,7 @@
 'use server';
 
 import { auth } from '@/auth';
-import { renderLatexPicture, saveChapterDesign, saveChapterLatex } from '@/features/books/server/design';
+import { latexContext, renderLatexPicture, saveChapterDesign, saveChapterLatex } from '@/features/books/server/design';
 import { allowApiRequest } from '@/lib/rate-limit';
 
 async function requireAdmin() {
@@ -27,12 +27,12 @@ export async function renderLatexPictureAction(tex: string) {
 }
 
 /** Compile LaTeX for the studio's preview, without saving: the pages as pictures (data URLs), or the first error. */
-export async function previewLatexAction(source: string): Promise<{ success: true; pages: string[] } | { success: false; error: string; line?: number }> {
+export async function previewLatexAction(source: string, chapterId?: string): Promise<{ success: true; pages: string[] } | { success: false; error: string; line?: number }> {
   const userId = await requireAdmin();
   if (!(await allowApiRequest('latex', userId, LATEX_RATE.limit, LATEX_RATE.windowMs))) return { success: false, error: 'Bạn đã dịch quá nhiều lần trong một giờ. Thử lại sau.' };
   const { compileLatex, LatexError } = await import('@/features/books/server/latex');
   try {
-    const out = await compileLatex(source);
+    const out = await compileLatex(source, chapterId ? await latexContext(chapterId) : undefined);
     return { success: true, pages: out.pages.map(b => `data:image/webp;base64,${b.toString('base64')}`) };
   } catch (err) {
     if (err instanceof LatexError) return { success: false, error: err.message, line: err.line };

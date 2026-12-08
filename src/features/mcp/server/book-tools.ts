@@ -77,15 +77,19 @@ Dùng cho sách có kiểu viết LaTeX. Gửi mã từng chương bằng write_
 - Chỉ phần thân (khuyên dùng): không có \\documentclass. Lenote đặt nó lên trang sách ${LATEX_PAGE.widthMm} × ${LATEX_PAGE.heightMm} mm (tỉ lệ 3:4), chữ Pagella 11pt, lề 14 mm, không số trang, và nạp sẵn: amsmath, amssymb, unicode-math, xcolor, graphicx, booktabs, array, enumitem, tikz (positioning, arrows.meta, shapes.geometric, shapes.misc, calc, trees, fit, backgrounds), tcolorbox (skins, breakable), và các kiểu TikZ theo màu Lenote: buoc, cauhoi (hình thoi), ketqua, ghichu, canhbao cho ô; noi cho mũi tên; nhan cho chữ trên đường; màu lnblue, lngreen, lnyellow, lnviolet, lnred, lnline.
 - Cả tài liệu: bắt đầu bằng \\documentclass{...}, tự chọn gói. Nên đặt khổ giấy tỉ lệ 3:4 (ví dụ \\usepackage[paperwidth=150mm,paperheight=200mm]{geometry}) để vừa khung đọc. Tiếng Việt cần fontspec với phông có dấu, ví dụ \\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic].
 
-## Giao diện có sẵn (phong cách tạp chí, nhẹ nhàng)
-Phông Source Serif / Source Sans, tiêu đề chữ có chân nét mảnh, thân bài nhiều khoảng thở, số trang nhỏ. Đừng tự đổi phông hay màu chữ thân bài.
-- Mở chương bằng một trang một màu có hình vẽ tay: \\trangchuong{màu}{Chương 1}{Tên chương}{\\hinhxucxac}
-  Màu: lnclay (cam đất), lnlilac (tím nhạt), lnsage (xanh xám), lnperi (tím xanh), lnpeach (hồng đào), lnteal (xanh lục). Đổi màu giữa các chương.
-  Hình: \\hinhxucxac (xúc xắc), \\hinhcay (sơ đồ cây), \\hinhbieudo (biểu đồ), \\hinhsach (sách mở); hoặc tự vẽ bằng TikZ với kiểu ink (nét mực vẽ tay) trên \\blob{x}{y}{bán kính} (mảng kem).
-- Mỗi trang nội dung: \\section*{Tiêu đề trang}, rồi \\subsection*{…} cho mục nhỏ.
-- Hộp ghi chú màu kem: \\begin{tcolorbox}[title=Ghi nhớ] … \\end{tcolorbox}; nhấn mạnh: thêm colback=lnpeach!45.
-- Bảng khung bo tròn, hàng đầu màu be: \\bang{XXr}{\\textbf{Cột} & \\textbf{Cột} & \\textbf{Cột}}{dòng & … \\\\ dòng & … \\\\} (X chia đều chiều rộng).
-- Sơ đồ TikZ: ô fill=lncream, draw=lnrule, rounded corners; mũi tên draw=lnink mảnh; điểm nhấn fill=lnpeach.
+## Giao diện có sẵn (kiểu sách giáo trình in)
+Phông, màu, chân trang và số trang (nối tiếp giữa các chương) đã được đặt sẵn; đừng tự đổi phông, màu chữ thân bài hay kiểu trang.
+- Mở chương: \\trangchuong[Một hai câu dẫn vào chương]{màu}{Chương 2}{Tên chương}{\\hinhcay}
+  Trang này tự in mục lục của chương kèm số trang. Màu: lnclay, lnlilac, lnsage, lnperi, lnpeach, lnteal (mỗi chương một màu).
+  Hình: \\hinhxucxac, \\hinhcay, \\hinhbieudo, \\hinhsach; hoặc tự vẽ bằng TikZ nét sạch (kiểu ink, nền \\blob{x}{y}{bán kính}).
+- Mục: \\section{Tên mục} (tự đánh số 2.1, 2.2 và vào mục lục); mục nhỏ: \\subsection*{…}.
+- Khung có đánh số, đặt tên trong ngoặc vuông nếu muốn:
+  \\begin{dinhnghia}[Tên] … \\end{dinhnghia}, \\begin{dinhly}[Tên], \\begin{vidu}[Tên], \\begin{baitap} … \\begin{loigiai} … \\end{loigiai} \\end{baitap}
+  Không đánh số: \\begin{ghinho} … \\end{ghinho}, \\begin{chuy} … \\end{chuy} (điều dễ sai, điều bất ngờ).
+- Hình có chú thích “Hình 2.1”: \\begin{hinh}[Chú thích] \\begin{tikzpicture} … \\end{tikzpicture} \\end{hinh}
+- Bảng có chú thích “Bảng 2.1”: \\bang[Chú thích]{XXr}{\\textbf{Cột} & \\textbf{Cột} & \\textbf{Cột}}{dòng & … \\\\ dòng & … \\\\} (X chia đều chiều rộng).
+- Sơ đồ TikZ: ô fill=white, draw=lnrule, rounded corners; mũi tên draw=lnmuted mảnh; điểm nhấn fill=lnpeach; chữ \\sffamily\\footnotesize.
+- Viết liền mạch, để trang tự ngắt; chỉ dùng \\newpage khi một mục lớn nên bắt đầu trang mới và trang trước đã gần đầy.
 
 ## Trang
 Mỗi trang PDF là một trang sách. Dùng \\newpage hoặc \\clearpage để sang trang mới; một trang một ý.

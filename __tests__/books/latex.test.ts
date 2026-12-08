@@ -49,6 +49,17 @@ describe.runIf(latexAvailability().ok)('compileLatex', () => {
     expect(out.texts[0]).toContain('Đúng?');
   }, 180_000);
 
+  it('numbers a chapter where it sits in its book, with its contents on the opening page', async () => {
+    const src = '\\trangchuong[Câu dẫn.]{lnlilac}{Chương 2}{Tên chương}{\\hinhcay}\n\\section{Mục đầu}\n\\begin{dinhnghia}[Một định nghĩa]\nNội dung.\n\\end{dinhnghia}\n\\bang[Một bảng.]{Xr}{A & B}{1 & 2 \\\\}';
+    const out = await compileLatex(src, { chapter: 2, firstPage: 5, book: 'Sách {thử} & 100%' });
+    expect(out.pages).toHaveLength(2);
+    expect(out.texts[0]).toMatch(/2\.1\s+Mục đầu\s+6/);
+    expect(out.texts[0]).toContain('SÁCH THỬ & 100');
+    expect(out.texts[1]).toContain('Định nghĩa 2.1'.toUpperCase());
+    expect(out.texts[1]).toContain('Bảng 2.1');
+    expect(out.texts[1]).toMatch(/\b6\s*$/);
+  }, 180_000);
+
   it('reports a TeX error with the author\'s line', async () => {
     await expect(compileLatex('Dòng một\n\\badcommand\n')).rejects.toMatchObject({ line: 2 });
   }, 180_000);
