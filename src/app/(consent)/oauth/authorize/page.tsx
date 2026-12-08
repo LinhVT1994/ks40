@@ -21,12 +21,15 @@ function Pair({ host }: { host: string | null }) {
   return (
     <div className="flex items-center justify-center gap-3" aria-hidden>
       <AppIcon host={host} />
-      <span className="flex items-center gap-1">
-        {[0, 1, 2].map(i => <span key={i} className="h-1 w-1 rounded-full bg-zinc-300 dark:bg-white/20" />)}
-        <span className="mx-1 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-          <ShieldCheck className="h-4 w-4" />
+      <span className="flex items-center gap-1.5">
+        {[0, 1, 2].map(i => <span key={i} style={{ '--i': i } as React.CSSProperties} className="consent-dot h-1 w-1 rounded-full bg-primary" />)}
+        <span className="relative mx-1 flex h-7 w-7 items-center justify-center">
+          <span className="consent-halo absolute inset-0 rounded-full bg-emerald-400/40" />
+          <span className="consent-shield relative flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+            <ShieldCheck className="h-4 w-4" />
+          </span>
         </span>
-        {[0, 1, 2].map(i => <span key={i} className="h-1 w-1 rounded-full bg-zinc-300 dark:bg-white/20" />)}
+        {[3, 4, 5].map(i => <span key={i} style={{ '--i': i } as React.CSSProperties} className="consent-dot h-1 w-1 rounded-full bg-primary" />)}
       </span>
       <span className="flex h-14 w-14 items-center justify-center">
         <BrandLogo size={56} />

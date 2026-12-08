@@ -1109,3 +1109,12 @@ blockquote:hover div:last-child::after {
 /* Formulas on designed book pages: the box places them, not KaTeX's display margins. */
 .lenote-math .katex-display { margin: 0; }
 .lenote-math .katex { font-size: 1em; }
+
+/* Consent screen: dots run from the app to Lenote, one after another; the shield between them breathes. */
+@keyframes consent-flow { 0%, 100% { opacity: .35; transform: scale(1); } 15% { opacity: 1; transform: scale(1.6); } 30% { opacity: .35; transform: scale(1); } }
+.consent-dot { opacity: .35; animation: consent-flow 2.1s ease-in-out infinite; animation-delay: calc(var(--i) * 0.3s); }
+@keyframes consent-halo { 0% { transform: scale(1); opacity: .5; } 100% { transform: scale(1.9); opacity: 0; } }
+.consent-halo { animation: consent-halo 2.1s ease-out infinite; animation-delay: .9s; }
+@keyframes consent-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.consent-shield { animation: consent-pop 2.1s ease-in-out infinite; animation-delay: .9s; }
+@media (prefers-reduced-motion: reduce) { .consent-dot, .consent-halo, .consent-shield { animation: none; } .consent-dot { opacity: 1; } .consent-halo { display: none; } }
