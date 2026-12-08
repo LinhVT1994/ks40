@@ -74,14 +74,15 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   const app = check.client.name;
 
   return (
-    <div className="w-full max-w-[26rem]">
-    <div className="ui-auth-card !max-w-none !p-7 text-center sm:!p-9">
+    <div className="w-full max-w-[30rem]">
+    <div className="ui-auth-card !max-w-none !px-6 !py-8 text-center sm:!px-11 sm:!py-11">
       <Pair host={target.protocol === 'https:' ? target.host : null} />
-      <h1 className="mt-7 font-display text-2xl font-semibold leading-snug tracking-tight text-zinc-900 dark:text-white">
+      <h1 className="mt-8 font-display text-2xl text-balance font-semibold leading-snug tracking-tight sm:text-[1.625rem] text-zinc-900 dark:text-white">
         {app} muốn truy cập tài khoản Lenote của bạn
       </h1>
+      <p className="mx-auto mt-3 max-w-[22rem] text-balance text-sm leading-relaxed text-zinc-500 dark:text-slate-400">Ứng dụng sẽ có thể truy cập thông tin và nội dung trong tài khoản của bạn.</p>
 
-      <div className="mt-6 flex items-center gap-3.5 rounded-2xl bg-white/80 p-3 pr-4 text-left shadow-[0_1px_2px_rgba(0,0,0,.04),0_6px_16px_-8px_rgba(0,0,0,.12)] ring-1 ring-zinc-900/[0.06] dark:bg-white/[0.04] dark:shadow-none dark:ring-white/10">
+      <div className="mt-8 flex items-center gap-3.5 rounded-2xl bg-white/80 p-3 pr-4 text-left shadow-[0_1px_2px_rgba(0,0,0,.04),0_6px_16px_-8px_rgba(0,0,0,.12)] ring-1 ring-zinc-900/[0.06] dark:bg-white/[0.04] dark:shadow-none dark:ring-white/10">
         <span className="relative shrink-0">
           <span className="block rounded-full ring-2 ring-white dark:ring-white/10">
             <Avatar src={user.image} name={user.name} size={44} />
@@ -96,7 +97,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         </div>
       </div>
 
-      <form action={decideOAuthAction} className="mt-6 space-y-3">
+      <form action={decideOAuthAction} className="mt-8 space-y-3">
         {(['client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state'] as const).map(k => p[k] !== undefined && <input key={k} type="hidden" name={k} value={p[k]} />)}
         {/* Writing is granted when the app asks for it and the account may write, as the switch did by default. */}
         {isWriter && askWrite && <input type="hidden" name="write" value="on" />}
@@ -112,12 +113,12 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         </button>
       </form>
 
-      <p className="mt-6 text-xs leading-relaxed text-zinc-400">
+      <p className="mt-7 text-xs leading-relaxed text-zinc-400">
         Cho phép xong, bạn quay lại <b className="font-semibold text-zinc-600 dark:text-slate-300">{targetLabel}</b>.
       </p>
     </div>
 
-      <p className="mt-5 text-center text-sm text-zinc-500 dark:text-slate-400">
+      <p className="mt-6 text-center text-sm text-zinc-500 dark:text-slate-400">
         <SwitchAccount back={here} />
       </p>
     </div>
