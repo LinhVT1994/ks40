@@ -96,7 +96,8 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
       <form action={decideOAuthAction} className="mt-6">
         {(['client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state'] as const).map(k => p[k] !== undefined && <input key={k} type="hidden" name={k} value={p[k]} />)}
 
-        <ul className="divide-y divide-zinc-100 dark:divide-white/5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{app} sẽ có thể</p>
+        <ul className="mt-3 divide-y divide-zinc-100 dark:divide-white/5">
           {perms.map(({ icon: Icon, title, text }) => (
             <li key={title} className="flex gap-3 py-3 first:pt-0">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
