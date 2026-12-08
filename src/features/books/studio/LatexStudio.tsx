@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowLeft, ChevronDown, Eye, LayoutTemplate, Loader2, Play, Save } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronDown, Eye, Loader2, Play, Save } from 'lucide-react';
 import { previewLatexAction, saveChapterLatexAction } from '@/features/books/actions/design';
 
 /*
@@ -136,15 +136,10 @@ export default function LatexStudio({ bookId, bookTitle, bookSlug, chapter, init
         <Link href={`/admin/books/${bookId}/chapters`} onClick={leave}
           className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-zinc-100 dark:hover:bg-white/10" title="Về danh sách chương"><ArrowLeft className="h-4 w-4" /></Link>
         <div className="mr-2 min-w-0">
-          <p className="truncate text-[11px] uppercase tracking-wider text-zinc-500">{bookTitle} · Studio sách · LaTeX</p>
+          <p className="truncate text-[11px] uppercase tracking-wider text-zinc-500">{bookTitle} · LaTeX</p>
           <p className="truncate text-sm font-semibold">{chapter.title}</p>
         </div>
-        <div className="mx-auto flex items-center gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-white/5">
-          <Link href="?mode=pages" onClick={leave} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-zinc-600 hover:bg-white dark:text-zinc-300 dark:hover:bg-white/10">
-            <LayoutTemplate className="h-4 w-4" />Thiết kế trang
-          </Link>
-          <span className="inline-flex h-8 items-center rounded-lg bg-white px-3 font-serif text-[13px] font-semibold shadow-sm dark:bg-white/15">LaTeX</span>
-        </div>
+        <div className="mx-auto" />
         <div className="relative">
           <button type="button" onClick={() => setMenu(v => !v)} className="inline-flex h-9 items-center gap-1 rounded-lg px-3 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-white/10">
             Chèn mẫu<ChevronDown className="h-3.5 w-3.5" />

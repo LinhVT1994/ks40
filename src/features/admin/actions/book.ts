@@ -2,7 +2,7 @@
 
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
-import { ArticleAudience } from '@prisma/client';
+import { ArticleAudience, BookFormat } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { slugify } from '@/lib/slugify';
 
@@ -15,6 +15,7 @@ export type BookFormData = {
   cover?: string;
   audience: ArticleAudience;
   published: boolean;
+  format?: BookFormat;
 };
 
 export type ChapterFormData = {
@@ -103,6 +104,7 @@ export async function createBookAction(data: BookFormData): Promise<ActionResult
       cover:       data.cover,
       audience:    data.audience,
       published:   data.published,
+      format:      data.format && Object.values(BookFormat).includes(data.format) ? data.format : 'MARKDOWN',
       authorId:    (user as { id: string }).id,
     },
   });
@@ -129,6 +131,7 @@ export async function updateBookAction(id: string, data: Partial<BookFormData>):
       ...(data.cover       !== undefined && { cover:       data.cover }),
       ...(data.audience    !== undefined && { audience:    data.audience }),
       ...(data.published   !== undefined && { published:   data.published }),
+      ...(data.format && Object.values(BookFormat).includes(data.format) && { format: data.format }),
     },
   });
   revalidatePath('/admin/documents');

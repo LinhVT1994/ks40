@@ -473,6 +473,12 @@ model SiteConfig {
   updatedAt DateTime @updatedAt
 }
 
+enum BookFormat {
+  MARKDOWN
+  DESIGN
+  LATEX
+}
+
 model Book {
   id          String          @id @default(cuid())
   title       String
@@ -481,6 +487,8 @@ model Book {
   cover       String?
   audience    ArticleAudience @default(PUBLIC)
   published   Boolean         @default(false)
+  /// How every chapter of the book is written: Markdown, designed page by page in the studio, or LaTeX.
+  format      BookFormat      @default(MARKDOWN)
   authorId    String
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt

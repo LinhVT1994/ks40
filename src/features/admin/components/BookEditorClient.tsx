@@ -2,12 +2,19 @@
 
 import React, { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { GripVertical, Trash2, Plus, ArrowLeft, Play, Globe, Lock, Layers, Edit2, Palette } from 'lucide-react';
+import { GripVertical, Trash2, Plus, ArrowLeft, Play, Globe, Lock, Layers, Edit2, Palette, Sigma, Settings2 } from 'lucide-react';
+import type { BookFormat } from '@prisma/client';
 import { useRouter } from 'next/navigation';
 import { deleteChapterAction, reorderChaptersAction, updateChapterAction } from '@/features/admin/actions/book';
 
 type Chapter = { id: string; title: string; slug: string; order: number; isFree: boolean; content?: string; design?: unknown; latex?: string | null };
-type Book    = { id: string; title: string; slug: string; chapters: Chapter[] };
+type Book    = { id: string; title: string; slug: string; format: BookFormat; chapters: Chapter[] };
+
+const FORMAT_LABEL: Record<BookFormat, string> = { MARKDOWN: 'Markdown', DESIGN: 'Thiết kế giao diện', LATEX: 'LaTeX' };
+
+/** How a chapter was last written, which may differ from its book's way after the book changed it. */
+const writtenAs = (c: Chapter): BookFormat | null =>
+  c.latex ? 'LATEX' : c.design ? 'DESIGN' : c.content?.trim() ? 'MARKDOWN' : null;
 
 export default function BookEditorClient({ book }: { book: Book }) {
   const router = useRouter();
@@ -37,6 +44,9 @@ export default function BookEditorClient({ book }: { book: Book }) {
     });
   };
 
+  // Each chapter opens in the editor of its book's way of writing.
+  const editHref = (id: string) => book.format === 'MARKDOWN' ? `/admin/books/${book.id}/chapters/${id}` : `/admin/books/${book.id}/chapters/${id}/design`;
+
   const onDragStart = (id: string) => setDragging(id);
   const onDragOver  = (e: React.DragEvent, targetId: string) => {
     e.preventDefault();
@@ -65,7 +75,8 @@ export default function BookEditorClient({ book }: { book: Book }) {
         <div>
           <h1 className="text-2xl font-bold text-zinc-800 dark:text-white tracking-tight font-display mb-1">Biên soạn sách</h1>
           <p className="text-sm text-zinc-500 dark:text-slate-400">
-            {chapters.length} chương nội dung trong hệ thống
+            {chapters.length} chương · viết bằng <span className="font-semibold text-zinc-700 dark:text-slate-200">{FORMAT_LABEL[book.format]}</span>
+            {' '}<Link href={`/admin/books/${book.id}/edit`} className="text-primary hover:underline">đổi</Link>
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -112,12 +123,14 @@ export default function BookEditorClient({ book }: { book: Book }) {
               <div className="flex-1 min-w-0 pr-4">
                 <div className="flex flex-col">
                   <Link 
-                    href={`/admin/books/${book.id}/chapters/${chapter.id}`} 
+                    href={editHref(chapter.id)} 
                     className="text-sm font-bold text-zinc-800 dark:text-slate-200 hover:text-primary transition-colors truncate tracking-tight"
                   >
                     {chapter.title}
                   </Link>
-                  <span className="text-[11px] text-zinc-500 mt-0.5 uppercase tracking-wider font-medium font-sans">Chương {chapter.order.toString().padStart(2, '0')}{chapter.latex ? ' · LaTeX' : chapter.design ? ' · Thiết kế theo trang' : ''}</span>
+                  <span className="text-[11px] text-zinc-500 mt-0.5 uppercase tracking-wider font-medium font-sans">Chương {chapter.order.toString().padStart(2, '0')}
+                    {(() => { const w = writtenAs(chapter); return w && w !== book.format ? <span className="normal-case tracking-normal text-amber-600"> · đang ở dạng {FORMAT_LABEL[w]}, mở để viết lại</span> : null; })()}
+                  </span>
                 </div>
               </div>
               
@@ -136,19 +149,21 @@ export default function BookEditorClient({ book }: { book: Book }) {
 
               <div className="w-40 shrink-0 flex items-center justify-end gap-1 pr-2">
                 <Link
-                  href={`/admin/books/${book.id}/chapters/${chapter.id}/design`}
+                  href={editHref(chapter.id)}
                   className="p-2 rounded-xl text-zinc-500 hover:text-primary hover:bg-primary/5 transition-all"
-                  title="Thiết kế theo trang (Studio sách)"
+                  title={book.format === 'DESIGN' ? 'Thiết kế trong Studio sách' : book.format === 'LATEX' ? 'Viết bằng LaTeX' : 'Viết nội dung (Markdown)'}
                 >
-                  <Palette className="w-4 h-4" />
+                  {book.format === 'DESIGN' ? <Palette className="w-4 h-4" /> : book.format === 'LATEX' ? <Sigma className="w-4 h-4" /> : <Edit2 className="w-4 h-4" />}
                 </Link>
-                <Link
-                  href={`/admin/books/${book.id}/chapters/${chapter.id}`}
-                  className="p-2 rounded-xl text-zinc-500 hover:text-primary hover:bg-primary/5 transition-all"
-                  title="Chỉnh sửa nội dung"
-                >
-                  <Edit2 className="w-4 h-4" />
-                </Link>
+                {book.format !== 'MARKDOWN' && (
+                  <Link
+                    href={`/admin/books/${book.id}/chapters/${chapter.id}`}
+                    className="p-2 rounded-xl text-zinc-500 hover:text-primary hover:bg-primary/5 transition-all"
+                    title="Tên chương"
+                  >
+                    <Settings2 className="w-4 h-4" />
+                  </Link>
+                )}
                 <button
                   onClick={(e) => handleDelete(chapter.id, e)}
                   className="p-2 rounded-xl text-zinc-500 hover:text-rose-500 hover:bg-rose-500/5 transition-all"

@@ -7,6 +7,8 @@ import { ImagePlus, Type, AlignLeft, ArrowLeft, Link as LinkIcon, Loader2, Globe
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { ArticleAudience } from '@prisma/client';
+import BookFormatPicker from './BookFormatPicker';
+import type { BookFormat } from '@prisma/client';
 import { updateBookAction } from '@/features/admin/actions/book';
 import { uploadImage } from '@/lib/compress-image';
 
@@ -19,6 +21,7 @@ type BookEditProps = {
     cover: string | null;
     audience: ArticleAudience;
     published: boolean;
+    format: BookFormat;
   };
 };
 
@@ -35,6 +38,7 @@ export default function BookEditClient({ book }: BookEditProps) {
     cover:       book.cover ?? '',
     audience:    book.audience,
     published:   book.published,
+    format:      book.format,
   });
 
   const coverRef = useRef<HTMLInputElement>(null);
@@ -223,6 +227,11 @@ export default function BookEditClient({ book }: BookEditProps) {
                 rows={3}
                 className="w-full text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-zinc-800 dark:text-white"
               />
+            </div>
+
+            <div className="space-y-4 pt-4">
+              <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Kiểu viết sách</label>
+              <BookFormatPicker value={form.format} onChange={v => set('format', v)} changing={form.format !== book.format} />
             </div>
 
             <div className="space-y-4 pt-4">

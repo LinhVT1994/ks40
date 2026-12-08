@@ -43,6 +43,12 @@ describe.runIf(latexAvailability().ok)('compileLatex', () => {
     expect(out.width / out.height).toBeCloseTo(0.75, 2);
   }, 180_000);
 
+  it('gives LaTeX books the same TikZ styles as the studio', async () => {
+    const out = await compileLatex('\\begin{tikzpicture}\\node[cauhoi] (a) {Đúng?}; \\node[ketqua, right=of a] (b) {Có}; \\draw[noi] (a) -- (b);\\end{tikzpicture}');
+    expect(out.pages).toHaveLength(1);
+    expect(out.texts[0]).toContain('Đúng?');
+  }, 180_000);
+
   it('reports a TeX error with the author\'s line', async () => {
     await expect(compileLatex('Dòng một\n\\badcommand\n')).rejects.toMatchObject({ line: 2 });
   }, 180_000);

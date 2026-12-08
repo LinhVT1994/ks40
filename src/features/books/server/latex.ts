@@ -159,7 +159,7 @@ export async function compileLatex(source: string): Promise<CompiledLatex> {
   checkLatex(source);
   const { main, bodyOffset } = documentFor(source);
 
-  return withPdf({ 'lenote.cls': CLASS, 'main.tex': main }, bodyOffset, async (pdf, dir, info) => {
+  return withPdf({ 'lenote.cls': CLASS + PICTURE_STYLE + '\n', 'main.tex': main }, bodyOffset, async (pdf, dir, info) => {
     const count = Number(info.match(/Pages:\s+(\d+)/)?.[1] ?? 0);
     if (!count) throw new LatexError('Tài liệu không có trang nào.');
     if (count > MAX_PAGES) throw new LatexError(`Tài liệu có ${count} trang; tối đa ${MAX_PAGES} trang mỗi chương.`);

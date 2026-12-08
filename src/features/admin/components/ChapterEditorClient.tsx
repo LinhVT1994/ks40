@@ -10,7 +10,7 @@ import EditorToolbar from '@/components/shared/editor/EditorToolbar';
 import MarkdownPreview from '@/components/shared/editor/MarkdownPreview';
 
 type Chapter = { id: string; title: string; slug: string; order: number; isFree: boolean; content?: string; readTime?: number };
-type Book    = { id: string; title: string; slug: string; chapters: Chapter[] };
+type Book    = { id: string; title: string; slug: string; format: 'MARKDOWN' | 'DESIGN' | 'LATEX'; chapters: Chapter[] };
 type ViewMode = 'editor' | 'split' | 'preview';
 
 export default function ChapterEditorClient({ book, chapter }: { book: Book, chapter: Chapter | null }) {
@@ -43,6 +43,9 @@ export default function ChapterEditorClient({ book, chapter }: { book: Book, cha
     });
   };
 
+  // Only a Markdown book writes its chapters here; the others name them here and write them in the studio.
+  const markdown = book.format === 'MARKDOWN';
+
   const handleSave = () => {
     if (!form.title.trim()) { 
       setFormError('Tiêu đề chương không được để trống.');
@@ -53,7 +56,8 @@ export default function ChapterEditorClient({ book, chapter }: { book: Book, cha
       if (!chapter) {
         const res = await createChapterAction(book.id, form);
         if (!res.success) { setFormError(res.error); return; }
-        router.push(`/admin/books/${book.id}/chapters`);
+        // A designed or LaTeX book goes straight on to writing the new chapter.
+        router.push(markdown ? `/admin/books/${book.id}/chapters` : `/admin/books/${book.id}/chapters/${res.id}/design`);
         router.refresh();
       } else {
         const res = await updateChapterAction(chapter.id, form);
@@ -133,14 +137,14 @@ export default function ChapterEditorClient({ book, chapter }: { book: Book, cha
 
           <button onClick={handleSave} disabled={formPending} className="flex items-center gap-2 px-6 py-3 rounded-xl bg-zinc-800 dark:bg-brand text-white text-sm font-bold hover:opacity-90 transition-all disabled:opacity-50 shadow-lg shadow-zinc-800/10 dark:shadow-primary/20 hover:-translate-y-0.5 active:translate-y-0">
             <Save className="w-4 h-4" />
-            {formPending ? 'Đang lưu...' : (!chapter ? 'Tạo' : 'Lưu bản nháp')}
+            {formPending ? 'Đang lưu...' : (!chapter ? (markdown ? 'Tạo' : 'Tạo và viết') : markdown ? 'Lưu bản nháp' : 'Lưu tên')}
           </button>
         </div>
       </div>
 
       {/* TOOLBAR & TITLE */}
       <div className="shrink-0 bg-transparent">
-        <EditorToolbar viewMode={viewMode} onViewChange={setViewMode} onInsert={insertSyntax} />
+        {markdown && <EditorToolbar viewMode={viewMode} onViewChange={setViewMode} onInsert={insertSyntax} />}
         
         {/* Inline Title Input */}
         <div className="px-6 py-2 bg-transparent border-b border-zinc-200 dark:border-white/5">
@@ -153,8 +157,15 @@ export default function ChapterEditorClient({ book, chapter }: { book: Book, cha
         </div>
       </div>
 
+      {!markdown && (
+        <p className="px-6 py-6 text-sm text-zinc-500">
+          Sách này viết bằng {book.format === 'LATEX' ? 'LaTeX' : 'Studio thiết kế giao diện'}: đặt tên chương ở trên, {chapter ? 'nội dung sửa trong ' : 'bấm “Tạo và viết” để mở '}
+          {chapter ? <Link href={`/admin/books/${book.id}/chapters/${chapter.id}/design`} className="font-semibold text-primary hover:underline">{book.format === 'LATEX' ? 'trình soạn LaTeX' : 'Studio'}</Link> : (book.format === 'LATEX' ? 'trình soạn LaTeX' : 'Studio')}.
+        </p>
+      )}
+
       {/* EDITOR & PREVIEW */}
-      <div className="flex flex-1 overflow-hidden">
+      {markdown && <div className="flex flex-1 overflow-hidden">
         {(viewMode === 'editor' || viewMode === 'split') && (
           <div className={`flex flex-col ${viewMode === 'split' ? 'w-1/2 border-r border-zinc-300 dark:border-white/5' : 'flex-1'} bg-transparent`}>
             <div className="flex items-center px-4 py-2 bg-transparent border-b border-zinc-200 dark:border-white/5 shrink-0 z-10">
@@ -186,7 +197,7 @@ export default function ChapterEditorClient({ book, chapter }: { book: Book, cha
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
     </div>
   );

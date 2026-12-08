@@ -7,6 +7,8 @@ import { ImagePlus, Type, AlignLeft, ArrowLeft, Link as LinkIcon, Loader2, Globe
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { ArticleAudience } from '@prisma/client';
+import BookFormatPicker from './BookFormatPicker';
+import type { BookFormat } from '@prisma/client';
 import { createBookAction } from '@/features/admin/actions/book';
 import { slugify } from '@/lib/slugify';
 import { uploadImage } from '@/lib/compress-image';
@@ -18,7 +20,7 @@ export default function BookCreateClient() {
   
   const [form, setForm] = useState({
     title: '', slug: '', description: '', cover: '',
-    audience: 'PUBLIC' as ArticleAudience, published: false,
+    audience: 'PUBLIC' as ArticleAudience, published: false, format: 'DESIGN' as BookFormat,
   });
 
   // Upload Cover State
@@ -188,6 +190,11 @@ export default function BookCreateClient() {
                 rows={3} placeholder="Sứ mệnh hoặc điểm nổi bật của khóa học này là gì?..."
                 className="w-full text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-zinc-800 dark:text-white placeholder:text-zinc-500"
               />
+            </div>
+
+            <div className="space-y-4 pt-4">
+              <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Kiểu viết sách</label>
+              <BookFormatPicker value={form.format} onChange={v => set('format', v)} />
             </div>
 
             <div className="space-y-4 pt-4">

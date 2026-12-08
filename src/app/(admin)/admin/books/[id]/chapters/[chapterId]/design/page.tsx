@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getBookAdminAction } from '@/features/admin/actions/book';
 import { parseDesign } from '@/features/books/design/types';
 import DesignStudio from '@/features/books/studio/DesignStudio';
@@ -6,22 +6,15 @@ import LatexStudio from '@/features/books/studio/LatexStudio';
 
 export const metadata = { title: 'Studio sách' };
 
-/**
- * The book studio: a chapter designed page by page (a chapter without a design starts from a cover page). LaTeX goes in
- * pages as formulas and drawings; a chapter once written whole in LaTeX still opens in its own editor (?mode=pages to
- * redesign it).
- */
-export default async function ChapterDesignPage({ params, searchParams }: {
-  params: Promise<{ id: string; chapterId: string }>;
-  searchParams: Promise<{ mode?: string }>;
-}) {
-  const [{ id, chapterId }, { mode }] = await Promise.all([params, searchParams]);
+/** A chapter's editor, by its book's way of writing: the studio for a designed book, the LaTeX editor for a LaTeX one. */
+export default async function ChapterDesignPage({ params }: { params: Promise<{ id: string; chapterId: string }> }) {
+  const { id, chapterId } = await params;
   const book = await getBookAdminAction(id);
   const chapter = book?.chapters.find(c => c.id === chapterId);
   if (!book || !chapter) notFound();
+  if (book.format === 'MARKDOWN') redirect(`/admin/books/${book.id}/chapters/${chapter.id}`);
 
-  const latex = mode !== 'pages' && !!chapter.latex;
-  if (latex) {
+  if (book.format === 'LATEX') {
     return (
       <LatexStudio
         bookId={book.id}
