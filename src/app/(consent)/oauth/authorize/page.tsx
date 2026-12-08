@@ -72,7 +72,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   const app = check.client.name;
 
   return (
-    <div className="ui-auth-card !max-w-[26rem] !p-7 text-center sm:!p-9">
+    <div className="w-full max-w-[24rem] text-center">
       <Pair name={app} />
       <h1 className="mt-7 font-display text-2xl font-semibold leading-snug tracking-tight text-zinc-900 dark:text-white">
         {app} muốn truy cập tài khoản Lenote của bạn
