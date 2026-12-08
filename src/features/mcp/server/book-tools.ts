@@ -77,6 +77,12 @@ Dùng cho sách có kiểu viết LaTeX. Gửi mã từng chương bằng write_
 - Chỉ phần thân (khuyên dùng): không có \\documentclass. Lenote đặt nó lên trang sách ${LATEX_PAGE.widthMm} × ${LATEX_PAGE.heightMm} mm (tỉ lệ 3:4), chữ Pagella 11pt, lề 14 mm, không số trang, và nạp sẵn: amsmath, amssymb, unicode-math, xcolor, graphicx, booktabs, array, enumitem, tikz (positioning, arrows.meta, shapes.geometric, shapes.misc, calc, trees, fit, backgrounds), tcolorbox (skins, breakable), và các kiểu TikZ theo màu Lenote: buoc, cauhoi (hình thoi), ketqua, ghichu, canhbao cho ô; noi cho mũi tên; nhan cho chữ trên đường; màu lnblue, lngreen, lnyellow, lnviolet, lnred, lnline.
 - Cả tài liệu: bắt đầu bằng \\documentclass{...}, tự chọn gói. Nên đặt khổ giấy tỉ lệ 3:4 (ví dụ \\usepackage[paperwidth=150mm,paperheight=200mm]{geometry}) để vừa khung đọc. Tiếng Việt cần fontspec với phông có dấu, ví dụ \\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic].
 
+## Giao diện có sẵn
+Tiêu đề \\section*, \\subsection* đã có màu và kiểu chữ của Lenote; đừng tự đổi phông hay màu chữ thân bài.
+Mở đầu chương: \\chuong{Chương 1}{Tên chương}{Một câu dẫn ngắn}.
+Hộp ghi chú: \\begin{tcolorbox}[title=Ghi nhớ] … \\end{tcolorbox}; đổi màu bằng colback=lngreenbg, colframe=lngreen (hoặc lnyellow, lnviolet, lnred). Không cần đặt fonttitle hay coltitle.
+Danh sách itemize/enumerate, bảng booktabs (\\toprule, \\midrule, \\bottomrule) đã được tô sẵn.
+
 ## Trang
 Mỗi trang PDF là một trang sách. Dùng \\newpage hoặc \\clearpage để sang trang mới; một trang một ý.
 

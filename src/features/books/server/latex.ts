@@ -63,6 +63,40 @@ const FORBIDDEN: { re: RegExp; what: string }[] = [
   { re: /\\documentclass\s*(\[[^\]]*\])?\s*\{[^}]*(\/|\.\.)[^}]*\}/, what: 'lớp tài liệu ngoài' },
 ];
 
+/**
+ * Lenote's look for LaTeX books: sans headings in navy, warm grey text with air between lines, light callout boxes
+ * with a coloured edge, coloured bullets, quiet rules in tables, and \chuong{Chương 1}{Tiêu đề}{câu dẫn} to open a
+ * chapter. Authors may still set anything themselves.
+ */
+const THEME = String.raw`
+\definecolor{lnnavy}{HTML}{1F2A44}
+\definecolor{lntext}{HTML}{33415C}
+\definecolor{lnmuted}{HTML}{6B7280}
+\RequirePackage{titlesec}
+\AtBeginDocument{\color{lntext}}
+\setlength{\parskip}{0.7em}
+\linespread{1.18}\selectfont
+\titleformat{\section}{\sffamily\bfseries\fontsize{15}{19}\selectfont\color{lnnavy}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.35em}
+\titleformat{\subsection}{\sffamily\bfseries\normalsize\color{lnblue}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.2em}
+\setlist[itemize]{label={\color{lnblue}\raisebox{0.15ex}{\scriptsize$\bullet$}}, leftmargin=5mm, itemsep=0.25em, topsep=0.2em}
+\setlist[enumerate]{label={\color{lnblue}\sffamily\bfseries\arabic*.}, leftmargin=6mm, itemsep=0.25em, topsep=0.2em}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\aboverulesep}{0.5ex}\setlength{\belowrulesep}{0.6ex}
+\setlength{\heavyrulewidth}{0.9pt}\setlength{\lightrulewidth}{0.5pt}
+\arrayrulecolor{lnline}
+\tcbset{enhanced, arc=2.5mm, outer arc=2.5mm, boxrule=0pt, leftrule=1.1mm,
+  colback=lnbluebg, colframe=lnblue, coltitle=lnnavy, left=4mm, right=4mm, top=2.2mm, bottom=2.2mm,
+  fonttitle=\sffamily\bfseries\footnotesize, attach title to upper={\par\vspace{0.6mm}},
+  before skip=0.9em, after skip=0.9em}
+\newcommand{\chuong}[3]{%
+  {\sffamily\bfseries\footnotesize\color{lnblue}\MakeUppercase{#1}\par}\vspace{2mm}%
+  {\sffamily\bfseries\fontsize{26}{31}\selectfont\color{lnnavy}#2\par}\vspace{3mm}%
+  {\color{lnblue}\rule{14mm}{1.2mm}\par}\vspace{3mm}%
+  {\large\itshape\color{lnmuted}#3\par}\vspace{5mm}}
+`;
+
 export class LatexError extends Error {
   constructor(message: string, readonly line?: number, readonly log?: string) { super(message); }
 }
@@ -159,7 +193,7 @@ export async function compileLatex(source: string): Promise<CompiledLatex> {
   checkLatex(source);
   const { main, bodyOffset } = documentFor(source);
 
-  return withPdf({ 'lenote.cls': CLASS + PICTURE_STYLE + '\n', 'main.tex': main }, bodyOffset, async (pdf, dir, info) => {
+  return withPdf({ 'lenote.cls': CLASS + PICTURE_STYLE + THEME, 'main.tex': main }, bodyOffset, async (pdf, dir, info) => {
     const count = Number(info.match(/Pages:\s+(\d+)/)?.[1] ?? 0);
     if (!count) throw new LatexError('Tài liệu không có trang nào.');
     if (count > MAX_PAGES) throw new LatexError(`Tài liệu có ${count} trang; tối đa ${MAX_PAGES} trang mỗi chương.`);
