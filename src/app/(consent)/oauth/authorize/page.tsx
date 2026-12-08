@@ -78,14 +78,16 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         {app} muốn truy cập tài khoản Lenote của bạn
       </h1>
 
-      <div className="mt-4 flex items-center justify-center gap-2 text-sm text-zinc-500 dark:text-slate-400">
-        <Avatar src={user.image} name={user.name} size={20} />
-        <span className="min-w-0 truncate">{user.email}</span>
-        <span aria-hidden className="text-zinc-300 dark:text-white/20">·</span>
+      <div className="mt-6 flex items-center gap-3 rounded-2xl bg-zinc-50 px-3.5 py-3 text-left dark:bg-white/5">
+        <Avatar src={user.image} name={user.name} size={36} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{user.name}</p>
+          <p className="truncate text-xs text-zinc-500">{user.email}</p>
+        </div>
         <SwitchAccount back={here} />
       </div>
 
-      <form action={decideOAuthAction} className="mt-8 space-y-2.5">
+      <form action={decideOAuthAction} className="mt-6 space-y-2.5">
         {(['client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state'] as const).map(k => p[k] !== undefined && <input key={k} type="hidden" name={k} value={p[k]} />)}
         {/* Writing is granted when the app asks for it and the account may write, as the switch did by default. */}
         {isWriter && askWrite && <input type="hidden" name="write" value="on" />}
