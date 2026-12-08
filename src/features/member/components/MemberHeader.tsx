@@ -115,12 +115,13 @@ export default function MemberHeader({
   const showShorts = false;
   const mainNav: NavItem[] = [
     { href: isLoggedIn ? '/' : '/explore', label: 'Khám phá', icon: Compass },
+    // Things to read first, then people, then tools and the shop.
     { href: '/topics', label: 'Chủ đề', icon: FolderOpen },
-    { href: '/tools', label: 'Tiện ích', icon: LayoutGrid },
-    ...(showShorts ? [{ href: '/shorts', label: 'Shorts', icon: Clapperboard }] : []),
     ...(booksEnabled ? [{ href: '/books', label: 'Sách', icon: Library }] : []),
+    ...(showShorts ? [{ href: '/shorts', label: 'Shorts', icon: Clapperboard }] : []),
     ...(communityEnabled() ? [{ href: communityEntryUrl(), label: 'Cộng đồng', icon: MessagesSquare }] : []),
     { href: '/authors', label: 'Thành viên', icon: Users },
+    { href: '/tools', label: 'Tiện ích', icon: LayoutGrid },
     { href: '/shop', label: 'Cửa hàng', icon: Store },
   ];
   const personalNav: NavItem[] = [

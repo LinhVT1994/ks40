@@ -38,7 +38,7 @@ export default async function MemberLayout({
           {children}
         </div>
 
-        <MemberFooter />
+        <MemberFooter booksEnabled={features.books} />
       </main>
     </div>
   );

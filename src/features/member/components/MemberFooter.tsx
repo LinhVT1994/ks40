@@ -6,7 +6,7 @@ import { useSession } from 'next-auth/react';
 import { Facebook, Github, Youtube, Mail, MapPin, Phone, ExternalLink, Sparkles } from 'lucide-react';
 import BrandLogo from '@/components/shared/BrandLogo';
 
-export default function MemberFooter() {
+export default function MemberFooter({ booksEnabled = false }: { booksEnabled?: boolean }) {
   const pathname = usePathname();
   const { data: session } = useSession();
   const [currentYear, setCurrentYear] = useState(2026);
@@ -56,7 +56,7 @@ export default function MemberFooter() {
               <FooterLink href="/" label="Bài viết mới" />
               <FooterLink href="/search" label="Tìm kiếm bài viết" />
               <FooterLink href="/glossary" label="Thuật ngữ" />
-              <FooterLink href="#" label="Sách & Tài liệu" isComingSoon />
+              {booksEnabled ? <FooterLink href="/books" label="Sách" /> : <FooterLink href="#" label="Sách & Tài liệu" isComingSoon />}
               <FooterLink href="#" label="Khóa học chuyên sâu" isComingSoon />
             </ul>
           </div>
