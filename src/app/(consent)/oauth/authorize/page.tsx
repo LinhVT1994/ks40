@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { auth } from '@/auth';
@@ -95,9 +96,12 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         <button type="submit" name="decision" value="deny" className="w-full rounded-full py-2.5 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white">Từ chối</button>
       </form>
 
-      <p className="mt-6 text-xs leading-relaxed text-zinc-400">
-        Cho phép xong, bạn quay lại <b className="font-semibold text-zinc-600 dark:text-slate-300">{targetLabel}</b>.
-      </p>
+      <div className="mt-7 flex items-center justify-between gap-3 border-t border-zinc-100 pt-5 dark:border-white/5">
+        <Link href="/" aria-label="Lenote — Trang chủ" className="flex items-center gap-1.5">
+          <BrandLogo size={22} /><span className="ui-wordmark !text-[15px]">Lenote<span>.dev</span></span>
+        </Link>
+        <p className="truncate text-xs text-zinc-400">Quay lại <b className="font-semibold text-zinc-600 dark:text-slate-300">{targetLabel}</b></p>
+      </div>
     </div>
 
       <p className="mt-5 text-center text-sm text-zinc-500 dark:text-slate-400">
