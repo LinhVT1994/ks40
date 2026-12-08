@@ -33,7 +33,7 @@ export async function previewLatexAction(source: string, chapterId?: string): Pr
   const { compileLatex, LatexError } = await import('@/features/books/server/latex');
   try {
     const out = await compileLatex(source, chapterId ? await latexContext(chapterId) : undefined);
-    return { success: true, pages: out.pages.map(b => `data:image/webp;base64,${b.toString('base64')}`) };
+    return { success: true, pages: out.pages.map(b => `data:image/svg+xml;base64,${b.toString('base64')}`) };
   } catch (err) {
     if (err instanceof LatexError) return { success: false, error: err.message, line: err.line };
     throw err;

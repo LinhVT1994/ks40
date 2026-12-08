@@ -115,7 +115,7 @@ export async function saveChapterLatex(chapterId: string, source: string): Promi
     if (err instanceof LatexError) return { success: false, error: err.message, line: err.line };
     throw err;
   }
-  const urls = await Promise.all(out.pages.map(buf => storeImage(buf, { mime: 'image/webp', ext: 'webp' })));
+  const urls = await Promise.all(out.pages.map(buf => storeImage(buf, { mime: 'image/svg+xml', ext: 'svg' })));
   const pages = urls.map((src, i) => ({
     id: `l${i + 1}`, bg: { color: '#ffffff' },
     elements: [{ id: `l${i + 1}img`, type: 'image', x: 0, y: 0, w: PAGE_W, h: PAGE_H, src, fit: 'contain', alt: (out.texts[i] ?? '').replace(/\s+/g, ' ').slice(0, 290) || `Trang ${i + 1}` }],

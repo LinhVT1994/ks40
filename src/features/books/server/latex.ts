@@ -7,7 +7,6 @@ import os from 'os';
 import path from 'path';
 import { createHash } from 'crypto';
 import { promisify } from 'util';
-import sharp from 'sharp';
 
 /*
  * Chapters written in LaTeX, compiled for real: Tectonic (XeTeX with packages fetched on demand) makes a PDF,
@@ -26,7 +25,6 @@ export const LATEX_PAGE = { widthMm: 150, heightMm: 200 } as const;
 const MAX_SOURCE = 200_000;
 const MAX_PAGES = 120;
 const COMPILE_MS = 180_000;
-const PAGE_PX = 1200;
 
 const CLASS = String.raw`\NeedsTeXFormat{LaTeX2e}
 \ProvidesClass{lenote}[2027/01/03 Lenote book page]
@@ -286,9 +284,18 @@ async function withPdf<T>(files: Record<string, string>, bodyOffset: number, rea
   });
 }
 
+/** A page's SVG leaves blank paper transparent: lay it on white, as the PDF is. */
+function withWhitePage(svg: Buffer): Buffer {
+  const s = svg.toString('utf8');
+  const open = s.search(/<svg[\s>]/);
+  const end = open < 0 ? -1 : s.indexOf('>', open);
+  return end < 0 ? svg : Buffer.from(`${s.slice(0, end + 1)}<rect width="100%" height="100%" fill="#ffffff"/>${s.slice(end + 1)}`, 'utf8');
+}
+
+/** Pages as SVG documents, their text, and the page size in points. */
 export type CompiledLatex = { pages: Buffer[]; texts: string[]; text: string; width: number; height: number };
 
-/** Compile LaTeX into page pictures (WebP) and their text, numbered as `ctx` places the chapter in its book. Throws LatexError with the first TeX error and its line. */
+/** Compile LaTeX into page pictures (SVG) and their text, numbered as `ctx` places the chapter in its book. Throws LatexError with the first TeX error and its line. */
 export async function compileLatex(source: string, ctx?: LatexContext): Promise<CompiledLatex> {
   const ready = latexAvailability();
   if (!ready.ok) throw new LatexError(ready.reason);
@@ -302,9 +309,15 @@ export async function compileLatex(source: string, ctx?: LatexContext): Promise<
     const size = info.match(/Page size:\s+([\d.]+) x ([\d.]+)/);
     const [w, h] = size ? [Number(size[1]), Number(size[2])] : [3, 4];
 
-    await run(which('pdftocairo')!, ['-png', '-scale-to-x', String(PAGE_PX), '-scale-to-y', '-1', pdf, path.join(dir, 'page')], { timeout: 60_000 });
-    const files = (await readdir(dir)).filter(f => /^page-\d+\.png$/.test(f)).sort((a, b) => Number(a.match(/\d+/)![0]) - Number(b.match(/\d+/)![0]));
-    const pages = await Promise.all(files.map(f => sharp(path.join(dir, f)).webp({ quality: 90 }).toBuffer()));
+    // Each page as an SVG: vector text and drawings stay sharp at any size and on any screen.
+    const pages: Buffer[] = new Array(count);
+    for (let from = 1; from <= count; from += 4) {
+      await Promise.all(Array.from({ length: Math.min(4, count - from + 1) }, async (_, k) => {
+        const n = from + k, out = path.join(dir, `page-${n}.svg`);
+        await run(which('pdftocairo')!, ['-svg', '-f', String(n), '-l', String(n), pdf, out], { timeout: 60_000 });
+        pages[n - 1] = withWhitePage(await readFile(out));
+      }));
+    }
     const text = (await run(which('pdftotext')!, ['-enc', 'UTF-8', pdf, '-'], { maxBuffer: 20 * 1024 * 1024 })).stdout;
     const texts = text.normalize('NFKC').split('\f').slice(0, pages.length).map(t => t.replace(/[ \t]+\n/g, '\n').trim());
     return { pages, texts, text: texts.join('\n\n').trim(), width: w, height: h };
