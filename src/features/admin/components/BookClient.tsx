@@ -4,20 +4,17 @@ import Image from 'next/image';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, Settings2, Trash2, BookOpen, Lock, Users, Globe } from 'lucide-react';
+import { Search, Settings2, Trash2, BookOpen, Lock, Users, Globe } from 'lucide-react';
 import { deleteBookAction, type BookSummary } from '@/features/admin/actions/book';
 import DesignedPage from '@/features/books/design/DesignedPage';
 import { BOOK_FORMATS } from './BookFormatPicker';
+import BookCoverPlaceholder from './BookCoverPlaceholder';
 
 const AUDIENCE: Record<string, { label: string; icon: typeof Globe }> = {
   PUBLIC: { label: 'Công khai', icon: Globe },
   MEMBERS: { label: 'Thành viên', icon: Users },
   PREMIUM: { label: 'Premium', icon: Lock },
 };
-
-/** Soft cover colours for a book with neither a cover nor a first page, picked from its title. */
-const SWATCHES = ['#D7845F', '#CDCBDD', '#BCD3CA', '#8C87C9', '#EECBB6', '#6E9F8D', '#E8D9B5'];
-const swatch = (s: string) => SWATCHES[[...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % SWATCHES.length];
 
 const FILTERS = [
   { id: 'all', label: 'Tất cả' },
@@ -76,16 +73,6 @@ export default function BookClient({ books }: { books: BookSummary[] }) {
       </div>
 
       <div className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-        {filter !== 'published' && !q && (
-          <Link href="/admin/books/create"
-            className="group flex aspect-[3/4] flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-zinc-200 text-zinc-500 transition hover:border-primary/50 hover:bg-primary/[0.03] hover:text-primary dark:border-white/10 dark:text-slate-400">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 transition group-hover:bg-primary group-hover:text-white dark:bg-white/5">
-              <Plus className="h-5 w-5" />
-            </span>
-            <span className="text-sm font-semibold">Tạo sách mới</span>
-          </Link>
-        )}
-
         {shown.map(book => {
           const format = BOOK_FORMATS.find(f => f.id === book.format) ?? BOOK_FORMATS[0];
           const audience = AUDIENCE[book.audience] ?? AUDIENCE.PUBLIC;
@@ -98,10 +85,7 @@ export default function BookClient({ books }: { books: BookSummary[] }) {
                 ) : book.firstPage ? (
                   <DesignedPage page={book.firstPage} className="pointer-events-none w-full select-none" />
                 ) : (
-                  <div className="flex h-full flex-col justify-end gap-3 p-4 pt-12" style={{ background: swatch(book.title) }}>
-                    <p className="font-display text-lg font-semibold leading-snug text-black/80 line-clamp-4">{book.title}</p>
-                    <format.icon className="h-4 w-4 text-black/40" strokeWidth={1.8} />
-                  </div>
+                  <BookCoverPlaceholder title={book.title} format={book.format} />
                 )}
                 <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/15 via-black/5 to-transparent" />
                 <span className={`absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-sm backdrop-blur-md ${book.published
@@ -147,9 +131,9 @@ export default function BookClient({ books }: { books: BookSummary[] }) {
         })}
       </div>
 
-      {shown.length === 0 && (books.length > 0 || filter === 'published') && (
+      {shown.length === 0 && (
         <p className="py-10 text-center text-sm text-zinc-500">
-          {q ? <>Không có sách nào khớp “{query.trim()}”.</> : 'Không có sách nào ở mục này.'}
+          {q ? <>Không có sách nào khớp “{query.trim()}”.</> : books.length ? 'Không có sách nào ở mục này.' : 'Chưa có sách nào. Bấm “Sách mới” để bắt đầu.'}
         </p>
       )}
     </div>

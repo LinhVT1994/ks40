@@ -1,243 +1,205 @@
 'use client';
 
 import Image from 'next/image';
-import React, { useRef, useState, useTransition } from 'react';
+import { useRef, useState, useTransition, type DragEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { ImagePlus, Type, AlignLeft, ArrowLeft, Link as LinkIcon, Loader2, Globe, Users, Shield, Send } from 'lucide-react';
-import { toast } from 'sonner';
 import Link from 'next/link';
-import { ArticleAudience } from '@prisma/client';
+import { ArrowLeft, Globe, ImagePlus, Link as LinkIcon, Loader2, Lock, Trash2, Users } from 'lucide-react';
+import { toast } from 'sonner';
+import type { ArticleAudience, BookFormat } from '@prisma/client';
 import BookFormatPicker from './BookFormatPicker';
-import type { BookFormat } from '@prisma/client';
+import BookCoverPlaceholder from './BookCoverPlaceholder';
 import { createBookAction } from '@/features/admin/actions/book';
 import { slugify } from '@/lib/slugify';
 import { uploadImage } from '@/lib/compress-image';
+
+const AUDIENCES: { id: ArticleAudience; label: string; hint: string; icon: typeof Globe }[] = [
+  { id: 'PUBLIC', label: 'Công khai', hint: 'Ai cũng đọc được', icon: Globe },
+  { id: 'MEMBERS', label: 'Thành viên', hint: 'Cần đăng nhập', icon: Users },
+  { id: 'PREMIUM', label: 'Premium', hint: 'Chỉ hội viên trả phí', icon: Lock },
+];
+
+const field = 'w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-primary/50 focus:ring-2 focus:ring-primary/15 dark:border-white/10 dark:bg-white/5 dark:text-white';
+const label = 'mb-2 block text-sm font-semibold text-zinc-800 dark:text-white';
 
 export default function BookCreateClient() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState('');
-  
   const [form, setForm] = useState({
     title: '', slug: '', description: '', cover: '',
     audience: 'PUBLIC' as ArticleAudience, published: false, format: 'DESIGN' as BookFormat,
   });
-
-  // Upload Cover State
   const coverRef = useRef<HTMLInputElement>(null);
-  const [uploadingCover, setUploadingCover] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
 
-  const set = (k: string, v: string | boolean) => {
-    setForm(f => {
-      const next = { ...f, [k]: v };
-      if (k === 'title') next.slug = slugify(v as string);
-      return next;
-    });
-  };
+  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
+    setForm(f => ({ ...f, [k]: v, ...(k === 'title' ? { slug: slugify(v as string) } : {}) }));
 
-  const handleCoverFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setUploadError(null);
-    setUploadingCover(true);
+  const upload = async (file: File | undefined) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    setUploading(true);
+    const preview = URL.createObjectURL(file);
+    set('cover', preview);
     try {
-      // Preview
-      const preview = URL.createObjectURL(file);
-      set('cover', preview);
-      // Upload
-      const url = await uploadImage(file, 1920, 1080);
-      URL.revokeObjectURL(preview);
-      set('cover', url);
-    } catch (err: any) {
-      setUploadError(err.message ?? 'Upload ảnh bìa thất bại');
-      toast.error(err.message || 'Lỗi khi tải ảnh bìa');
+      set('cover', await uploadImage(file, 1200, 1600));
+    } catch (err) {
+      set('cover', '');
+      toast.error(err instanceof Error ? err.message : 'Không tải được ảnh bìa.');
     } finally {
-      setUploadingCover(false);
+      URL.revokeObjectURL(preview);
+      setUploading(false);
     }
   };
 
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    void upload(e.dataTransfer.files?.[0]);
+  };
+
   const submit = () => {
-    if (!form.title.trim()) { setError('Tiêu đề lộ trình không được để trống.'); return; }
+    if (!form.title.trim()) { setError('Hãy đặt tên cho sách.'); return; }
+    if (uploading) { setError('Ảnh bìa đang tải lên, chờ một chút.'); return; }
     setError('');
     startTransition(async () => {
       const res = await createBookAction(form);
       if (!res.success) { setError(res.error); return; }
-      router.push('/admin/documents?tab=books');
-      router.refresh();
+      toast.success('Đã tạo sách. Giờ thêm chương đầu tiên.');
+      router.push(`/admin/books/${res.id}/chapters`);
     });
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-transparent pb-24">
-      <div className="space-y-10">
+    <form onSubmit={e => { e.preventDefault(); submit(); }} className="pb-24">
+      <div className="mb-8 flex items-center gap-3">
+        <Link href="/admin/books" aria-label="Về danh sách sách"
+          className="rounded-xl p-2 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/5 dark:hover:text-white">
+          <ArrowLeft className="h-5 w-5" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-2xl font-bold text-zinc-900 dark:text-white">Sách mới</h1>
+          <p className="mt-0.5 text-sm text-zinc-500">Đặt tên, chọn cách viết, rồi thêm chương.</p>
+        </div>
+        <div className="hidden gap-2 sm:flex">
+          <Link href="/admin/books" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-100 dark:text-slate-300 dark:hover:bg-white/5">Huỷ</Link>
+          <button type="submit" disabled={pending}
+            className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand/90 disabled:opacity-60">
+            {pending && <Loader2 className="h-4 w-4 animate-spin" />}{pending ? 'Đang tạo…' : 'Tạo sách'}
+          </button>
+        </div>
+      </div>
 
-        {/* Header (Matching Article) */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-zinc-200 dark:border-white/5 pb-6">
-          <div className="flex items-center gap-4">
-            <Link href="/admin/documents?tab=books" className="p-2.5 bg-zinc-100 dark:bg-white/5 text-zinc-500 hover:text-zinc-800 dark:hover:text-white rounded-2xl transition-colors">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <div>
-              <h2 className="text-2xl font-bold text-zinc-800 dark:text-white font-display">Thông tin Lộ trình</h2>
-              <p className="text-zinc-500 mt-1">Thiết lập cấu trúc lõi cho cuốn sách hoặc khóa học mới.</p>
-            </div>
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="max-w-2xl space-y-8">
+          {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{error}</p>}
+
+          <div>
+            <label htmlFor="book-title" className={label}>Tên sách <span className="text-rose-500">*</span></label>
+            <input id="book-title" autoFocus value={form.title} onChange={e => set('title', e.target.value)}
+              placeholder="VD: Xác suất qua ví dụ" className={`${field} py-3 text-base`} />
+            <p className="mt-1.5 truncate text-xs text-zinc-400">
+              Địa chỉ: <span className="font-mono">/books/{form.slug || 'ten-sach'}</span>
+            </p>
           </div>
-          <button 
-            onClick={submit} disabled={pending} 
-            className="flex items-center gap-2 px-8 py-3 bg-zinc-800 dark:bg-brand text-white text-sm font-bold rounded-xl hover:opacity-90 transition-all disabled:opacity-50"
-          >
-            {pending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            {pending ? 'Đang tạo...' : 'Lưu Lộ trình & Hoàn tất'}
+
+          <div>
+            <label htmlFor="book-desc" className={label}>Mô tả <span className="font-normal text-zinc-400">(không bắt buộc)</span></label>
+            <textarea id="book-desc" value={form.description} onChange={e => set('description', e.target.value)} rows={3}
+              placeholder="Sách này giúp người đọc làm được gì?" className={`${field} resize-none leading-relaxed`} />
+          </div>
+
+          <fieldset>
+            <legend className={label}>Cách viết</legend>
+            <p className="-mt-1 mb-3 text-xs text-zinc-500">Mọi chương của sách viết cùng một cách. Đổi sau được, trong phần thông tin sách.</p>
+            <BookFormatPicker value={form.format} onChange={v => set('format', v)} />
+          </fieldset>
+
+          <fieldset>
+            <legend className={label}>Ai được đọc</legend>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {AUDIENCES.map(a => {
+                const on = form.audience === a.id;
+                return (
+                  <button key={a.id} type="button" onClick={() => set('audience', a.id)} aria-pressed={on}
+                    className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition ${on
+                      ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                      : 'border-zinc-200 bg-white hover:border-primary/40 dark:border-white/10 dark:bg-white/5'}`}>
+                    <a.icon className={`h-4 w-4 shrink-0 ${on ? 'text-primary' : 'text-zinc-400'}`} />
+                    <span className="min-w-0">
+                      <span className={`block text-sm font-semibold ${on ? 'text-primary' : 'text-zinc-800 dark:text-white'}`}>{a.label}</span>
+                      <span className="block truncate text-xs text-zinc-500">{a.hint}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white px-4 py-3.5 dark:border-white/10 dark:bg-white/5">
+            <span>
+              <span className="block text-sm font-semibold text-zinc-800 dark:text-white">Đăng ngay</span>
+              <span className="block text-xs text-zinc-500">Tắt để giữ làm nháp; chỉ quản trị viên thấy cho tới khi đăng.</span>
+            </span>
+            <input type="checkbox" checked={form.published} onChange={e => set('published', e.target.checked)} className="peer sr-only" />
+            <span aria-hidden className="relative h-6 w-11 shrink-0 rounded-full bg-zinc-200 transition peer-checked:bg-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 dark:bg-white/10 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
+          </label>
+
+          <button type="submit" disabled={pending}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand/90 disabled:opacity-60 sm:hidden">
+            {pending && <Loader2 className="h-4 w-4 animate-spin" />}{pending ? 'Đang tạo…' : 'Tạo sách'}
           </button>
         </div>
 
-        {error && (
-          <div className="p-4 bg-rose-50 border border-rose-200 text-rose-600 rounded-xl text-sm font-medium">
-            {error}
-          </div>
-        )}
+        <aside className="order-first lg:order-none">
+          <div className="lg:sticky lg:top-6">
+            <p className={label}>Bìa sách</p>
+            <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+            <div onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
+              className={`group relative mx-auto aspect-[3/4] w-48 overflow-hidden rounded-xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.06),0_12px_30px_-14px_rgba(0,0,0,0.4)] ring-1 transition sm:w-56 lg:w-full ${dragging ? 'ring-2 ring-primary' : 'ring-black/[0.06] dark:ring-white/10'}`}>
+              {form.cover
+                ? <Image src={form.cover} alt="Bìa sách" fill sizes="320px" className="object-cover" unoptimized={form.cover.startsWith('blob:')} />
+                : <BookCoverPlaceholder title={form.title} format={form.format} />}
+              <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/15 via-black/5 to-transparent" />
+              {uploading && (
+                <span className="absolute inset-0 flex items-center justify-center bg-white/60 backdrop-blur-sm dark:bg-black/50">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                </span>
+              )}
+              {dragging && <span className="absolute inset-0 flex items-center justify-center bg-primary/10 text-sm font-semibold text-primary">Thả ảnh vào đây</span>}
+            </div>
 
-        <div className="space-y-10">
-          
-          {/* TOP SECTION: Media Cover */}
-          <div className="flex flex-col md:flex-row items-start gap-5">
-            {uploadError && (
-              <div className="w-full text-xs text-rose-500 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-500/20">
-                {uploadError}
-              </div>
-            )}
-
-            <div className="space-y-2 w-full max-w-lg">
-              <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider flex items-center gap-2 mb-3">
-                Ảnh bìa Lộ trình (Tùy chọn tỷ lệ)
-              </label>
-              <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={handleCoverFile} disabled={uploadingCover} />
-              
+            <div className="mx-auto mt-3 flex w-48 gap-2 sm:w-56 lg:w-full">
+              <button type="button" onClick={() => coverRef.current?.click()} disabled={uploading}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:border-primary/40 hover:text-primary disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
+                <ImagePlus className="h-3.5 w-3.5" /> {form.cover ? 'Đổi ảnh' : 'Tải ảnh lên'}
+              </button>
               {form.cover ? (
-                <div className="relative w-full rounded-xl overflow-hidden border border-zinc-300 dark:border-white/10 group bg-zinc-100 dark:bg-white/5 flex justify-center items-center h-[300px] md:h-[400px]">
-                  <Image
-                     src={form.cover}
-                     alt="Cover"
-                     fill
-                     sizes="(max-width: 768px) 100vw, 512px"
-                     className="object-contain"
-                  />
-                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4 backdrop-blur-sm z-10">
-                    <button onClick={() => coverRef.current?.click()} className="px-4 py-2 bg-white/20 hover:bg-white/40 text-white rounded-lg text-sm font-bold transition-all">
-                      Đổi ảnh
-                    </button>
-                    <button onClick={() => set('cover', '')} className="px-4 py-2 bg-rose-500/80 hover:bg-rose-500 text-white rounded-lg text-sm font-bold transition-all">
-                      Xóa
-                    </button>
-                  </div>
-                </div>
+                <button type="button" onClick={() => set('cover', '')} disabled={uploading} aria-label="Bỏ ảnh bìa" title="Bỏ ảnh bìa"
+                  className="rounded-lg border border-zinc-200 bg-white px-2.5 text-zinc-500 transition hover:border-rose-300 hover:text-rose-600 dark:border-white/10 dark:bg-white/5">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
               ) : (
-                <div className="space-y-3">
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                      <input
-                        type="url" value={form.cover} onChange={e => set('cover', e.target.value)}
-                        placeholder="Có thể dán Link trực tiếp HTTPs..."
-                        className="w-full pl-9 pr-4 py-2.5 text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-zinc-800 dark:text-white placeholder:text-zinc-500"
-                      />
-                    </div>
-                    <button
-                      type="button" onClick={() => coverRef.current?.click()} disabled={uploadingCover}
-                      className="shrink-0 p-2.5 rounded-xl border border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-500 hover:text-primary hover:border-primary/40 transition-colors disabled:opacity-50"
-                      title="Upload ảnh"
-                    >
-                      {uploadingCover ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />}
-                    </button>
-                  </div>
-                  <div
-                    onClick={() => !uploadingCover && coverRef.current?.click()}
-                    className={`w-full aspect-[4/3] rounded-xl border-2 border-dashed border-zinc-300 dark:border-white/10 flex flex-col items-center justify-center transition-all group bg-zinc-50 dark:bg-white/5 ${uploadingCover ? 'opacity-60 cursor-wait' : 'cursor-pointer hover:border-primary/50 hover:bg-primary/5'}`}
-                  >
-                    {uploadingCover
-                      ? <><Loader2 className="w-6 h-6 text-primary animate-spin" /><span className="text-xs text-zinc-500 mt-1">Đang nén & upload...</span></>
-                      : <><ImagePlus className="w-6 h-6 text-zinc-300 group-hover:text-primary transition-colors" /><span className="text-xs text-zinc-500 group-hover:text-primary mt-1">Kéo thả hoặc click để chọn ảnh</span></>
-                    }
-                  </div>
-                </div>
+                <button type="button" onClick={() => setLinkOpen(o => !o)} aria-expanded={linkOpen} aria-label="Dán link ảnh" title="Dán link ảnh"
+                  className="rounded-lg border border-zinc-200 bg-white px-2.5 text-zinc-500 transition hover:border-primary/40 hover:text-primary dark:border-white/10 dark:bg-white/5">
+                  <LinkIcon className="h-3.5 w-3.5" />
+                </button>
               )}
             </div>
+            {linkOpen && !form.cover && (
+              <input type="url" autoFocus placeholder="https://… (link ảnh)" aria-label="Link ảnh bìa"
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); const v = e.currentTarget.value.trim(); if (/^https:\/\//.test(v)) { set('cover', v); setLinkOpen(false); } } }}
+                onBlur={e => { const v = e.currentTarget.value.trim(); if (/^https:\/\//.test(v)) { set('cover', v); setLinkOpen(false); } }}
+                className={`${field} mx-auto mt-2 block w-48 text-xs sm:w-56 lg:w-full`} />
+            )}
+            <p className="mx-auto mt-3 w-48 text-xs leading-relaxed text-zinc-400 sm:w-56 lg:w-full">
+              Không có ảnh bìa thì Lenote dùng trang đầu của chương đầu. Ảnh dọc 3:4 là đẹp nhất.
+            </p>
           </div>
-
-          <div className="h-px bg-zinc-100 dark:bg-white/5" />
-
-          {/* BOTTOM SECTION: Text Fields */}
-          <div className="space-y-8">
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider flex items-center gap-2">
-                <Type className="w-3.5 h-3.5" /> Tiêu đề Lộ trình <span className="text-rose-500">*</span>
-              </label>
-              <input
-                value={form.title} onChange={(e) => set('title', e.target.value)}
-                placeholder="VD: Nhập môn Backend System Design..."
-                className="w-full max-w-[500px] text-base font-normal bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-zinc-800 dark:text-white placeholder:text-zinc-500"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider flex items-center gap-2">
-                <AlignLeft className="w-3.5 h-3.5" /> Mô tả ngắn
-              </label>
-              <textarea
-                value={form.description} onChange={e => set('description', e.target.value)}
-                rows={3} placeholder="Sứ mệnh hoặc điểm nổi bật của khóa học này là gì?..."
-                className="w-full text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-zinc-800 dark:text-white placeholder:text-zinc-500"
-              />
-            </div>
-
-            <div className="space-y-4 pt-4">
-              <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Kiểu viết sách</label>
-              <BookFormatPicker value={form.format} onChange={v => set('format', v)} />
-            </div>
-
-            <div className="space-y-4 pt-4">
-              <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider flex items-center gap-2">
-                Quyền truy cập & Xuất bản
-              </label>
-              <div className="flex flex-wrap gap-4">
-                {[
-                  { id: 'PUBLIC', label: 'Cộng đồng', icon: Globe },
-                  { id: 'MEMBERS', label: 'Thành viên KS', icon: Users },
-                  { id: 'PREMIUM', label: 'Premium', icon: Shield }
-                ].map(aud => {
-                  const Icon = aud.icon;
-                  return (
-                    <button
-                      key={aud.id} onClick={() => set('audience', aud.id)}
-                      className={`flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold border transition-colors ${
-                        form.audience === aud.id
-                          ? 'bg-brand border-primary text-white shadow-sm'
-                          : 'bg-white dark:bg-white/5 border-zinc-300 dark:border-white/10 text-zinc-500 hover:border-primary/50 hover:text-primary'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 opacity-70" /> {aud.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-4 bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl p-4 flex items-center justify-between max-w-lg">
-                <div>
-                  <div className="text-sm font-bold text-zinc-800 dark:text-white">Hiển thị công khai (Published)</div>
-                  <div className="text-xs text-zinc-500 mt-0.5">Sách sẽ kích hoạt và hiển thị trên bảng tin.</div>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" checked={form.published} onChange={e => set('published', e.target.checked)} className="sr-only peer" />
-                  <div className="w-11 h-6 bg-zinc-200 peer-focus:outline-none rounded-full peer dark:bg-white/10 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-500"></div>
-                </label>
-              </div>
-            </div>
-
-          </div>
-        </div>
+        </aside>
       </div>
-    </div>
+    </form>
   );
 }

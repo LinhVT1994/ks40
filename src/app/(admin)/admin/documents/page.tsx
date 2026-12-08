@@ -4,13 +4,12 @@ import { Plus } from 'lucide-react';
 import AdminHeader from '@/features/admin/components/AdminHeader';
 import DocumentsClient from '@/features/admin/components/DocumentsClient';
 import SeriesClient from '@/features/admin/components/SeriesClient';
-import BookClient from '@/features/admin/components/BookClient';
 import { getAdminArticlesAction, getPendingArticlesCountAction } from '@/features/admin/actions/article';
 import { getAllSeriesAction } from '@/features/admin/actions/series';
-import { getAllBooksAction } from '@/features/admin/actions/book';
 import { ArticleStatus } from '@prisma/client';
 import DocumentsTabs from '@/features/admin/components/DocumentsTabs';
 import { getTopicTreeAction } from '@/features/admin/actions/topic';
+import { redirect } from 'next/navigation';
 
 const ARTICLE_TABS = ['articles', 'pending', 'admin'] as const;
 
@@ -20,8 +19,9 @@ export default async function AdminDocumentsPage({
   searchParams: Promise<{ search?: string; topicId?: string; status?: string; page?: string; tab?: string }>;
 }) {
   const params  = await searchParams;
+  // Books have a page of their own now.
+  if (params.tab === 'books') redirect('/admin/books');
   const tab     = params.tab === 'series' ? 'series'
-                : params.tab === 'books'  ? 'books'
                 : params.tab === 'pending' ? 'pending'
                 : params.tab === 'admin'   ? 'admin'
                 : 'articles';
@@ -41,15 +41,12 @@ export default async function AdminDocumentsPage({
     ...(tab === 'articles' && status ? { status } : {}),
   } : undefined;
 
-  const [{ articles, total, totalPages }, series, books, topics, pendingCount] = await Promise.all([
+  const [{ articles, total, totalPages }, series, topics, pendingCount] = await Promise.all([
     articleQueryOptions
       ? getAdminArticlesAction(articleQueryOptions)
       : Promise.resolve({ articles: [], total: 0, totalPages: 0 }),
     tab === 'series'
       ? getAllSeriesAction()
-      : Promise.resolve([]),
-    tab === 'books'
-      ? getAllBooksAction()
       : Promise.resolve([]),
     getTopicTreeAction(),
     getPendingArticlesCountAction(),
@@ -65,7 +62,7 @@ export default async function AdminDocumentsPage({
           <div>
             <h1 className="text-2xl font-bold text-zinc-800 dark:text-white font-display">Quản lý Nội dung</h1>
             <p className="text-sm text-zinc-500 mt-1">
-              {isArticleTab ? `${total} bài viết` : tab === 'series' ? `${series.length} series` : `${books.length} cuốn sách`} trong hệ thống
+              {isArticleTab ? `${total} bài viết` : `${series.length} series`} trong hệ thống
             </p>
           </div>
           {isArticleTab && (
@@ -90,10 +87,8 @@ export default async function AdminDocumentsPage({
             currentPage={page}
             topics={topics}
           />
-        ) : tab === 'series' ? (
-          <SeriesClient series={series} />
         ) : (
-          <BookClient books={books} />
+          <SeriesClient series={series} />
         )}
       </div>
     </>

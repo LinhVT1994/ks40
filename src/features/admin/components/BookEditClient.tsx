@@ -91,7 +91,7 @@ export default function BookEditClient({ book }: BookEditProps) {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-zinc-200 dark:border-white/5 pb-6">
           <div className="flex items-center gap-4">
             <Link
-              href="/admin/documents?tab=books"
+              href="/admin/books"
               className="p-2.5 bg-zinc-100 dark:bg-white/5 text-zinc-500 hover:text-zinc-800 dark:hover:text-white rounded-2xl transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />

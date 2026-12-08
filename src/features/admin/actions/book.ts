@@ -111,7 +111,7 @@ export async function createBookAction(data: BookFormData): Promise<ActionResult
       authorId:    (user as { id: string }).id,
     },
   });
-  revalidatePath('/admin/documents');
+  revalidatePath('/admin/books');
   return { success: true, id: book.id };
 }
 
@@ -137,7 +137,7 @@ export async function updateBookAction(id: string, data: Partial<BookFormData>):
       ...(data.format && Object.values(BookFormat).includes(data.format) && { format: data.format }),
     },
   });
-  revalidatePath('/admin/documents');
+  revalidatePath('/admin/books');
   revalidatePath(`/books/${data.slug ?? book.slug}`);
   return { success: true, id };
 }
@@ -145,7 +145,7 @@ export async function updateBookAction(id: string, data: Partial<BookFormData>):
 export async function deleteBookAction(id: string): Promise<ActionResult> {
   await requireAdmin();
   await db.book.delete({ where: { id } });
-  revalidatePath('/admin/documents');
+  revalidatePath('/admin/books');
   return { success: true, id };
 }
 
@@ -238,7 +238,7 @@ export async function deleteChapterAction(id: string): Promise<ActionResult> {
     remaining.map((c, i) => db.chapter.update({ where: { id: c.id }, data: { order: i + 1 } }))
   );
 
-  revalidatePath('/admin/documents');
+  revalidatePath('/admin/books');
   return { success: true, id };
 }
 

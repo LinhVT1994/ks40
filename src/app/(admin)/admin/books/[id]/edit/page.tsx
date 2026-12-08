@@ -13,7 +13,7 @@ export default async function BookEditPage({ params }: { params: Promise<{ id: s
       <AdminHeader
         breadcrumb={[
           { label: 'Studio', href: '/admin/overview' },
-          { label: 'Nội dung', href: '/admin/documents?tab=books' },
+          { label: 'Sách', href: '/admin/books' },
           { label: 'Sửa Lộ trình' },
         ]}
       />

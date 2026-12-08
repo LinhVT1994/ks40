@@ -2,14 +2,13 @@
 
 import React from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { FileText, BookOpen, Library, Clock, UserCog } from 'lucide-react';
+import { FileText, BookOpen, Clock, UserCog } from 'lucide-react';
 
 const tabs = [
   { id: 'articles', label: 'Tất cả',      icon: FileText },
   { id: 'pending',  label: 'Chờ duyệt',   icon: Clock    },
   { id: 'admin',    label: 'Bài của Admin', icon: UserCog  },
   { id: 'series',   label: 'Series',       icon: BookOpen },
-  { id: 'books',    label: 'Sách',         icon: Library  },
 ] as const;
 
 type TabId = (typeof tabs)[number]['id'];

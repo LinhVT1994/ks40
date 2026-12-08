@@ -20,7 +20,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   ] },
   { label: 'Nội dung', items: [
     { href: '/admin/documents',     icon: FileText,        label: 'Bài viết' },
-    { href: '/admin/documents?tab=books', icon: Library,  label: 'Sách' },
+    { href: '/admin/books',         icon: Library,         label: 'Sách' },
     { href: '/admin/glossary',      icon: BookMarked,      label: 'Thuật ngữ' },
     { href: '/admin/shorts',        icon: Clapperboard,    label: 'Shorts' },
     { href: '/admin/prompts',       icon: Sparkles,        label: 'Prompt' },
@@ -42,14 +42,6 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     { href: '/admin/settings',      icon: Settings,        label: 'Cài đặt' },
   ] },
 ];
-
-/** Books live in a tab of the documents page: "Sách" lights up there and on /admin/books/…, "Bài viết" on the other tabs. */
-function navActive(href: string, pathname: string, tab: string | null): boolean {
-  const onBooks = pathname.startsWith('/admin/books/') || (pathname === '/admin/documents' && tab === 'books');
-  if (href === '/admin/documents?tab=books') return onBooks;
-  if (href === '/admin/documents') return !onBooks && pathname.startsWith('/admin/documents');
-  return pathname === href || pathname.startsWith(href + '/');
-}
 
 export default function AdminSidebar() {
   const [collapsed, setCollapsed] = useState(false);
@@ -92,7 +84,7 @@ export default function AdminSidebar() {
             <div key={group.label} className="space-y-0.5">
               <p className={`ui-admin-nav-heading ${collapsed ? 'lg:hidden' : ''}`}>{group.label}</p>
               {group.items.map(item => {
-                const isActive = navActive(item.href, pathname, searchParams.get('tab'));
+                const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
                 const Icon = item.icon;
                 return (
                   <Link key={item.href} href={item.href}
