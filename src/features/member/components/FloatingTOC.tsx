@@ -312,7 +312,7 @@ export default function FloatingTOC({
             ) : (
               <>
                 <Maximize2 className="w-3.5 h-3.5" />
-                <span>Focus</span>
+                <span>Tập trung</span>
               </>
             )}
             <kbd className="ml-auto text-[9px] opacity-40 bg-zinc-100 dark:bg-white/10 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-white/10 font-sans">F</kbd>

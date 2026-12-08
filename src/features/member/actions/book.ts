@@ -106,7 +106,7 @@ export async function getChapterAction(bookSlug: string, chapterSlug: string) {
     include: {
       chapters: {
         orderBy: { order: 'asc' },
-        select: { id: true, title: true, slug: true, order: true, isFree: true },
+        select: { id: true, title: true, slug: true, order: true, isFree: true, readTime: true },
       },
     },
   });
@@ -117,7 +117,8 @@ export async function getChapterAction(bookSlug: string, chapterSlug: string) {
   if (!chapter) return null;
 
   // Access check: free chapters open to all, others check audience
-  const hasAccess = chapter.isFree || audiences.includes(book.audience);
+  const canAccessBook = audiences.includes(book.audience);
+  const hasAccess = chapter.isFree || canAccessBook;
 
   // Fetch full content only if access granted
   const fullChapter = hasAccess
@@ -151,6 +152,7 @@ export async function getChapterAction(bookSlug: string, chapterSlug: string) {
     prev,
     next,
     hasAccess,
+    canAccessBook,
     readChapterIds,
   };
 }

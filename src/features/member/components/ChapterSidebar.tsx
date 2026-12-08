@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Circle, Lock, X, ChevronLeft } from 'lucide-react';
+import { Check, Lock, X, ChevronLeft } from 'lucide-react';
 
 type Chapter = {
   id: string;
@@ -18,6 +18,8 @@ type ChapterSidebarProps = {
   bookSlug: string;
   chapters: Chapter[];
   activeChapterSlug: string;
+  /** Every chapter is open to the reader; otherwise only free ones are, the rest show a lock. */
+  canAccessBook?: boolean;
   side?: 'left' | 'right';
   externalOpen?: boolean;
   onOpen?: () => void;
@@ -28,6 +30,7 @@ export default function ChapterSidebar({
   bookSlug, 
   chapters, 
   activeChapterSlug,
+  canAccessBook = true,
   side = 'left',
   externalOpen,
   onOpen,
@@ -86,11 +89,11 @@ export default function ChapterSidebar({
         }`}
         onClick={() => setIsOpen(true)}
         onMouseEnter={() => !externalOpen && setIsOpen(true)}
-        title="Curriculum"
+        title="Mục lục"
       >
         <div className={`select-none ${isLeft ? '-rotate-90' : 'rotate-90'} origin-center whitespace-nowrap opacity-20 group-hover:opacity-100 transition-opacity duration-300`}>
            <span className="text-[10px] font-semibold text-zinc-500 dark:text-slate-400 uppercase tracking-[0.6em] flex items-center gap-4">
-              <ChevronLeft className={`w-3 h-3 ${isLeft ? 'rotate-90' : '-rotate-90'}`} /> Curriculum
+              <ChevronLeft className={`w-3 h-3 ${isLeft ? 'rotate-90' : '-rotate-90'}`} /> Mục lục
            </span>
         </div>
       </div>
@@ -120,38 +123,32 @@ export default function ChapterSidebar({
           </button>
 
           <nav className="flex flex-col overflow-y-auto max-h-[80vh] px-5">
-            <div className="mb-6 flex items-center gap-3 text-[10px] font-semibold text-primary uppercase tracking-[0.4em]">
-               <div className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />
-               Curriculum
+            <div className="mb-5 px-3">
+              <p className="text-[13px] font-semibold text-ink">Mục lục</p>
+              <p className="mt-0.5 text-xs text-muted">Đã đọc {chapters.filter(c => c.isCompleted).length}/{chapters.length} chương</p>
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-ink/[0.08] dark:bg-white/10">
+                <div className="h-full rounded-full bg-emerald-500 transition-[width]" style={{ width: `${chapters.length ? (chapters.filter(c => c.isCompleted).length / chapters.length) * 100 : 0}%` }} />
+              </div>
             </div>
-            
-            <div className="space-y-1">
-              {chapters.map((chapter) => {
+
+            <div className="space-y-0.5">
+              {chapters.map((chapter, i) => {
                 const isActive = chapter.slug === activeChapterSlug;
+                const locked = !canAccessBook && !chapter.isFree;
                 return (
                   <Link
                     key={chapter.id}
                     href={`/books/${bookSlug}/${chapter.slug}`}
                     onClick={() => setIsOpen(false)}
-                    className="block relative py-2.5 transition-all duration-150 cursor-pointer group"
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`group relative block rounded-xl py-2 transition-colors duration-150 ${isActive ? 'bg-primary/[0.08]' : 'hover:bg-ink/[0.04] dark:hover:bg-white/[0.05]'}`}
                   >
-                    <div className={`flex flex-col justify-center transition-colors duration-150 px-3 ${
-                      isActive
-                        ? ''
-                        : 'opacity-70 group-hover:opacity-100'
-                    }`}>
-                      
-                      {/* Text */}
+                    <div className={`flex items-start gap-2.5 px-3 transition-opacity duration-150 ${isActive || !locked ? '' : 'opacity-60 group-hover:opacity-100'}`}>
+                      <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${
+                        chapter.isCompleted ? 'bg-emerald-500 text-white' : isActive ? 'bg-primary text-white' : 'bg-ink/[0.06] text-muted dark:bg-white/10'}`}>
+                        {chapter.isCompleted ? <Check className="h-3 w-3" strokeWidth={3} /> : i + 1}
+                      </span>
                       <div className="flex-1 min-w-0">
-                        <div className={`text-[9px] font-semibold uppercase tracking-widest mb-0.5 flex items-center gap-2 ${isActive ? 'text-primary' : 'text-zinc-500'}`}>
-                          Phase {String(chapter.order).padStart(2, '0')}
-                          {chapter.isCompleted && (
-                             <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                          )}
-                          {!chapter.isFree && false && (
-                             <Lock className="w-3 h-3 text-zinc-500" />
-                          )}
-                        </div>
                         <div className={`text-[13px] leading-snug line-clamp-2 font-semibold ${
                           isActive
                             ? 'text-primary'
@@ -160,6 +157,7 @@ export default function ChapterSidebar({
                           {chapter.title}
                         </div>
                       </div>
+                      {locked && <Lock className="mt-1 h-3 w-3 shrink-0 text-muted" aria-label="Cần mở khoá" />}
 
                     </div>
                   </Link>

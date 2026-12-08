@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { List, BookOpen, ChevronLeft, Maximize2, Timer } from 'lucide-react';
+import { List, BookOpen, ChevronLeft } from 'lucide-react';
 
 interface MobileNavHubProps {
   bookSlug: string;
@@ -37,7 +37,7 @@ export default function MobileNavHub({
             className="flex flex-col items-center gap-1 p-2 text-zinc-500 hover:text-primary transition-colors"
           >
             <ChevronLeft className="w-5 h-5" />
-            <span className="text-[9px] font-semibold uppercase tracking-widest">Back</span>
+            <span className="text-[10px] font-semibold">Sách</span>
           </Link>
 
           <div className="w-px h-8 bg-zinc-200/60 dark:bg-white/10" />
@@ -48,7 +48,7 @@ export default function MobileNavHub({
             className="flex flex-col items-center gap-1 p-2 text-zinc-500 dark:text-slate-400 hover:text-primary transition-colors"
           >
             <List className="w-5 h-5" />
-            <span className="text-[9px] font-semibold uppercase tracking-widest">TOC</span>
+            <span className="text-[10px] font-semibold">Trong chương</span>
           </button>
 
           {/* Syllabus Toggle */}
@@ -57,7 +57,7 @@ export default function MobileNavHub({
             className="flex flex-col items-center gap-1 p-2 text-zinc-500 dark:text-slate-400 hover:text-primary transition-colors"
           >
             <BookOpen className="w-5 h-5" />
-            <span className="text-[9px] font-semibold uppercase tracking-widest">Syllabus</span>
+            <span className="text-[10px] font-semibold">Mục lục</span>
           </button>
         </div>
       </div>

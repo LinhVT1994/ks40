@@ -395,7 +395,7 @@ export default function FocusMode({ readTime, headings, onToggleNotes }: { readT
               onMouseLeave={() => setShowLibrary(false)}
             >
               <div className="px-2 py-1.5 mb-2 border-b border-white/5 flex items-center justify-between">
-                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-[0.2em] opacity-80">Library</span>
+                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-[0.2em] opacity-80">Âm thanh</span>
                 {activeSound && (
                    <button 
                      onClick={() => setActiveSound(null)}
@@ -484,7 +484,7 @@ export default function FocusMode({ readTime, headings, onToggleNotes }: { readT
         {/* Stopwatch & Time Left */}
         <div className="flex items-baseline gap-2.5 min-w-fit px-1">
           <div className="flex flex-col items-start translate-y-[-1px]">
-            <span className="text-[9px] font-semibold text-blue-400 uppercase tracking-[0.2em] leading-none mb-1.5 opacity-90">Session</span>
+            <span className="text-[9px] font-semibold text-blue-400 uppercase tracking-[0.2em] leading-none mb-1.5 opacity-90">Đã đọc</span>
             <span className="text-sm font-semibold text-white tabular-nums leading-none tracking-tight">
               {formatSessionTime(sessionTime)}
             </span>
@@ -493,9 +493,9 @@ export default function FocusMode({ readTime, headings, onToggleNotes }: { readT
           <div className="w-[1px] h-6 bg-white/10 self-center mx-1" />
 
           <div className="flex flex-col items-start opacity-70 translate-y-[-1px]">
-            <span className="text-[9px] font-semibold text-zinc-400 uppercase tracking-widest leading-none mb-1.5 opacity-90">Remain</span>
+            <span className="text-[9px] font-semibold text-zinc-400 uppercase tracking-widest leading-none mb-1.5 opacity-90">Còn lại</span>
             <span className="text-xs font-bold text-zinc-200 whitespace-nowrap leading-none">
-              ~{minutesLeft} min
+              ~{minutesLeft} phút
             </span>
           </div>
         </div>

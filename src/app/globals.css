@@ -1049,3 +1049,59 @@ blockquote:hover div:last-child::after {
 @keyframes community-heart-bounce { 0% { transform: scale(1); } 30% { transform: scale(1.45); } 60% { transform: scale(.9); } 100% { transform: scale(1); } }
 .community-heart-bounce { animation: community-heart-bounce .45s cubic-bezier(.2,.8,.2,1); }
 @media (prefers-reduced-motion: reduce) { .community-heart-burst, .community-heart-bounce { animation: none; } }
+
+/* ── "Đọc kiểu sách" (BookPager): a chapter laid out in pages with CSS columns ─────────────────────────── */
+.book-pages {
+  font-family: var(--book-font);
+  font-size: var(--book-size);
+  line-height: 1.68;
+  color: var(--book-ink);
+  text-align: justify;
+  text-wrap: pretty;
+  orphans: 2;
+  widows: 2;
+}
+.book-pages :where(p, li, blockquote, td, th, em, strong) { color: var(--book-ink) !important; }
+/* Boxes from the markdown (code, tables, callouts) take the page's paper, not the site's glass. */
+.book-pages :where(.ui-glass, .not-prose, pre, table) {
+  background: color-mix(in srgb, var(--book-ink) 5%, transparent) !important;
+  border-color: var(--book-line) !important; box-shadow: none !important; color: var(--book-ink) !important;
+}
+.book-pages :where(pre, pre *, .syntax-highlighter, .syntax-highlighter *) { background: transparent !important; }
+.book-pages :where(pre, pre span, code) { color: var(--book-ink) !important; }
+.book-pages :where(:not(pre) > code) { background: color-mix(in srgb, var(--book-ink) 9%, transparent) !important; border-color: transparent !important; }
+/* The markdown wraps the text in .prose, which sets its own size: the size the reader picked wins. */
+.book-pages .markdown-content { font-size: inherit !important; line-height: inherit !important; }
+.book-pages :where(p, li) { font-size: inherit !important; line-height: inherit !important; font-family: inherit !important; }
+.book-pages :where(p) { margin: 0 0 0.85em !important; text-indent: 0; }
+.book-pages :where(h1, h2, h3, h4) {
+  color: var(--book-ink) !important; font-family: var(--book-font) !important; text-align: left;
+  break-after: avoid; break-inside: avoid; line-height: 1.25 !important; margin: 1.4em 0 0.6em !important;
+}
+.book-pages :where(h2) { font-size: 1.35em !important; }
+.book-pages :where(h3) { font-size: 1.15em !important; }
+.book-pages .book-chapter-title { font-size: 1.75em !important; font-weight: 600 !important; margin: 0 0 1.4em !important; letter-spacing: -0.015em; }
+.book-pages .book-chapter-no { display: block; font-size: 0.42em; font-weight: 500; letter-spacing: 0.02em; color: var(--book-muted); margin-bottom: 0.7em; font-family: var(--font-reading); }
+.book-pages a { color: var(--book-link) !important; }
+/* Nothing wider than a page, nothing split across two. */
+.book-pages * { max-width: 100% !important; }
+/* Pictures, code and quotes stay whole on a page; a table may run on to the next page, a row at a time. */
+.book-pages :where(img, figure, pre, blockquote, .not-prose:not(:has(table)), li, tr) { break-inside: avoid; }
+.book-pages img { max-height: 62vh !important; width: auto !important; height: auto; margin: 1em auto !important; object-fit: contain; box-shadow: none !important; border-radius: 0.75rem; }
+.book-pages :where(.not-prose) { margin-block: 1em !important; }
+.book-pages :where(pre, [class*="max-h-"]) { max-height: 58vh !important; }
+.book-pages :where([class*="h-[300px]"], [class*="h-[420px]"]) { height: 40vh !important; }
+.book-pages :where(blockquote) { border-color: var(--book-line) !important; }
+.book-pages hr { border-color: var(--book-line) !important; }
+/* One unbreakable block (inline-block never splits across columns). */
+.book-pages .book-end { display: inline-block; width: 100%; text-align: center; font-size: 0.8em; margin-top: 2.4em; color: var(--book-muted); font-family: var(--font-reading); letter-spacing: 0.02em; }
+
+/* A table wider than the page scrolls inside it rather than being cut off. */
+/* A scrolling box cannot be split across pages: tables fit the column instead, their text wrapping. */
+.book-pages :where(div:has(> table), .not-prose:has(table)) { overflow: visible !important; break-inside: auto !important; }
+.book-pages table { width: 100% !important; min-width: 0 !important; table-layout: auto; }
+/* Frosted glass cannot be drawn across a page break: plain paper tint instead.  */
+.book-pages { --glass-blur: none; --glass-shadow: none; }
+.book-pages :where(td, th) { overflow-wrap: anywhere; }
+.book-pages :where(td, th) code { white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important; }
+.book-pages table { font-size: 0.82em; }

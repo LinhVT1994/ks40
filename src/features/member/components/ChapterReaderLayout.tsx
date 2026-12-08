@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import ChapterSidebar from './ChapterSidebar';
 import ChapterReader from './ChapterReader';
@@ -12,13 +12,28 @@ import ChapterNotesPanel from './notes/ChapterNotesPanel';
 import InlineNoteEditor from './notes/InlineNoteEditor';
 import NotePopover from './notes/NotePopover';
 import HighlightActionToolbar from './notes/HighlightActionToolbar';
+import { saveChapterProgressAction } from '@/features/member/actions/book';
+
+/** The reader's last choice of scroll or pages, kept on this device so the next chapter opens the same way. */
+
+type ChapterLink = { title: string; slug: string } | null;
 
 interface ChapterReaderLayoutProps {
-  book: any;
-  currentChapter: any;
-  prevChapter: any;
-  nextChapter: any;
-  headings: any[];
+  book: {
+    title: string; slug: string; audience: string;
+    chapters: { id: string; title: string; slug: string; order: number; isFree: boolean; isCompleted: boolean }[];
+  };
+  currentChapter: { id: string; title: string; slug: string; content: string; readTime: number };
+  prevChapter: ChapterLink;
+  nextChapter: ChapterLink;
+  headings: { level: number; text: string; id: string }[];
+  /** This chapter's text came back (free, or the book is open to the reader). */
+  hasAccess: boolean;
+  /** Every chapter is open to the reader, not just the free ones. */
+  canAccessBook: boolean;
+  signedIn: boolean;
+  /** Already marked read: nothing to save. */
+  alreadyRead: boolean;
 }
 
 export default function ChapterReaderLayout({ 
@@ -26,7 +41,11 @@ export default function ChapterReaderLayout({
   currentChapter, 
   prevChapter, 
   nextChapter,
-  headings 
+  headings,
+  hasAccess,
+  canAccessBook,
+  signedIn,
+  alreadyRead,
 }: ChapterReaderLayoutProps) {
   const [syllabusOpen, setSyllabusOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
@@ -36,6 +55,33 @@ export default function ChapterReaderLayout({
   const [hoveredHighlight, setHoveredHighlight] = useState<{ element: HTMLElement; rect: DOMRect } | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isHoveringRef = useRef(false);
+  const index = book.chapters.findIndex(c => c.slug === currentChapter.slug);
+  const [done, setDone] = useState(alreadyRead);
+  const canPage = hasAccess && !!currentChapter.content;
+
+  // Reading progress, saved once per chapter.
+  const saving = useRef(false);
+  const markRead = useCallback(() => {
+    if (!signedIn || !hasAccess || alreadyRead || saving.current) return;
+    saving.current = true;
+    saveChapterProgressAction(currentChapter.id).then(r => { if (r.success) setDone(true); else saving.current = false; });
+  }, [signedIn, hasAccess, alreadyRead, currentChapter.id]);
+
+  // Scrolling: a chapter counts as read once its end comes into view (or the page is too short to scroll).
+  useEffect(() => {
+    if (!signedIn || !hasAccess || alreadyRead) return;
+    const check = () => {
+      if (saving.current) return;
+      const el = document.documentElement;
+      const end = document.querySelector('[data-chapter-end]');
+      const reached = end ? end.getBoundingClientRect().top < window.innerHeight : (el.scrollTop + el.clientHeight) / el.scrollHeight >= 0.85;
+      if (reached) markRead();
+    };
+    // Give the markdown a moment to render before judging a short page.
+    const t = setTimeout(check, 2500);
+    window.addEventListener('scroll', check, { passive: true });
+    return () => { clearTimeout(t); window.removeEventListener('scroll', check); };
+  }, [currentChapter.id, signedIn, hasAccess, alreadyRead, markRead]);
 
   // ── Global Event Handlers ─────────────────────────────────────
   useEffect(() => {
@@ -275,9 +321,17 @@ export default function ChapterReaderLayout({
         <main className="flex-1 min-w-0 xl:w-[48rem] xl:flex-none" data-focus-main>
           <ChapterReader
             bookSlug={book.slug}
+            bookTitle={book.title}
+            audience={book.audience}
             chapter={currentChapter}
+            index={index}
+            total={book.chapters.length}
             prevChapter={prevChapter}
             nextChapter={nextChapter}
+            hasAccess={hasAccess}
+            signedIn={signedIn}
+            done={done}
+            bookModeHref={canPage ? `/read/${book.slug}/${currentChapter.slug}` : undefined}
           />
         </main>
 
@@ -287,8 +341,9 @@ export default function ChapterReaderLayout({
         <ChapterSidebar
           bookTitle={book.title}
           bookSlug={book.slug}
-          chapters={book.chapters}
+          chapters={book.chapters.map(c => (c.id === currentChapter.id && done ? { ...c, isCompleted: true } : c))}
           activeChapterSlug={currentChapter.slug}
+          canAccessBook={canAccessBook}
           side="right"
           externalOpen={syllabusOpen}
           onOpen={() => setSyllabusOpen(true)}
@@ -299,7 +354,7 @@ export default function ChapterReaderLayout({
       {/* Mobile Navigation Hub (Floating Bottom Bar) */}
       <MobileNavHub 
         bookSlug={book.slug}
-        progress={Math.round(((currentChapter.order - 1) / book.chapters.length) * 100)}
+        progress={book.chapters.length ? Math.round(((index + 1) / book.chapters.length) * 100) : 0}
         onToggleSyllabus={() => {
           setTocOpen(false); // Only one open at a time for mobile
           setSyllabusOpen(!syllabusOpen);
