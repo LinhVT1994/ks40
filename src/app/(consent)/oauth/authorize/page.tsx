@@ -81,11 +81,19 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         {app} muốn truy cập tài khoản Lenote của bạn
       </h1>
 
-      <div className="mt-6 flex items-center gap-3 rounded-2xl bg-zinc-50 px-3.5 py-3 text-left dark:bg-white/5">
-        <Avatar src={user.image} name={user.name} size={36} />
+      <div className="mt-6 flex items-center gap-3.5 rounded-2xl bg-white/80 p-3 pr-4 text-left shadow-[0_1px_2px_rgba(0,0,0,.04),0_6px_16px_-8px_rgba(0,0,0,.12)] ring-1 ring-zinc-900/[0.06] dark:bg-white/[0.04] dark:shadow-none dark:ring-white/10">
+        <span className="relative shrink-0">
+          <span className="block rounded-full ring-2 ring-white dark:ring-white/10">
+            <Avatar src={user.image} name={user.name} size={44} />
+          </span>
+          <span className="absolute -bottom-0.5 -right-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white dark:ring-zinc-900">
+            <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
+          </span>
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{user.name}</p>
-          <p className="truncate text-xs text-zinc-500">{user.email}</p>
+          <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-slate-500">Đăng nhập với</p>
+          <p className="mt-0.5 truncate text-[15px] font-semibold text-zinc-900 dark:text-white">{user.name}</p>
+          <p className="truncate text-xs text-zinc-500 dark:text-slate-400">{user.email}</p>
         </div>
       </div>
 
