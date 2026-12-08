@@ -64,37 +64,97 @@ const FORBIDDEN: { re: RegExp; what: string }[] = [
 ];
 
 /**
- * Lenote's look for LaTeX books: sans headings in navy, warm grey text with air between lines, light callout boxes
- * with a coloured edge, coloured bullets, quiet rules in tables, and \chuong{Chương 1}{Tiêu đề}{câu dẫn} to open a
- * chapter. Authors may still set anything themselves.
+ * Lenote's look for LaTeX books, an editorial one: chapters open on a page in one soft colour with a hand-drawn
+ * picture (\\trangchuong), headings in a light serif, a calm serif body with room between lines, small sans
+ * subheadings, cream callouts, tables in a rounded frame with a sand header (\\bang), small page numbers.
+ * Open fonts with Vietnamese (Source Serif, Source Sans). Authors may still set anything themselves.
  */
 const THEME = String.raw`
-\definecolor{lnnavy}{HTML}{1F2A44}
-\definecolor{lntext}{HTML}{33415C}
-\definecolor{lnmuted}{HTML}{6B7280}
-\RequirePackage{titlesec}
+\usetikzlibrary{decorations.pathmorphing}
+\setmainfont{SourceSerifPro}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Semibold,ItalicFont=*-Regular,BoldItalicFont=*-Semibold,ItalicFeatures={FakeSlant=0.16},BoldItalicFeatures={FakeSlant=0.16}]
+\setsansfont{SourceSansPro}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Semibold,ItalicFont=*-Regular,BoldItalicFont=*-Semibold,ItalicFeatures={FakeSlant=0.16},BoldItalicFeatures={FakeSlant=0.16}]
+\newfontfamily\displayfont{SourceSerifPro-Light.otf}
+\definecolor{lnink}{HTML}{1F1E1C}
+\definecolor{lntext}{HTML}{2B2A27}
+\definecolor{lnmuted}{HTML}{6F6B64}
+\definecolor{lncream}{HTML}{F7F3EC}
+\definecolor{lnsand}{HTML}{EDE6DA}
+\definecolor{lnrule}{HTML}{D8D1C5}
+\definecolor{lnclay}{HTML}{D7845F}
+\definecolor{lnlilac}{HTML}{CDCBDD}
+\definecolor{lnsage}{HTML}{BCD3CA}
+\definecolor{lnperi}{HTML}{8C87C9}
+\definecolor{lnpeach}{HTML}{EECBB6}
+\definecolor{lnteal}{HTML}{6E9F8D}
+\RequirePackage{titlesec,fancyhdr}
+\geometry{margin=16mm,top=18mm,bottom=18mm}
 \AtBeginDocument{\color{lntext}}
-\setlength{\parskip}{0.7em}
-\linespread{1.18}\selectfont
-\titleformat{\section}{\sffamily\bfseries\fontsize{15}{19}\selectfont\color{lnnavy}}{}{0pt}{}
-\titlespacing*{\section}{0pt}{1.2em}{0.35em}
-\titleformat{\subsection}{\sffamily\bfseries\normalsize\color{lnblue}}{}{0pt}{}
-\titlespacing*{\subsection}{0pt}{0.9em}{0.2em}
-\setlist[itemize]{label={\color{lnblue}\raisebox{0.15ex}{\scriptsize$\bullet$}}, leftmargin=5mm, itemsep=0.25em, topsep=0.2em}
-\setlist[enumerate]{label={\color{lnblue}\sffamily\bfseries\arabic*.}, leftmargin=6mm, itemsep=0.25em, topsep=0.2em}
-\renewcommand{\arraystretch}{1.25}
-\setlength{\aboverulesep}{0.5ex}\setlength{\belowrulesep}{0.6ex}
-\setlength{\heavyrulewidth}{0.9pt}\setlength{\lightrulewidth}{0.5pt}
-\arrayrulecolor{lnline}
-\tcbset{enhanced, arc=2.5mm, outer arc=2.5mm, boxrule=0pt, leftrule=1.1mm,
-  colback=lnbluebg, colframe=lnblue, coltitle=lnnavy, left=4mm, right=4mm, top=2.2mm, bottom=2.2mm,
-  fonttitle=\sffamily\bfseries\footnotesize, attach title to upper={\par\vspace{0.6mm}},
-  before skip=0.9em, after skip=0.9em}
-\newcommand{\chuong}[3]{%
-  {\sffamily\bfseries\footnotesize\color{lnblue}\MakeUppercase{#1}\par}\vspace{2mm}%
-  {\sffamily\bfseries\fontsize{26}{31}\selectfont\color{lnnavy}#2\par}\vspace{3mm}%
-  {\color{lnblue}\rule{14mm}{1.2mm}\par}\vspace{3mm}%
-  {\large\itshape\color{lnmuted}#3\par}\vspace{5mm}}
+\fontsize{10.5}{15.5}\selectfont
+\setlength{\parskip}{0.75em}
+\renewcommand{\normalsize}{\fontsize{10.5}{15.5}\selectfont}
+\fancypagestyle{lenote}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[R]{\sffamily\fontsize{7}{8}\selectfont\color{lnmuted}\thepage}}
+\pagestyle{lenote}
+\titleformat{\section}{\displayfont\fontsize{22}{26}\selectfont\color{lnink}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0.2em}{0.9em}
+\titleformat{\subsection}{\sffamily\bfseries\fontsize{10.5}{13}\selectfont\color{lnink}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.15em}
+\setlist[itemize]{label={\color{lnink}\textbullet}, leftmargin=4.5mm, itemsep=0.3em, topsep=0.1em}
+\setlist[enumerate]{label={\arabic*.}, leftmargin=5mm, itemsep=0.3em, topsep=0.1em}
+\renewcommand{\arraystretch}{1.35}
+\arrayrulecolor{lnrule}
+\setlength{\heavyrulewidth}{0.6pt}\setlength{\lightrulewidth}{0.4pt}
+\tcbset{enhanced, arc=3mm, outer arc=3mm, boxrule=0.5pt, colback=lncream, colframe=lnrule, coltitle=lnink,
+  left=4mm, right=4mm, top=2.5mm, bottom=2.5mm, fonttitle=\sffamily\bfseries\small,
+  attach title to upper={\par\vspace{0.8mm}}, before skip=1em, after skip=1em}
+% A table in a rounded frame with a sand header row: \bang{XXr}{Cột & Cột & Cột}{dòng \\ dòng \\}
+% (X columns share the width; l, c, r keep their content's width.)
+\RequirePackage{tabularx}
+\newcommand{\bang}[3]{\begin{tcolorbox}[enhanced, arc=3mm, boxrule=0.5pt, colframe=lnrule, colback=white, left=0mm, right=0mm, top=0mm, bottom=0mm, boxsep=0mm, before skip=1em, after skip=1em]%
+  \sffamily\small\setlength{\tabcolsep}{3mm}\renewcommand{\arraystretch}{1.5}%
+  \begin{tabularx}{\linewidth}{#1}\rowcolor{lnsand}#2\\ #3\end{tabularx}\end{tcolorbox}}
+% A chapter's opening page, all in one colour: \trangchuong{lnclay}{Chương 1}{Tên chương}{\hinhxucxac}
+\newcommand{\trangchuong}[4]{%
+  \clearpage\pagecolor{#1}\thispagestyle{empty}%
+  \vspace*{6mm}\begin{center}\begin{tikzpicture}[scale=1]#4\end{tikzpicture}\end{center}%
+  \vfill
+  {\sffamily\fontsize{8.5}{10}\selectfont\color{lnink}\MakeUppercase{#2}\par}\vspace{3mm}%
+  {\displayfont\fontsize{30}{34}\selectfont\color{lnink}#3\par}\vspace{2mm}%
+  \clearpage\pagecolor{white}}
+% ── Hand-drawn pictures: thick ink on a cream blob ──
+\tikzset{
+  ink/.style={line width=2.4pt, line cap=round, line join=round, draw=lnink,
+    decorate, decoration={random steps, segment length=6pt, amplitude=0.45pt}},
+  inkfill/.style={fill=lncream, draw=none},
+}
+\newcommand{\blob}[3]{\fill[lncream] plot[smooth cycle, tension=0.8] coordinates {(#1-#3,#2-0.85*#3) (#1+0.1,#2-#3) (#1+#3,#2-0.8*#3) (#1+1.05*#3,#2+0.1) (#1+0.9*#3,#2+0.9*#3) (#1-0.1,#2+1.02*#3) (#1-0.95*#3,#2+0.8*#3) (#1-1.05*#3,#2)};}
+\newcommand{\hinhxucxac}{%
+  \blob{0}{0}{2.6}
+  \begin{scope}[rotate=-12]
+    \filldraw[ink, fill=white] (-2.2,-1.2) rectangle (-0.2,0.8);
+    \foreach \p in {(-1.7,0.3),(-1.2,-0.2),(-0.7,-0.7)} \fill[lnink] \p circle (0.17);
+  \end{scope}
+  \begin{scope}[rotate=14, shift={(1.3,0.4)}]
+    \filldraw[ink, fill=white] (-0.9,-1) rectangle (1.1,1);
+    \foreach \p in {(-0.4,0.5),(0.6,0.5),(-0.4,-0.5),(0.6,-0.5),(0.1,0)} \fill[lnink] \p circle (0.17);
+  \end{scope}}
+\newcommand{\hinhcay}{%
+  \blob{0}{0}{2.6}
+  \draw[ink] (0,1.6) -- (-1.4,0.1) (0,1.6) -- (1.4,0.1) (-1.4,0.1) -- (-2,-1.4) (-1.4,0.1) -- (-0.7,-1.4) (1.4,0.1) -- (0.7,-1.4) (1.4,0.1) -- (2,-1.4);
+  \foreach \p in {(0,1.6),(-1.4,0.1),(1.4,0.1)} \filldraw[ink, fill=white] \p circle (0.38);
+  \foreach \p in {(-2,-1.5),(-0.7,-1.5),(0.7,-1.5)} \filldraw[ink, fill=white] \p circle (0.3);
+  \filldraw[ink, fill=lnink] (2,-1.5) circle (0.3);}
+\newcommand{\hinhbieudo}{%
+  \blob{0}{0}{2.6}
+  \draw[ink] (-2,-1.6) -- (2.1,-1.6);
+  \foreach \x/\h in {-1.5/0.5, -0.7/1.4, 0.1/2.2, 0.9/1.4, 1.7/0.5} \filldraw[ink, fill=white] (\x-0.3,-1.6) rectangle (\x+0.3,-1.6+\h);
+  \draw[ink] (-1.5,-0.7) .. controls (-0.6,1.6) and (0.8,1.6) .. (1.7,-0.7);}
+\newcommand{\hinhsach}{%
+  \blob{0}{0}{2.6}
+  \filldraw[ink, fill=white] (0,-1.2) -- (-2.1,-0.9) -- (-2.1,1.5) -- (0,1.2) -- cycle;
+  \filldraw[ink, fill=white] (0,-1.2) -- (2.1,-0.9) -- (2.1,1.5) -- (0,1.2) -- cycle;
+  \draw[ink] (-1.7,0.8) -- (-0.4,0.6) (-1.7,0.3) -- (-0.4,0.1) (0.4,0.6) -- (1.7,0.8) (0.4,0.1) -- (1.7,0.3);}
+% \chuong{Chương 1}{Tên}{câu dẫn}: a quieter opening on a white page.
+\newcommand{\chuong}[3]{{\sffamily\fontsize{8.5}{10}\selectfont\color{lnmuted}\MakeUppercase{#1}\par}\vspace{2mm}{\displayfont\fontsize{26}{30}\selectfont\color{lnink}#2\par}\vspace{2mm}{\itshape\color{lnmuted}#3\par}\vspace{6mm}}
 `;
 
 export class LatexError extends Error {

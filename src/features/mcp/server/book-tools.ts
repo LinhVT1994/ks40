@@ -77,11 +77,15 @@ Dùng cho sách có kiểu viết LaTeX. Gửi mã từng chương bằng write_
 - Chỉ phần thân (khuyên dùng): không có \\documentclass. Lenote đặt nó lên trang sách ${LATEX_PAGE.widthMm} × ${LATEX_PAGE.heightMm} mm (tỉ lệ 3:4), chữ Pagella 11pt, lề 14 mm, không số trang, và nạp sẵn: amsmath, amssymb, unicode-math, xcolor, graphicx, booktabs, array, enumitem, tikz (positioning, arrows.meta, shapes.geometric, shapes.misc, calc, trees, fit, backgrounds), tcolorbox (skins, breakable), và các kiểu TikZ theo màu Lenote: buoc, cauhoi (hình thoi), ketqua, ghichu, canhbao cho ô; noi cho mũi tên; nhan cho chữ trên đường; màu lnblue, lngreen, lnyellow, lnviolet, lnred, lnline.
 - Cả tài liệu: bắt đầu bằng \\documentclass{...}, tự chọn gói. Nên đặt khổ giấy tỉ lệ 3:4 (ví dụ \\usepackage[paperwidth=150mm,paperheight=200mm]{geometry}) để vừa khung đọc. Tiếng Việt cần fontspec với phông có dấu, ví dụ \\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic].
 
-## Giao diện có sẵn
-Tiêu đề \\section*, \\subsection* đã có màu và kiểu chữ của Lenote; đừng tự đổi phông hay màu chữ thân bài.
-Mở đầu chương: \\chuong{Chương 1}{Tên chương}{Một câu dẫn ngắn}.
-Hộp ghi chú: \\begin{tcolorbox}[title=Ghi nhớ] … \\end{tcolorbox}; đổi màu bằng colback=lngreenbg, colframe=lngreen (hoặc lnyellow, lnviolet, lnred). Không cần đặt fonttitle hay coltitle.
-Danh sách itemize/enumerate, bảng booktabs (\\toprule, \\midrule, \\bottomrule) đã được tô sẵn.
+## Giao diện có sẵn (phong cách tạp chí, nhẹ nhàng)
+Phông Source Serif / Source Sans, tiêu đề chữ có chân nét mảnh, thân bài nhiều khoảng thở, số trang nhỏ. Đừng tự đổi phông hay màu chữ thân bài.
+- Mở chương bằng một trang một màu có hình vẽ tay: \\trangchuong{màu}{Chương 1}{Tên chương}{\\hinhxucxac}
+  Màu: lnclay (cam đất), lnlilac (tím nhạt), lnsage (xanh xám), lnperi (tím xanh), lnpeach (hồng đào), lnteal (xanh lục). Đổi màu giữa các chương.
+  Hình: \\hinhxucxac (xúc xắc), \\hinhcay (sơ đồ cây), \\hinhbieudo (biểu đồ), \\hinhsach (sách mở); hoặc tự vẽ bằng TikZ với kiểu ink (nét mực vẽ tay) trên \\blob{x}{y}{bán kính} (mảng kem).
+- Mỗi trang nội dung: \\section*{Tiêu đề trang}, rồi \\subsection*{…} cho mục nhỏ.
+- Hộp ghi chú màu kem: \\begin{tcolorbox}[title=Ghi nhớ] … \\end{tcolorbox}; nhấn mạnh: thêm colback=lnpeach!45.
+- Bảng khung bo tròn, hàng đầu màu be: \\bang{XXr}{\\textbf{Cột} & \\textbf{Cột} & \\textbf{Cột}}{dòng & … \\\\ dòng & … \\\\} (X chia đều chiều rộng).
+- Sơ đồ TikZ: ô fill=lncream, draw=lnrule, rounded corners; mũi tên draw=lnink mảnh; điểm nhấn fill=lnpeach.
 
 ## Trang
 Mỗi trang PDF là một trang sách. Dùng \\newpage hoặc \\clearpage để sang trang mới; một trang một ý.
