@@ -91,8 +91,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
           </span>
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-slate-500">Đăng nhập với</p>
-          <p className="mt-0.5 truncate text-[15px] font-semibold text-zinc-900 dark:text-white">{user.name}</p>
+          <p className="truncate text-[15px] font-semibold text-zinc-900 dark:text-white">{user.name}</p>
           <p className="truncate text-xs text-zinc-500 dark:text-slate-400">{user.email}</p>
         </div>
       </div>
