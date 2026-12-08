@@ -450,6 +450,9 @@ export default function DesignStudio({ bookId, bookTitle, bookSlug, chapter, ini
             <Spline className="h-4 w-4" /><span>Nối</span>
           </ToolBtn>
         </div>
+        <Link href="?mode=latex" onClick={e => { if (dirty && !confirm('Bạn chưa lưu thay đổi. Vẫn chuyển sang LaTeX?')) e.preventDefault(); }}
+          title="Viết chương bằng LaTeX: công thức, bảng, hình TikZ"
+          className="inline-flex h-9 items-center rounded-lg px-2.5 font-serif text-sm font-semibold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/10">LaTeX</Link>
         <ToolBtn onClick={undo} title="Hoàn tác (⌘Z)" disabled={!past.current.length}><Undo2 className="h-4 w-4" /></ToolBtn>
         <ToolBtn onClick={redo} title="Làm lại (⇧⌘Z)" disabled={!future.current.length}><Redo2 className="h-4 w-4" /></ToolBtn>
         <a href={readHref} target="_blank" rel="noreferrer" title={dirty ? 'Lưu trước để xem bản mới nhất' : 'Xem như người đọc'}

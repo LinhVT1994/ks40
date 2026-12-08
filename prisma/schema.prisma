@@ -504,6 +504,8 @@ model Chapter {
   readTime      Int               @default(5)
   /// A chapter laid out page by page (colours, pictures, text boxes), as BookDesign JSON; null for a Markdown chapter.
   design        Json?
+  /// A chapter written in LaTeX: its source. The compiled pages are kept in `design` (one picture per page), its text in `content`.
+  latex         String?
   readHistories BookReadHistory[]
   book          Book              @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
