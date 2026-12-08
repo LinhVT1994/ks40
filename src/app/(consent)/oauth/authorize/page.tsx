@@ -29,8 +29,8 @@ function Pair({ name }: { name: string }) {
         </span>
         {[0, 1, 2].map(i => <span key={i} className="h-1 w-1 rounded-full bg-zinc-300 dark:bg-white/20" />)}
       </span>
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-black/[0.06] dark:bg-white/5 dark:ring-white/10">
-        <BrandLogo size={32} />
+      <span className="flex h-14 w-14 items-center justify-center">
+        <BrandLogo size={56} />
       </span>
     </div>
   );
