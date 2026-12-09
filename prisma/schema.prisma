@@ -58,6 +58,7 @@ model User {
   shorts                 Short[]
   prompts                Prompt[]
   promptLikes            PromptLike[]
+  aiTeams                AiTeam[]
   consultationSettings   ConsultationSettings?
   hostedConsultations    Consultation[]          @relation("ConsultationHost")
   bookedConsultations    Consultation[]          @relation("ConsultationGuest")
@@ -226,6 +227,7 @@ model Topic {
   glossaryTerms GlossaryTerm[]
   shorts        Short[]
   prompts       Prompt[]
+  aiTeams       AiTeam[]
 
   @@index([parentId])
 }
@@ -674,6 +676,58 @@ model PromptTag {
 
   @@id([promptId, tagId])
   @@index([tagId])
+}
+
+/// Đội AI (/tools/teams): a few bots that work one after another, each handing its result to the next. Members write
+/// them and send them for review, as with prompts; an admin publishes them.
+model AiTeam {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  name        String
+  /// One line: what the team is for.
+  description String
+  /// What the team hands back at the end, e.g. "Một bài blog đã biên tập, kèm tiêu đề SEO".
+  outcome     String?
+  topicId     String?
+  topic       Topic?         @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  authorId    String?
+  author      User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  status      ArticleStatus  @default(PUBLISHED)
+  /// Why an admin turned the team down, shown to its author until they send it again.
+  reviewNote  String?
+  copyCount   Int            @default(0)
+  /// Where the author put the user and the result on the graph: { start: {x, y}, end: {x, y} }, fractions of the canvas.
+  layout      Json?
+  /// Who may message whom besides the relay, in any direction: [{ from, to, when }], `from` and `to` being the bots'
+  /// `order`. At most TEAM_LIMITS.rounds exchanges per pair, then the team goes on.
+  links       Json?
+  members     AiTeamMember[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status, createdAt])
+  @@index([topicId])
+  @@index([authorId])
+}
+
+/// One bot of a team, in the order they work: it takes what the one before handed over and passes its own result on.
+model AiTeamMember {
+  id      String  @id @default(cuid())
+  teamId  String
+  team    AiTeam  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  order   Int
+  name    String
+  /// One line: its job in the team.
+  role    String
+  /// Its instructions, written like a prompt.
+  prompt  String
+  /// What it hands to the next bot (or back to the user, for the last one).
+  handoff String?
+  /// Where the author put it on the team's graph, as fractions of the canvas (0–1); empty means the default ring.
+  posX       Float?
+  posY       Float?
+
+  @@index([teamId, order])
 }
 
 enum FeedSpaceKind {

@@ -1,4 +1,5 @@
-import { BookOpen, Sparkles, type LucideIcon } from 'lucide-react';
+import { BookOpen, Sparkles, Users, type LucideIcon } from 'lucide-react';
+import { teamsEnabled } from './teams/lib/enabled';
 
 /*
  * The tools on /tools. Each tool lives in its own feature folder; this list only says how to show it.
@@ -23,13 +24,15 @@ export type Tool = {
 };
 
 export const TOOL_GROUPS: { key: ToolGroup; label: string; desc: string }[] = [
-  { key: 'ai', label: 'Làm việc với AI', desc: 'Prompt mẫu theo chủ đề, dùng ngay với Claude, ChatGPT.' },
+  { key: 'ai', label: 'Làm việc với AI', desc: teamsEnabled() ? 'Prompt mẫu và đội bot AI theo chủ đề, dùng ngay với Claude, ChatGPT.' : 'Prompt mẫu theo chủ đề, dùng ngay với Claude, ChatGPT.' },
   { key: 'lookup', label: 'Tra cứu', desc: 'Tra nhanh khái niệm chuyên ngành khi đọc tài liệu, làm việc.' },
 ];
 
 export const TOOLS: Tool[] = [
   { slug: 'prompts', name: 'Thư viện Prompt', desc: 'Prompt mẫu theo chủ đề: điền thông tin của bạn, copy hoặc mở thẳng trong Claude, ChatGPT.',
-    href: '/tools/prompts', icon: Sparkles, group: 'ai', access: 'all', badge: 'Mới' },
+    href: '/tools/prompts', icon: Sparkles, group: 'ai', access: 'all', ...(teamsEnabled() ? {} : { badge: 'Mới' }) },
+  ...(teamsEnabled() ? [{ slug: 'teams', name: 'Đội AI', desc: 'Nhiều bot làm nối tiếp nhau, bot trước giao kết quả cho bot sau. Copy từng bot hoặc chạy cả đội trong một lần.',
+    href: '/tools/teams', icon: Users, group: 'ai' as const, access: 'all' as const, badge: 'Mới' }] : []),
   { slug: 'glossary', name: 'Thuật ngữ', desc: 'Từ điển thuật ngữ chuyên ngành bằng tiếng Việt: CNTT, BIM, xây dựng, tài chính, y tế…',
     href: '/glossary', icon: BookOpen, group: 'lookup', access: 'all' },
 ];

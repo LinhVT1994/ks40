@@ -3,13 +3,13 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import BrandLogo from '@/components/shared/BrandLogo';
+import { teamsEnabled } from '@/features/tools/teams/lib/enabled';
 import { communityEnabled } from '@/features/community/lib/enabled';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, FileText, Users, MessageSquare,
   Settings, PanelLeftClose, PanelLeftOpen, ArrowUpRight,
-  Activity, Bell, Share2, BarChart3, BookMarked, Wallet, Store, Brain, Clapperboard, Sparkles, Rss, Library,
-} from 'lucide-react';
+  Activity, Bell, Share2, BarChart3, BookMarked, Wallet, Store, Brain, Clapperboard, Sparkles, Rss, Library, UsersRound } from 'lucide-react';
 
 type NavItem = { href: string; icon: React.ElementType; label: string };
 
@@ -24,6 +24,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     { href: '/admin/glossary',      icon: BookMarked,      label: 'Thuật ngữ' },
     { href: '/admin/shorts',        icon: Clapperboard,    label: 'Shorts' },
     { href: '/admin/prompts',       icon: Sparkles,        label: 'Prompt' },
+    ...(teamsEnabled() ? [{ href: '/admin/teams', icon: UsersRound, label: 'Đội AI' }] : []),
     ...(communityEnabled() ? [{ href: '/admin/feed', icon: Rss, label: 'Feed' }] : []),
     { href: '/admin/comments',      icon: MessageSquare,   label: 'Bình luận' },
     { href: '/admin/shares',        icon: Share2,          label: 'Chia sẻ file' },

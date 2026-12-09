@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { SITE_URL } from '@/lib/seo';
 import { communityUrl } from '@/features/community/lib/host';
 import { communityEnabled } from '@/features/community/lib/enabled';
+import { teamsEnabled } from '@/features/tools/teams/lib/enabled';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Static routes
@@ -13,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/glossary`,  changeFrequency: 'weekly',  priority: 0.8 },
     { url: `${SITE_URL}/tools`,  changeFrequency: 'monthly',  priority: 0.5 },
     { url: `${SITE_URL}/tools/prompts`,  changeFrequency: 'weekly',  priority: 0.7 },
+    ...(teamsEnabled() ? [{ url: `${SITE_URL}/tools/teams`, changeFrequency: 'weekly' as const, priority: 0.6 }] : []),
     { url: `${SITE_URL}/mcp`,       changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/shop`,      changeFrequency: 'daily',   priority: 0.7 },
     { url: `${SITE_URL}/authors`,   changeFrequency: 'weekly',  priority: 0.6 },
@@ -73,6 +75,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority:        0.6,
   }));
 
+  const teams = !teamsEnabled() ? [] : await db.aiTeam.findMany({ where: { status: 'PUBLISHED' }, select: { slug: true, updatedAt: true } });
+  const teamRoutes: MetadataRoute.Sitemap = teams.map(t => ({
+    url: `${SITE_URL}/tools/teams/${t.slug}`, lastModified: t.updatedAt, changeFrequency: 'monthly', priority: 0.6,
+  }));
+
   // Prompt library landing pages: one per topic and per kind of work that has published prompts.
   const [promptTopicRows, promptTaskRows] = await Promise.all([
     db.topic.findMany({ where: { enabled: true, prompts: { some: { status: 'PUBLISHED' } } }, select: { slug: true } }),
@@ -126,5 +133,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority:        0.6,
   }));
 
-  return [...staticRoutes, ...articleRoutes, ...topicRoutes, ...glossaryRoutes, ...promptRoutes, ...promptLandingRoutes, ...feedRoutes, ...productRoutes, ...profileRoutes];
+  return [...staticRoutes, ...articleRoutes, ...topicRoutes, ...glossaryRoutes, ...promptRoutes, ...promptLandingRoutes, ...teamRoutes, ...feedRoutes, ...productRoutes, ...profileRoutes];
 }

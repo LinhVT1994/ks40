@@ -2,6 +2,7 @@ import { auth } from './auth';
 import { NextResponse } from 'next/server';
 import { BRAIN_PREFIX, brainHostRoute, brainOrigin, isBrainHost } from './features/brain/lib/host';
 import { COMMUNITY_PREFIX, communityHostRoute, isCommunityHost, mainOriginFor } from './features/community/lib/host';
+import { teamsEnabled } from './features/tools/teams/lib/enabled';
 import { communityEnabled } from './features/community/lib/enabled';
 
 /** The main site's origin, for sending old community-host links back to Lenote. */
@@ -52,6 +53,11 @@ export default auth((request) => {
     // status (a notFound() in the layout alone would come after the page started streaming with a 200).
     const to = request.nextUrl.clone();
     to.pathname = '/_community-hidden';
+    return NextResponse.rewrite(to, { status: 404 });
+  } else if (!teamsEnabled() && /^\/(tools|admin)\/teams(\/|$)/.test(pathname)) {
+    // Đội AI is hidden for now (features/tools/teams/lib/enabled.ts): a 404, as for Cộng đồng above.
+    const to = request.nextUrl.clone();
+    to.pathname = '/_teams-hidden';
     return NextResponse.rewrite(to, { status: 404 });
   } else if (/^\/community\/members\/?$/.test(pathname)) {
     // The members list was here for a while, behind a permanent (308) redirect from /authors that browsers remember:

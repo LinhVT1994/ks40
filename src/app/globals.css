@@ -1118,3 +1118,28 @@ blockquote:hover div:last-child::after {
 @keyframes consent-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 .consent-shield { animation: consent-pop 2.1s ease-in-out infinite; animation-delay: .9s; }
 @media (prefers-reduced-motion: reduce) { .consent-dot, .consent-halo, .consent-shield { animation: none; } .consent-dot { opacity: 1; } .consent-halo { display: none; } }
+
+/* Đội AI relay: the wire between two bots, coloured from one to the next, with dashes flowing towards the next. */
+.team-wire { position: relative; width: 2px; border-radius: 2px; background: linear-gradient(to bottom, var(--from), var(--to)); }
+.team-wire::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: repeating-linear-gradient(to bottom, rgb(255 255 255 / .85) 0 4px, transparent 4px 10px);
+  background-size: 100% 20px; animation: team-flow .9s linear infinite;
+}
+.dark .team-wire::after { background: repeating-linear-gradient(to bottom, rgb(0 0 0 / .55) 0 4px, transparent 4px 10px); background-size: 100% 20px; }
+@keyframes team-flow { from { background-position-y: 0; } to { background-position-y: 20px; } }
+.team-grid-bg { background-image: radial-gradient(rgb(15 23 42 / .07) 1px, transparent 1px); background-size: 16px 16px; }
+.dark .team-grid-bg { background-image: radial-gradient(rgb(255 255 255 / .06) 1px, transparent 1px); }
+@media (prefers-reduced-motion: reduce) { .team-wire::after { animation: none; } }
+.team-fade { animation: team-fade .3s ease-out; }
+@keyframes team-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .team-fade { animation: none; } }
+.team-dash { animation: team-dash 1s linear infinite; }
+@keyframes team-dash { to { stroke-dashoffset: -14; } }
+.team-pulse { animation: team-pulse 1.8s ease-out infinite; }
+@keyframes team-pulse { from { opacity: .45; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }
+@media (prefers-reduced-motion: reduce) { .team-dash, .team-pulse { animation: none; } }
+.team-scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 9999px; background: #fff; box-shadow: 0 0 0 3px rgb(255 255 255 / .15); }
+.team-scrub::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 9999px; background: #fff; }
+.team-scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 9999px; background: #fff; box-shadow: 0 0 0 3px rgb(255 255 255 / .15); }
+.team-scrub::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 9999px; background: #fff; }
