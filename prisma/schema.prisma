@@ -49,6 +49,7 @@ model User {
   onboarding             UserOnboarding?
   contributorApplication ContributorApplication?
   notes                  Note[]
+  noteBoards             NoteBoard[]
   topicFollows           TopicFollow[]
   ratings                ArticleRating[]
   articleAnnotations     ArticleAnnotation[]
@@ -100,10 +101,55 @@ model Note {
   title     String?
   content   String
   color     String   @default("yellow")
+  /// A sticky note stuck on a page: the page's path (no query), and where on it: `x` a fraction of the page's width,
+  /// `y` pixels from its top. Empty for a note that is not on a page.
+  path      String?
+  x         Float?
+  y         Float?
+  /// Folded down to a small tab on the page.
+  collapsed Boolean  @default(false)
+  /// Pinned to the top of the member's notebook (Sổ note).
+  pinned    Boolean  @default(false)
+  /// On a status board (NoteBoard kind "lanes"): the id of the lane it is in; `y` is then its order in the lane.
+  lane      String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linksFrom NoteLink[] @relation("NoteLinkFrom")
+  linksTo   NoteLink[] @relation("NoteLinkTo")
 
+  @@index([userId])
+  @@index([userId, path])
+}
+
+/// A board of the member's notebook beyond the first. "free": sticky notes laid anywhere, on the path
+/// "/notes/board/<id>". "lanes": a status board, cards in lanes (`lanes`: [{ id, name, emoji }]) on "/notes/lanes/<id>".
+model NoteBoard {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  emoji     String   @default("📌")
+  kind      String   @default("free")
+  lanes     Json?
+  /// How wide a status board's lanes are: "auto" (they share the board's width), "narrow", "normal" or "wide".
+  laneWidth String   @default("auto")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// A thread drawn between two of the member's sticky notes on a board.
+model NoteLink {
+  id        String   @id @default(cuid())
+  userId    String
+  fromId    String
+  toId      String
+  createdAt DateTime @default(now())
+  from      Note     @relation("NoteLinkFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to        Note     @relation("NoteLinkTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId])
   @@index([userId])
 }
 
@@ -535,6 +581,8 @@ model ArticleAnnotation {
   color          String   @default("yellow")
   note           String?
   isPublic       Boolean  @default(false)
+  /// Pinned to the top of the member's notebook (Sổ note).
+  pinned         Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

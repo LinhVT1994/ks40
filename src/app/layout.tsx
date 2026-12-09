@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Inter, Dancing_Script } from "next/font/google";
+import { Inter, Dancing_Script, Patrick_Hand } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import SessionProvider from "@/components/SessionProvider";
 import JsonLd from "@/components/shared/JsonLd";
@@ -8,6 +8,7 @@ import MaterialIconsCss from "@/components/MaterialIconsCss";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_TAGLINE, SITE_KEYWORDS, ogCardUrl } from "@/lib/seo";
 import { auth } from "@/auth";
 import { BRAND_LOGO_VERSION } from '@/lib/brand';
+import { NOTE_STYLE_BOOT } from '@/features/notes/styleList';
 import "./globals.css";
 
 const inter = Inter({
@@ -19,6 +20,14 @@ const dancingScript = Dancing_Script({
   subsets: ["latin"],
   variable: "--font-signature",
   weight: ["400", "500", "600", "700"],
+});
+
+// The hand notes are written in: sticky notes, margin notes and the notebook. Fetched only where a note shows.
+const handFont = Patrick_Hand({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-hand",
+  weight: "400",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -78,6 +87,7 @@ import ProductivityHub from "@/components/shared/ProductivityHub";
 import { NotesProvider } from "@/context/NotesContext";
 import GlobalNotesSidebar from "@/components/shared/GlobalNotesSidebar";
 import GlobalScratchpad from "@/components/shared/GlobalScratchpad";
+import StickyNotes from "@/features/notes/StickyNotes";
 import { Suspense } from "react";
 
 import { Toaster } from "sonner";
@@ -89,8 +99,10 @@ export default async function RootLayout({
 }>) {
   const session = await auth();
   return (
-    <html lang="vi" suppressHydrationWarning className={`${inter.variable} ${dancingScript.variable}`}>
+    <html lang="vi" suppressHydrationWarning className={`${inter.variable} ${dancingScript.variable} ${handFont.variable}`}>
       <body className={`font-sans antialiased min-h-screen flex flex-col relative bg-background-light dark:bg-background-dark text-zinc-800 dark:text-white transition-colors duration-300 overflow-x-hidden`}>
+        {/* The chosen look of notes, on the page before it paints. */}
+        <script dangerouslySetInnerHTML={{ __html: NOTE_STYLE_BOOT }} />
         {/* Google tag (gtag.js) */}
         <Script async src="https://www.googletagmanager.com/gtag/js?id=G-5TFV08TJ3B" />
         <Script id="google-analytics">
@@ -144,6 +156,7 @@ export default async function RootLayout({
                 <ProductivityHub />
                 <GlobalNotesSidebar />
                 <GlobalScratchpad />
+                <StickyNotes />
               </Suspense>
             </NotesProvider>
             <Toaster

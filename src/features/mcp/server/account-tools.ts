@@ -13,6 +13,7 @@ import { articleUrl, day } from './format';
 import { card } from './tools';
 import { signEditorToken } from './editor-token';
 import { analyticsTool } from './analytics-tool';
+import { notesTool } from './notes-tool';
 import { imageTools } from './image-tools';
 import { ARTICLE_UI, ARTICLE_VIEW_SCHEMA, type ArticleCard, type ArticleView } from './ui';
 
@@ -226,7 +227,8 @@ export function accountTools(viewer: Viewer): Tool[] {
     },
   };
 
-  const stats = viewer.isWriter ? [analyticsTool(viewer)] : [];
+  // The caller's own notebook, for everyone signed in; a writer's analytics too.
+  const stats = [notesTool(viewer), ...(viewer.isWriter ? [analyticsTool(viewer)] : [])];
   if (!canWrite) return [me, listMine, getMine, ...stats];
 
   // The view's SEO screen for one of the viewer's own articles: what Google and share cards show, the score and what to fix.

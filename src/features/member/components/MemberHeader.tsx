@@ -7,9 +7,9 @@ import type { Session } from 'next-auth';
 import {
   ArrowUpRight, Bookmark, Brain, Clapperboard, Compass, FolderOpen, History,
   Library, LayoutGrid, Menu, MessagesSquare, Moon, PenLine, Search, Settings, ShieldCheck, ShoppingCart, Store, Sun, Users, X,
-  type LucideIcon,
-} from 'lucide-react';
+  type LucideIcon, NotebookPen } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { notesEntryUrl } from '@/features/notes/host';
 import { communityEntryUrl } from '@/features/community/lib/host';
 import { communityEnabled } from '@/features/community/lib/enabled';
 import { useThemeSwitch } from '@/hooks/useThemeSwitch';
@@ -127,6 +127,7 @@ export default function MemberHeader({
   const personalNav: NavItem[] = [
     { href: '/bookmarks', label: 'Bài viết đã lưu', icon: Bookmark },
     { href: '/history', label: 'Lịch sử đọc', icon: History },
+    { href: notesEntryUrl(), label: 'Sổ note', icon: NotebookPen },
     ...(user?.canWrite || user?.role === 'ADMIN' ? [{ href: '/write/shorts', label: 'Short của tôi', icon: Clapperboard }] : []),
     ...(showBrainLink(user?.role) ? [{ href: brainEntryUrl(), label: 'Brain', icon: Brain }] : []),
     { href: '/cart', label: 'Giỏ hàng', icon: ShoppingCart },

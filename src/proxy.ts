@@ -4,6 +4,7 @@ import { BRAIN_PREFIX, brainHostRoute, brainOrigin, isBrainHost } from './featur
 import { COMMUNITY_PREFIX, communityHostRoute, isCommunityHost, mainOriginFor } from './features/community/lib/host';
 import { teamsEnabled } from './features/tools/teams/lib/enabled';
 import { communityEnabled } from './features/community/lib/enabled';
+import { NOTES_PREFIX, isNotesHost, notesHostRoute, notesOrigin } from './features/notes/host';
 
 /** The main site's origin, for sending old community-host links back to Lenote. */
 const mainOrigin = () => (process.env.NEXT_PUBLIC_BASE_URL || 'https://lenote.dev').replace(/\/+$/, '');
@@ -35,6 +36,30 @@ export default auth((request) => {
       rewritten.headers.set('X-Robots-Tag', 'noindex, nofollow');
       return rewritten;
     }
+  } else if (isNotesHost(request.headers.get('host'))) {
+    // notes.lenote.dev: "/x" is served by /notes/x; /notes/x redirects to its short form. Private: out of search.
+    if (pathname === '/robots.txt') {
+      return new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } });
+    }
+    const route = notesHostRoute(request.nextUrl.pathname);
+    if (route.kind === 'redirect') {
+      const to = request.nextUrl.clone();
+      to.pathname = route.to;
+      return NextResponse.redirect(to, 308);
+    }
+    if (route.kind === 'rewrite') {
+      const to = request.nextUrl.clone();
+      to.pathname = route.to;
+      const rewritten = NextResponse.rewrite(to);
+      rewritten.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return rewritten;
+    }
+  } else if (notesOrigin() && (pathname === NOTES_PREFIX || pathname.startsWith(`${NOTES_PREFIX}/`))) {
+    // Sổ note has its own host: send /notes/... there.
+    const raw = request.nextUrl.pathname;
+    const to = new URL(raw.slice(NOTES_PREFIX.length) || '/', notesOrigin()!);
+    to.search = request.nextUrl.search;
+    return NextResponse.redirect(to, 308);
   } else if (isCommunityHost(request.headers.get('host'))) {
     // Cộng đồng is part of Lenote again (lenote.dev/community), no longer a host of its own: an old community.lenote.dev
     // link goes to the same page there ("/x" → /community/x, a Lenote page as it is).

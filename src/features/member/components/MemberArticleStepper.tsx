@@ -359,7 +359,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
       )}
 
       {/* Main Content Area */}
-      <div ref={scrollContainerRef} className={`flex-1 ${step !== 1 ? 'overflow-hidden' : 'overflow-y-auto scroll-smooth'}`}>
+      <div ref={scrollContainerRef} data-note-surface className={`relative flex-1 ${step !== 1 ? 'overflow-hidden' : 'overflow-y-auto scroll-smooth'}`}>
         <div className={`${step !== 1 ? 'w-full h-full flex flex-col' : 'max-w-4xl mx-auto py-12 px-4 md:px-12'}`}>
           {/* Rejection Feedback Banner - Only show in Step 1 */}
           {step === 1 && editArticle?.status === 'REJECTED' && editArticle?.rejectionReason && (

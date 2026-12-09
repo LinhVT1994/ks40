@@ -4,6 +4,8 @@ import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallba
 import { AnimatePresence, motion } from 'framer-motion';
 import { useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
+import MarginNotes from '@/features/notes/MarginNotes';
+import { plainText } from '@/features/notes/lib';
 import TextSelectionToolbar from '@/features/member/components/notes/TextSelectionToolbar';
 import InlineNoteEditor from '@/features/member/components/notes/InlineNoteEditor';
 import NotePopover from '@/features/member/components/notes/NotePopover';
@@ -127,6 +129,7 @@ function wrapRangeWithMarks(
   }
 
   for (const t of textNodes) {
+    rememberBlockText(t);
     const isStart = t === range.startContainer;
     const isEnd = t === range.endContainer;
     const startOffset = isStart ? range.startOffset : 0;
@@ -254,6 +257,60 @@ function applyHighlightToDOM(
   }
 }
 
+/*
+ * Wrapping a passage empties or splits React's own text node, and the text goes into nodes React does not know: the
+ * <mark>, and the rest of a split text. When React later renders that paragraph again it writes its own text back in
+ * full, and beside it those nodes stay behind: the passage shows twice. So each block's text is remembered before its
+ * first mark goes in. Once React's own nodes alone hold that text again, the nodes it does not know are stale: they
+ * are taken out, for the highlights to be put back in.
+ */
+function rememberBlockText(node: Node) {
+  const block = (node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement)?.closest<HTMLElement>('[data-annotation-target]');
+  if (block && block.dataset.annText === undefined) block.dataset.annText = block.textContent ?? '';
+}
+
+const isReactNode = (n: Node) => Object.keys(n).some(k => k.startsWith('__reactFiber$'));
+
+/** An element React gave one string as children, writing it as its text: that string. */
+function reactLeafText(el: Node): string | null {
+  const key = Object.keys(el).find(k => k.startsWith('__reactProps$'));
+  const children = key ? (el as unknown as Record<string, { children?: unknown }>)[key]?.children : undefined;
+  return typeof children === 'string' || typeof children === 'number' ? String(children) : null;
+}
+
+/**
+ * The text React's own nodes under `el` hold, and the nodes it does not know that sit among them. In an element whose
+ * text React wrote as one string, that string counts only when a text node there holds it whole: a freshly wrapped
+ * one does not, so it never looks stale.
+ */
+function reactTextOf(el: Node, strays: Node[]): string {
+  let text = '';
+  for (const child of Array.from(el.childNodes)) {
+    if (!isReactNode(child)) { strays.push(child); continue; }
+    if (child.nodeType === Node.TEXT_NODE) { text += (child as Text).data; continue; }
+    const leaf = reactLeafText(child);
+    if (leaf === null) { text += reactTextOf(child, strays); continue; }
+    const whole = Array.from(child.childNodes).find(n => n.nodeType === Node.TEXT_NODE && (n as Text).data === leaf);
+    if (!whole) { text += '\u0000'; continue; }
+    text += leaf;
+    child.childNodes.forEach(n => { if (n !== whole) strays.push(n); });
+  }
+  return text;
+}
+
+function dropStaleMarks(container: Element): boolean {
+  let dropped = false;
+  for (const block of Array.from(container.querySelectorAll<HTMLElement>('[data-annotation-target][data-ann-text]'))) {
+    const was = block.dataset.annText ?? '';
+    if ((block.textContent ?? '') === was) continue;
+    const strays: Node[] = [];
+    if (reactTextOf(block, strays) !== was || !strays.length) continue;
+    strays.forEach(n => n.parentNode?.removeChild(n));
+    dropped = true;
+  }
+  return dropped;
+}
+
 function removeMarkFromDOM(markEl: HTMLElement) {
   const parent = markEl.parentNode;
   if (!parent) return;
@@ -351,7 +408,7 @@ export default function ArticleAnnotationLayer({
   } | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isHoveringRef = useRef(false);
-  const { scrollToNoteId, setScrollToNoteId, openSidebar } = useNotes();
+  const { scrollToNoteId, setScrollToNoteId, openSidebar, openScratchpad } = useNotes();
   const searchParams = useSearchParams();
 
   useEffect(() => {
@@ -424,6 +481,26 @@ export default function ArticleAnnotationLayer({
       }
     }
   }, [articleId, annotations, publicAnnotations]);
+
+  // When React renders a highlighted paragraph again, take out the marks it left stale and put the highlights back.
+  const latestAnnotations = useRef({ annotations, publicAnnotations });
+  useEffect(() => { latestAnnotations.current = { annotations, publicAnnotations }; }, [annotations, publicAnnotations]);
+  useEffect(() => {
+    const container = containerRef.current?.querySelector(CONTENT_SELECTOR) ?? containerRef.current;
+    if (!container) return;
+    let frame = 0;
+    const heal = () => {
+      frame = 0;
+      if (!dropStaleMarks(container)) return;
+      const present = new Set(Array.from(container.querySelectorAll<HTMLElement>('mark[data-annotation-id]')).map(m => m.dataset.annotationId));
+      const { annotations: mine, publicAnnotations: theirs } = latestAnnotations.current;
+      for (const ann of mine) if (!present.has(ann.id)) applyHighlightToDOM(ann, container, false);
+      for (const ann of theirs) if (!present.has(ann.id)) applyHighlightToDOM(ann, container, true);
+    };
+    const mo = new MutationObserver(() => { if (!frame) frame = requestAnimationFrame(heal); });
+    mo.observe(container, { childList: true, subtree: true, characterData: true });
+    return () => { mo.disconnect(); if (frame) cancelAnimationFrame(frame); };
+  }, [articleId]);
 
 
   // Unified Interaction Handler (Event Delegation)
@@ -802,6 +879,12 @@ export default function ArticleAnnotationLayer({
       )}
 
       {memoizedChildren}
+
+      {/* The reader's own notes, in the margin beside their passages. */}
+      {session && (
+        <MarginNotes containerRef={containerRef} onEdit={openScratchpad}
+          notes={annotations.filter(a => a.note && plainText(a.note))} />
+      )}
 
       <GlossarySubmissionModal
         isOpen={isGlossaryModalOpen}

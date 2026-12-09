@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { FileEdit, LayoutGrid, Maximize2, Moon, Sun, Timer, X } from 'lucide-react';
+import { FileEdit, LayoutGrid, Maximize2, Moon, StickyNote, Sun, Timer, X } from 'lucide-react';
+import { ADD_NOTE_EVENT } from '@/features/notes/lib';
+import { browserOnNotesHost, canonicalPath, notesBase, notesHref } from '@/features/notes/host';
 import { useNotes } from '@/context/NotesContext';
 import { useThemeSwitch } from '@/hooks/useThemeSwitch';
 
@@ -15,7 +17,7 @@ import { useThemeSwitch } from '@/hooks/useThemeSwitch';
 
 const noop = () => () => {};
 
-const HIDE_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/write', '/admin', '/onboarding', '/embed'];
+const HIDE_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/onboarding', '/embed'];
 const TIMER_KEY = 'ks-global-timer';
 
 function timerRunning() {
@@ -28,6 +30,7 @@ function timerRunning() {
 
 export default function ProductivityHub() {
   const pathname = usePathname();
+  const router = useRouter();
   const { data: session } = useSession();
   const { toggleSidebar } = useNotes();
   const { isDark, toggle: toggleTheme } = useThemeSwitch();
@@ -98,6 +101,11 @@ export default function ProductivityHub() {
       action: run(() => window.dispatchEvent(new CustomEvent('toggle-focus-mode'))) }] : []),
     { key: 'timer', label: 'Hẹn giờ', hint: 'Đếm giờ đọc, học', icon: Timer, on: timerOn,
       action: run(() => window.dispatchEvent(new CustomEvent('toggle-global-timer'))) },
+    { key: 'sticky', label: 'Dán note', hint: 'Dán một tờ note lên trang này', icon: StickyNote, on: false,
+      // The notebook's list holds no sticky notes: its board does.
+      action: run(() => (canonicalPath(pathname, browserOnNotesHost()) === '/notes'
+        ? router.push(notesHref(notesBase(browserOnNotesHost()), '/board'))
+        : window.dispatchEvent(new CustomEvent(ADD_NOTE_EVENT)))) },
     { key: 'notes', label: 'Ghi chú', hint: 'Sổ ghi chú bên cạnh', icon: FileEdit, on: false,
       action: run(toggleSidebar) },
   ];
@@ -124,7 +132,7 @@ export default function ProductivityHub() {
             key={t.key}
             type="button"
             role="menuitemcheckbox"
-            aria-checked={t.key === 'notes' ? undefined : t.on}
+            aria-checked={t.key === 'notes' || t.key === 'sticky' ? undefined : t.on}
             tabIndex={open ? 0 : -1}
             onClick={t.action}
             className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-900/5 dark:hover:bg-white/10"

@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useThemeSwitch } from "@/hooks/useThemeSwitch";
 import { useSession } from "next-auth/react";
-import { Sun, Moon, User, Settings, LogOut, ShieldCheck, CalendarClock, Receipt, Store, Wallet, Brain, MessagesSquare } from "lucide-react";
+import { Sun, Moon, User, Settings, LogOut, ShieldCheck, CalendarClock, Receipt, Store, Wallet, Brain, MessagesSquare, NotebookPen } from "lucide-react";
 import { communityEntryUrl } from "@/features/community/lib/host";
+import { notesEntryUrl } from "@/features/notes/host";
 import { communityEnabled } from "@/features/community/lib/enabled";
 import { signOut } from "next-auth/react";
 import Avatar from "@/components/shared/Avatar";
@@ -118,6 +119,13 @@ export default function UserMenu() {
               >
                 <User className="w-4 h-4" /> Trang cá nhân
               </a>
+              <Link
+                href={notesEntryUrl()}
+                className="w-full flex items-center gap-3 px-3 py-2 text-sm text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors"
+                onClick={() => setIsOpen(false)}
+              >
+                <NotebookPen className="w-4 h-4" /> Sổ note
+              </Link>
             {showBrainLink(role) && (
               <a
                 href={brainEntryUrl()}

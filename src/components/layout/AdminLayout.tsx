@@ -11,7 +11,7 @@ export default function AdminLayout({
       <React.Suspense fallback={<div className="ui-admin-sidebar hidden w-60 shrink-0 lg:block" />}>
         <AdminSidebar />
       </React.Suspense>
-      <main className="flex-1 flex flex-col h-screen overflow-y-auto overflow-x-auto w-full relative">
+      <main data-note-surface className="flex-1 flex flex-col h-screen overflow-y-auto overflow-x-auto w-full relative">
         {children}
       </main>
     </div>
