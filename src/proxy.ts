@@ -1,5 +1,5 @@
 import { auth } from './auth';
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
 import { BRAIN_PREFIX, brainHostRoute, brainOrigin, isBrainHost } from './features/brain/lib/host';
 import { COMMUNITY_PREFIX, communityHostRoute, isCommunityHost, mainOriginFor } from './features/community/lib/host';
 import { teamsEnabled } from './features/tools/teams/lib/enabled';
@@ -9,7 +9,7 @@ import { NOTES_PREFIX, isNotesHost, notesHostRoute, notesOrigin } from './featur
 /** The main site's origin, for sending old community-host links back to Lenote. */
 const mainOrigin = () => (process.env.NEXT_PUBLIC_BASE_URL || 'https://lenote.dev').replace(/\/+$/, '');
 
-export default auth((request) => {
+const signedIn = auth((request) => {
   let pathname: string;
   try { pathname = decodeURIComponent(request.nextUrl.pathname); }
   catch { return new NextResponse(null, { status: 400 }); }
@@ -17,44 +17,7 @@ export default auth((request) => {
   if (/^\/uploads\/(files|shared)(\/|$)/i.test(pathname)) {
     return new NextResponse(null, { status: 404 });
   }
-  // brain.lenote.dev: "/x" is served by /brain/x; /brain/x redirects to its short form.
-  if (isBrainHost(request.headers.get('host'))) {
-    // Brain is private and not public yet: keep the whole host out of search engines.
-    if (pathname === '/robots.txt') {
-      return new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } });
-    }
-    const route = brainHostRoute(request.nextUrl.pathname);
-    if (route.kind === 'redirect') {
-      const to = request.nextUrl.clone();
-      to.pathname = route.to;
-      return NextResponse.redirect(to, 308);
-    }
-    if (route.kind === 'rewrite') {
-      const to = request.nextUrl.clone();
-      to.pathname = route.to;
-      const rewritten = NextResponse.rewrite(to);
-      rewritten.headers.set('X-Robots-Tag', 'noindex, nofollow');
-      return rewritten;
-    }
-  } else if (isNotesHost(request.headers.get('host'))) {
-    // notes.lenote.dev: "/x" is served by /notes/x; /notes/x redirects to its short form. Private: out of search.
-    if (pathname === '/robots.txt') {
-      return new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } });
-    }
-    const route = notesHostRoute(request.nextUrl.pathname);
-    if (route.kind === 'redirect') {
-      const to = request.nextUrl.clone();
-      to.pathname = route.to;
-      return NextResponse.redirect(to, 308);
-    }
-    if (route.kind === 'rewrite') {
-      const to = request.nextUrl.clone();
-      to.pathname = route.to;
-      const rewritten = NextResponse.rewrite(to);
-      rewritten.headers.set('X-Robots-Tag', 'noindex, nofollow');
-      return rewritten;
-    }
-  } else if (notesOrigin() && (pathname === NOTES_PREFIX || pathname.startsWith(`${NOTES_PREFIX}/`))) {
+  if (notesOrigin() && (pathname === NOTES_PREFIX || pathname.startsWith(`${NOTES_PREFIX}/`))) {
     // Sổ note has its own host: send /notes/... there.
     const raw = request.nextUrl.pathname;
     const to = new URL(raw.slice(NOTES_PREFIX.length) || '/', notesOrigin()!);
@@ -103,6 +66,65 @@ export default auth((request) => {
   }
   return response;
 });
+
+/**
+ * The hosts of their own (brain.lenote.dev, notes.lenote.dev), served here before the sign-in check. next-auth
+ * (`auth` below) hands its handler the request with its address moved to AUTH_URL/NEXTAUTH_URL (https://lenote.dev),
+ * and Next only serves a rewrite itself when it keeps the request's own origin: one to lenote.dev would be fetched
+ * over the internet instead, and a redirect would leave the host. So these are done on the request as it came.
+ * Their pages check sign-in themselves; their sign-in pages and API pass on to the rest below.
+ */
+function ownHost(request: NextRequest): NextResponse | null {
+  const host = request.headers.get('host');
+  if (!isBrainHost(host) && !isNotesHost(host)) return null;
+  let pathname: string;
+  try { pathname = decodeURIComponent(request.nextUrl.pathname); }
+  catch { return new NextResponse(null, { status: 400 }); }
+  // brain.lenote.dev: "/x" is served by /brain/x; /brain/x redirects to its short form.
+  if (isBrainHost(host)) {
+    // Brain is private and not public yet: keep the whole host out of search engines.
+    if (pathname === '/robots.txt') {
+      return new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } });
+    }
+    const route = brainHostRoute(request.nextUrl.pathname);
+    if (route.kind === 'redirect') {
+      const to = request.nextUrl.clone();
+      to.pathname = route.to;
+      return NextResponse.redirect(to, 308);
+    }
+    if (route.kind === 'rewrite') {
+      const to = request.nextUrl.clone();
+      to.pathname = route.to;
+      const rewritten = NextResponse.rewrite(to);
+      rewritten.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return rewritten;
+    }
+  } else if (isNotesHost(host)) {
+    // notes.lenote.dev: "/x" is served by /notes/x; /notes/x redirects to its short form. Private: out of search.
+    if (pathname === '/robots.txt') {
+      return new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } });
+    }
+    const route = notesHostRoute(request.nextUrl.pathname);
+    if (route.kind === 'redirect') {
+      const to = request.nextUrl.clone();
+      to.pathname = route.to;
+      return NextResponse.redirect(to, 308);
+    }
+    if (route.kind === 'rewrite') {
+      const to = request.nextUrl.clone();
+      to.pathname = route.to;
+      const rewritten = NextResponse.rewrite(to);
+      rewritten.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return rewritten;
+    }
+  }
+  return null;
+}
+
+export default function proxy(request: NextRequest, event: NextFetchEvent) {
+  // next-auth types its handler as a route's; as the proxy, Next calls it with the request and this event.
+  return ownHost(request) ?? signedIn(request, event as unknown as Parameters<typeof signedIn>[1]);
+}
 
 export const config = {
   // Bỏ qua static files và _next internals
