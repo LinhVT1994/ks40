@@ -13,33 +13,28 @@ import { play } from './sounds';
 import DrawLayer from './DrawLayer';
 import BoardFrame from './BoardFrame';
 import { toast } from 'sonner';
-import { ARRANGE_EVENT, ARRANGEMENTS, NOTES_COUNT_EVENT, PAPER, PAGE_LIMITS, type Arrangement, type BoardPage } from './lib';
+import { ARRANGE_EVENT, ARRANGEMENTS, NOTES_COUNT_EVENT, PAGE_LIMITS, type Arrangement, type BoardPage } from './lib';
 import IconPicker from './IconPicker';
 import NoteIcon from './NoteIcon';
 import { notesHref } from './host';
 import { addPageAction, deleteBoardAction, deletePageAction, orderPagesAction, renameBoardAction, renamePageAction } from './actions';
 import type { NotebookBoard } from './server';
+import PremiumUpsell from './premium/Upsell';
 
 /** The address of a board in the notebook: "/board" for the first, "/board/<id>" for the others. */
 export const boardHref = (base: string, b: Pick<NotebookBoard, 'id'>) => notesHref(base, b.id ? `/board/${b.id}` : '/board');
 
-export default function NoteBoard({ canStick, base, board, pages, page, count }: { canStick: boolean; base: string; board: NotebookBoard; pages: BoardPage[]; page: BoardPage; count: number }) {
-  if (!canStick) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-8">
-        <div className="note-paper note-tilt relative max-w-sm px-7 pb-7 pt-9 text-center shadow-[0_20px_40px_-22px_rgb(0_0_0/0.5)]"
-          style={{ ['--paper' as string]: PAPER.purple.bg, ['--tape' as string]: PAPER.purple.tape, ['--tilt' as string]: '-1.5deg', color: PAPER.purple.ink }}>
-          <span className="note-tape" aria-hidden />
-          <p className="text-4xl" aria-hidden>🔮</p>
-          <h1 className="mt-3 text-lg font-semibold">Bảng note dành cho hội viên Premium</h1>
-          <p className="note-hand mt-2 text-[19px] leading-snug opacity-80">Ghim note tự do lên bảng, kéo đi đâu tuỳ thích. Sổ note thì bạn vẫn dùng thoải mái!</p>
-          <Link href={notesHref(base, '/')} className="ui-pill ui-pill-primary mt-5 inline-flex">Về Sổ note</Link>
-        </div>
-      </div>
-    );
-  }
+export default function NoteBoard({ premium, locked = false, base, board, pages, page, count }: {
+  /** Sổ note Premium: more pages on the board. */
+  premium: boolean;
+  /** A Free member on a board (or page) of Premium's: the way to Premium instead, their notes there kept. */
+  locked?: boolean;
+  base: string; board: NotebookBoard; pages: BoardPage[]; page: BoardPage; count: number;
+}) {
+  if (locked) return <PremiumUpsell base={base} emoji={board.emoji} title={page.id ? `${board.name} · ${page.name}` : board.name}
+    body="Bảng và trang này cần Sổ note Premium. Note của bạn vẫn được giữ nguyên, gia hạn là mở lại ngay." />;
 
-  return <FreeBoard key={page.path} count={count} path={page.path} pageBar={<PageBar board={board} base={base} pages={pages} page={page} />} />;
+  return <FreeBoard key={page.path} count={count} path={page.path} pageBar={<PageBar board={board} base={base} pages={pages} page={page} premium={premium} />} />;
 }
 
 /** A free board: the notes on it are StickyNotes'; its "Trang trí" and arrange buttons ("Dán note" is in the sidebar), and a word on how it works while it is empty. */
@@ -83,7 +78,7 @@ function FreeBoard({ count, path, pageBar }: { count: number; path: string; page
  * a dot for each page, and + to add one. The page's name opens the list of pages, where one is renamed, dragged to
  * another place (the first page stays first) or thrown away; a double click on the name renames the open page.
  */
-export function PageBar({ board, base, pages, page }: { board: NotebookBoard; base: string; pages: BoardPage[]; page: BoardPage }) {
+export function PageBar({ board, base, pages, page, premium }: { board: NotebookBoard; base: string; pages: BoardPage[]; page: BoardPage; premium: boolean }) {
   const router = useRouter();
   const href = (p: BoardPage) => boardHref(base, board) + (p.id ? `/p/${p.id}` : '');
   const [list, setList] = useState(pages);
@@ -206,10 +201,17 @@ export function PageBar({ board, base, pages, page }: { board: NotebookBoard; ba
               </li>
             ))}
           </ol>
-          <button type="button" onClick={() => void add()} disabled={busy || list.length >= PAGE_LIMITS.perBoard}
-            className="mt-1 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-zinc-500 hover:bg-black/[0.04] hover:text-zinc-900 disabled:opacity-40 dark:hover:bg-white/[0.06] dark:hover:text-white">
-            <span className="flex h-5 w-5 items-center justify-center rounded-md border border-dashed border-current"><Plus size={12} /></span>Thêm trang
-          </button>
+          {premium ? (
+            <button type="button" onClick={() => void add()} disabled={busy || list.length >= PAGE_LIMITS.perBoard}
+              className="mt-1 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-zinc-500 hover:bg-black/[0.04] hover:text-zinc-900 disabled:opacity-40 dark:hover:bg-white/[0.06] dark:hover:text-white">
+              <span className="flex h-5 w-5 items-center justify-center rounded-md border border-dashed border-current"><Plus size={12} /></span>Thêm trang
+            </button>
+          ) : (
+            <Link href={notesHref(base, '/premium')} className="mt-1 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-zinc-500 hover:bg-black/[0.04] hover:text-zinc-900 dark:hover:bg-white/[0.06] dark:hover:text-white">
+              <span className="flex h-5 w-5 items-center justify-center rounded-md border border-dashed border-current"><Plus size={12} /></span>Thêm trang
+              <span className="ml-auto rounded-full bg-amber-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">✨ Premium</span>
+            </Link>
+          )}
         </div>
       )}
       <div className="flex items-center gap-0.5 rounded-full bg-white/90 p-1 shadow-[0_14px_34px_-16px_rgb(0_0_0/0.45),0_1px_3px_rgb(0_0_0/0.08)] ring-1 ring-black/[0.07] backdrop-blur dark:bg-zinc-900/90 dark:ring-white/10">
@@ -237,8 +239,15 @@ export function PageBar({ board, base, pages, page }: { board: NotebookBoard; ba
           ? <Link href={href(next)} aria-label={`Trang sau: ${next.name}`} title={next.name} className={turn}><ChevronRight size={17} /></Link>
           : <span className={`${turn} pointer-events-none opacity-30`} aria-hidden><ChevronRight size={17} /></span>)}
         <span className="mx-0.5 h-5 w-px bg-black/10 dark:bg-white/10" aria-hidden />
-        <button type="button" onClick={() => void add()} disabled={busy || list.length >= PAGE_LIMITS.perBoard} title="Thêm trang" aria-label="Thêm trang"
-          className={`${turn} disabled:opacity-40`}><Plus size={17} className={busy ? 'animate-spin' : ''} /></button>
+        {premium ? (
+          <button type="button" onClick={() => void add()} disabled={busy || list.length >= PAGE_LIMITS.perBoard} title="Thêm trang" aria-label="Thêm trang"
+            className={`${turn} disabled:opacity-40`}><Plus size={17} className={busy ? 'animate-spin' : ''} /></button>
+        ) : (
+          // More pages are Premium's: the + leads there, a small crown on it.
+          <Link href={notesHref(base, '/premium')} title="Thêm trang · Sổ note Premium" aria-label="Thêm trang (Sổ note Premium)" className={`${turn} relative`}>
+            <Plus size={17} /><span className="absolute -right-0.5 -top-0.5 text-[10px] leading-none" aria-hidden>✨</span>
+          </Link>
+        )}
       </div>
     </nav>
   );

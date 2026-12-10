@@ -11,6 +11,7 @@ import { useLayoutEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocalNotes } from './localNotes';
 import { LOCAL_BOARD_MOST, laySample, localDrawings } from './boardStore';
+import { markGuest } from './host';
 import DrawLayer from './DrawLayer';
 import BoardFrame from './BoardFrame';
 
@@ -20,7 +21,8 @@ export default function LocalBoard({ list }: { list: string }) {
   const [drawing, setDrawing] = useState(true);
   // The first time, the sample board, laid before the board is first painted (so "empty" never shows for a moment)
   // and before its drawing is read.
-  useLayoutEffect(() => { laySample(); }, []);
+  // And this browser is marked as one that uses the notebook: its home is now the notebook, not the landing page.
+  useLayoutEffect(() => { laySample(); markGuest(); }, []);
   return (
     <BoardFrame>
       <DrawLayer path="/notes/board" drawing={drawing} onDone={() => setDrawing(false)} store={localDrawings} photos={false} />

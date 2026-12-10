@@ -12,8 +12,7 @@ export const metadata: Metadata = { title: 'Bảng note' };
 export default async function NoteBoardPage() {
   const [session, links] = await Promise.all([auth(), notesLinks()]);
   if (!session?.user?.id) return <LocalBoard list={notesHref(links.base, '/')} />;
-  const role = (session.user as { role?: string }).role;
   const [first] = await getBoards(session.user.id);
   const at = (await boardPageOf(session.user.id, first, ''))!;
-  return <NoteBoard canStick={role === 'PREMIUM' || role === 'ADMIN'} base={links.base} board={first} {...at} />;
+  return <NoteBoard premium={session.user.notesPremium === true} base={links.base} board={first} {...at} />;
 }

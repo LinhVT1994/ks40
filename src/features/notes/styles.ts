@@ -28,7 +28,21 @@ export function applyNoteStyle(style: NoteStyle) {
 export function setNoteStyle(style: NoteStyle) {
   try { localStorage.setItem(KEY, style); } catch { /* private mode: for this page only */ }
   applyNoteStyle(style);
+  shake();
   window.dispatchEvent(new Event(EVENT));
+}
+
+/** The notes on the page shake as they change into the new look, each a little after the last. */
+const SHAKE: Keyframe[] = [
+  { translate: '0 0', scale: '1' }, { translate: '-3px -1px', scale: '1.03', offset: 0.15 }, { translate: '3px 1px', offset: 0.3 },
+  { translate: '-2px 0', offset: 0.45 }, { translate: '2px -1px', offset: 0.6 }, { translate: '-1px 0', offset: 0.8 }, { translate: '0 0', scale: '1' },
+];
+function shake() {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  // On their own animations' terms (Web Animations): a CSS class would restart the drop-in some of them play.
+  document.querySelectorAll<HTMLElement>('.note-paper, [data-sticky-id]').forEach((el, i) => {
+    el.animate?.(SHAKE, { duration: 550, delay: (i % 4) * 40, easing: 'ease-in-out' });
+  });
 }
 
 function subscribe(onChange: () => void) {

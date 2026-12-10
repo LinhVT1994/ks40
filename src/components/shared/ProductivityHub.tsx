@@ -12,7 +12,7 @@ import { useThemeSwitch } from '@/hooks/useThemeSwitch';
 /*
  * Launcher: a floating button, bottom right, that opens the reading tools of Premium members and admins:
  * focus mode, the timer and notes, plus the light/dark switch (handy on pages without a header, like Brain).
- * Others don't get it, since every tool in it would be locked.
+ * A member with only Sổ note Premium gets it with "Dán note" alone. Others don't get it, since every tool in it would be locked.
  */
 
 const noop = () => () => {};
@@ -45,7 +45,9 @@ export default function ProductivityHub() {
   const ref = useRef<HTMLDivElement>(null);
 
   const role = (session?.user as { role?: string } | undefined)?.role;
-  const allowed = role === 'PREMIUM' || role === 'ADMIN';
+  const sitePremium = role === 'PREMIUM' || role === 'ADMIN';
+  // Sổ note Premium bought on its own sticks notes on every page: the launcher then holds that (and the theme) only.
+  const allowed = sitePremium || session?.user?.notesPremium === true;
   // Sổ note has its own way to everything (its account menu holds the light/dark switch): no hub there.
   const inNotebook = pathname.startsWith('/notes') || (hydrated && browserOnNotesHost());
   const hidden = !allowed || inNotebook || HIDE_PATHS.some(p => pathname.startsWith(p));
@@ -99,17 +101,17 @@ export default function ProductivityHub() {
 
   const run = (fn: () => void) => () => { fn(); setOpen(false); };
   const tools = [
-    ...(canFocus ? [{ key: 'focus', label: 'Tập trung', hint: 'Chỉ còn bài đang đọc', icon: Maximize2, on: focusOn,
+    ...(canFocus && sitePremium ? [{ key: 'focus', label: 'Tập trung', hint: 'Chỉ còn bài đang đọc', icon: Maximize2, on: focusOn,
       action: run(() => window.dispatchEvent(new CustomEvent('toggle-focus-mode'))) }] : []),
-    { key: 'timer', label: 'Hẹn giờ', hint: 'Đếm giờ đọc, học', icon: Timer, on: timerOn,
-      action: run(() => window.dispatchEvent(new CustomEvent('toggle-global-timer'))) },
+    ...(sitePremium ? [{ key: 'timer', label: 'Hẹn giờ', hint: 'Đếm giờ đọc, học', icon: Timer, on: timerOn,
+      action: run(() => window.dispatchEvent(new CustomEvent('toggle-global-timer'))) }] : []),
     { key: 'sticky', label: 'Dán note', hint: 'Dán một tờ note lên trang này', icon: StickyNote, on: false,
       // The notebook's list holds no sticky notes: its board does.
       action: run(() => (canonicalPath(pathname, browserOnNotesHost()) === '/notes'
         ? router.push(notesHref(notesBase(browserOnNotesHost()), '/board'))
         : window.dispatchEvent(new CustomEvent(ADD_NOTE_EVENT)))) },
-    { key: 'notes', label: 'Ghi chú', hint: 'Sổ ghi chú bên cạnh', icon: FileEdit, on: false,
-      action: run(toggleSidebar) },
+    ...(sitePremium ? [{ key: 'notes', label: 'Ghi chú', hint: 'Sổ ghi chú bên cạnh', icon: FileEdit, on: false,
+      action: run(toggleSidebar) }] : []),
   ];
   const busy = focusOn || timerOn;
 

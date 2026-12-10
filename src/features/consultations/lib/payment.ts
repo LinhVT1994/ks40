@@ -71,9 +71,9 @@ const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /**
  * e.g. "LN7K4Q9X" — letters/digits only, since banks strip punctuation from transfer messages.
- * The prefix tells admins what it pays for: LN = consultation, LS = shop order, LD = donation.
+ * The prefix tells admins what it pays for: LN = consultation, LS = shop order, LD = donation, LP = Sổ note Premium.
  */
-export function generatePaymentCode(random: (max: number) => number, prefix: 'LN' | 'LS' | 'LD' = 'LN') {
+export function generatePaymentCode(random: (max: number) => number, prefix: 'LN' | 'LS' | 'LD' | 'LP' = 'LN') {
   let code: string = prefix;
   for (let i = 0; i < 6; i++) code += CODE_ALPHABET[random(CODE_ALPHABET.length)];
   return code;

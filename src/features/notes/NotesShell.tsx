@@ -11,7 +11,7 @@
 import { Suspense, useEffect, useMemo, useState, useSyncExternalStore, ViewTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowUpRight, BookOpen, Check, ChevronRight, ChevronsUpDown, Download, LogIn, LogOut, Menu, Moon, Palette, PanelLeftClose, PanelLeftOpen, Plus, Sun, UserRound, VenetianMask, Volume2, VolumeX } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ChevronRight, ChevronsUpDown, Download, LogIn, LogOut, Menu, Moon, Palette, PanelLeftClose, PanelLeftOpen, Plus, Sun, UserRound, VenetianMask } from 'lucide-react';
 import { toast } from 'sonner';
 import { signOut } from 'next-auth/react';
 import NotesLogo from './NotesLogo';
@@ -22,19 +22,24 @@ import { LOCAL_BOARD_MOST } from './boardStore';
 import type { NotebookBoard, NotebookSummary } from './server';
 import { createBoardAction } from './actions';
 import { BoardMenu, boardHref } from './NoteBoard';
-import { setSoundOn, useSoundOn } from './sounds';
 import { ActivityGrid } from './ActivityGrid';
 import { Popover } from './Popover';
 import { useLocalNotes } from './localNotes';
 import { notesHref } from './host';
 import { useThemeSwitch } from '@/hooks/useThemeSwitch';
 import { SearchBox, searchKey } from './SearchBox';
-import { NOTE_STYLES, setNoteStyle, useNoteStyle, type NoteStyle } from './styles';
+import { STYLE_BOX, StyleBoxBody } from './StyleGrid';
+import { NOTE_STYLES, useNoteStyle } from './styles';
 
 type User = { name?: string | null; image?: string | null };
+/** A member's plan, for the sidebar: `until` is when paid Premium ends (an ISO date), none when it is for good or Free. */
+export type NotesPlanState = { premium: boolean; until: string | null };
+const FREE: NotesPlanState = { premium: false, until: null };
 
-export default function NotesShell({ summary, boards, user, login, canStick, base, site, folded = false, children }: {
+export default function NotesShell({ summary, boards, user, login, canStick, plan = FREE, base, site, folded = false, children }: {
   summary: NotebookSummary; boards: NotebookBoard[]; canStick: boolean; children: React.ReactNode;
+  /** A member's Sổ note plan: Premium (until when, or for good) or Free. */
+  plan?: NotesPlanState;
   /** Who is signed in; none for someone using it anonymously, whose notes are kept in their browser. */
   user: User | null;
   /** Where to sign in. */
@@ -44,7 +49,7 @@ export default function NotesShell({ summary, boards, user, login, canStick, bas
   /** Where the notebook's links start ("" on its own host, "/notes" on the site), and the Lenote site's. */
   base: string; site: string;
 }) {
-  return <SidebarFrame summary={summary} boards={boards} user={user} login={login} canStick={canStick} base={base} site={site} folded={folded}>{children}</SidebarFrame>;
+  return <SidebarFrame summary={summary} boards={boards} user={user} login={login} canStick={canStick} plan={plan} base={base} site={site} folded={folded}>{children}</SidebarFrame>;
 }
 
 /**
@@ -153,8 +158,8 @@ const GUEST_BOARD: NotebookBoard = {
  * The frame: a sidebar (all the notes, the boards, a new note, the streak and the account) and a header. Someone
  * anonymous gets it too: their notes (kept in their browser) counted, their one board, and "Ẩn danh" for the account.
  */
-function SidebarFrame({ summary: given, boards: theirs, user, login, canStick, base, site, folded, children }: {
-  summary: NotebookSummary; boards: NotebookBoard[]; user: User | null; login: string; canStick: boolean; base: string; site: string; folded: boolean; children: React.ReactNode;
+function SidebarFrame({ summary: given, boards: theirs, user, login, canStick, plan, base, site, folded, children }: {
+  summary: NotebookSummary; boards: NotebookBoard[]; user: User | null; login: string; canStick: boolean; plan: NotesPlanState; base: string; site: string; folded: boolean; children: React.ReactNode;
 }) {
   const at = (path: string) => notesHref(base, path);
   const local = useLocalNotes();
@@ -191,13 +196,15 @@ function SidebarFrame({ summary: given, boards: theirs, user, login, canStick, b
             {collapsed ? <PanelLeftOpen className="h-[18px] w-[18px]" strokeWidth={1.8} /> : <PanelLeftClose className="h-[18px] w-[18px]" strokeWidth={1.8} />}
           </button>
         </div>
-        <SideAddNote boards={boards} base={base} at={at} collapsed={collapsed} />
+        <SideAddNote boards={guest || plan.premium ? boards : boards.slice(0, 1)} base={base} at={at} collapsed={collapsed} firstPageOnly={!guest && !plan.premium} />
         <Suspense fallback={<nav className="flex-1" />}>
-          <Shelves summary={summary} boards={boards} canStick={canStick || guest} guest={guest} collapsed={collapsed} at={at} base={base} />
+          <Shelves summary={summary} boards={boards} canStick={canStick || guest} guest={guest} premium={plan.premium} collapsed={collapsed} at={at} base={base}
+            unfold={() => { if (collapsed) fold(); }} />
         </Suspense>
         <div className="shrink-0 space-y-1 border-t border-card-line px-3 pb-3 pt-2">
           {user ? (
             <>
+              <SidePlan plan={plan} at={at} collapsed={collapsed} />
               <SideStreak summary={summary} collapsed={collapsed} />
               <SideAccount user={user} site={site} at={at} collapsed={collapsed} />
             </>
@@ -219,8 +226,10 @@ function SidebarFrame({ summary: given, boards: theirs, user, login, canStick, b
 const ICON = { className: 'h-[17px] w-[17px]', strokeWidth: 1.8 } as const;
 
 /** The sidebar's shelves. Which one is lit follows the address. */
-function Shelves({ summary, boards, canStick, guest, collapsed, at, base }: {
-  summary: NotebookSummary; boards: NotebookBoard[]; canStick: boolean; guest: boolean; collapsed: boolean; at: (path: string) => string; base: string;
+function Shelves({ summary, boards, canStick, guest, premium, collapsed, at, base, unfold }: {
+  summary: NotebookSummary; boards: NotebookBoard[]; canStick: boolean; guest: boolean; premium: boolean; collapsed: boolean; at: (path: string) => string; base: string;
+  /** Opens the folded sidebar, for the new board's form to have room. */
+  unfold: () => void;
 }) {
   const pathname = usePathname();
   // "Tất cả note" stays lit under the list's filters (kind, pinned, tag, colour, source), which are set above its cards.
@@ -256,8 +265,14 @@ function Shelves({ summary, boards, canStick, guest, collapsed, at, base }: {
               </div>
             );
           })}
-          {/* More boards are a member's. */}
-          {!guest && <div className={hide}><NewBoard base={base} side /></div>}
+          {/* More boards are a member's, with Premium: without it, the button leads there. Folded, a "+" is left. */}
+          {!guest && (premium
+            ? <NewBoard base={base} side collapsed={collapsed} unfold={unfold} />
+            : <Link href={at('/premium')} title={collapsed ? 'Bảng mới · Sổ note Premium' : 'Thêm bảng với Sổ note Premium'}
+                className={`ui-admin-nav-link w-full text-muted ${collapsed ? 'lg:justify-center' : ''}`}>
+                <Plus className="h-4 w-4 shrink-0" /><span className={`flex-1 ${hide}`}>Bảng mới</span>
+                <span className={`text-[12px] ${hide}`} aria-label="Premium">✨</span>
+              </Link>)}
         </div>
       )}
     </nav>
@@ -316,6 +331,22 @@ function Header({ summary, boards, guest, onMenu, at, base }: {
   );
 }
 
+/** The member's plan at the foot of the sidebar: the way to Premium on Free, how long it runs on Premium. */
+function SidePlan({ plan, at, collapsed }: { plan: NotesPlanState; at: (path: string) => string; collapsed: boolean }) {
+  const pathname = usePathname();
+  const href = at('/premium');
+  const until = plan.until ? new Date(plan.until).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }) : null;
+  const label = plan.premium ? 'Sổ note Premium' : 'Nâng cấp Premium';
+  return (
+    <Link href={href} aria-current={pathname === href ? 'page' : undefined} title={collapsed ? (plan.premium && until ? `${label} · đến ${until}` : label) : undefined}
+      className={`ui-admin-nav-link ${pathname === href ? 'is-active' : ''} ${collapsed ? 'lg:justify-center' : ''}`}>
+      <span className="notes-side-icon flex w-[18px] shrink-0 justify-center text-[15px] leading-none" aria-hidden>{plan.premium ? '👑' : '✨'}</span>
+      <span className={`min-w-0 flex-1 truncate ${collapsed ? 'lg:hidden' : ''}`}>{label}</span>
+      {plan.premium && until && <span className={`text-[11.5px] tabular-nums text-muted ${collapsed ? 'lg:hidden' : ''}`}>đến {until}</span>}
+    </Link>
+  );
+}
+
 /** The days in a row with a note: a small card at the foot of the sidebar, the weeks' grid above it when opened. */
 function SideStreak({ summary, collapsed }: { summary: NotebookSummary; collapsed: boolean }) {
   const week = useMemo(() => {
@@ -346,9 +377,13 @@ function SideStreak({ summary, collapsed }: { summary: NotebookSummary; collapse
  * The big button of the sidebar: on a board, a note stuck on it at once (as ⌘⇧M does); anywhere else, the "Note mới"
  * page, to write one at leisure.
  */
-function SideAddNote({ boards, base, at, collapsed }: { boards: NotebookBoard[]; base: string; at: (path: string) => string; collapsed: boolean }) {
+function SideAddNote({ boards, base, at, collapsed, firstPageOnly = false }: {
+  boards: NotebookBoard[]; base: string; at: (path: string) => string; collapsed: boolean;
+  /** Free: notes are stuck only on the first page of the first board. */
+  firstPageOnly?: boolean;
+}) {
   const pathname = usePathname();
-  const board = boards.find(b => pathname === boardHref(base, b) || pathname.startsWith(`${boardHref(base, b)}/p/`));
+  const board = boards.find(b => pathname === boardHref(base, b) || (!firstPageOnly && pathname.startsWith(`${boardHref(base, b)}/p/`)));
   const on = pathname === at('/new');
   const look = `group flex h-10 w-full items-center gap-2 rounded-xl bg-ink text-[14px] font-medium text-canvas shadow-[0_6px_16px_-8px_rgb(0_0_0/0.5)] transition hover:-translate-y-px hover:shadow-[0_10px_20px_-10px_rgb(0_0_0/0.55)] active:translate-y-0 ${on ? 'ring-2 ring-[var(--side-on)] ring-offset-2 ring-offset-[var(--notes-side,var(--ui-canvas))]' : ''} ${collapsed ? 'px-3.5 lg:justify-center lg:px-0' : 'px-3.5'}`;
   const inner = (
@@ -390,63 +425,8 @@ function SideAccount({ user, site, at, collapsed }: { user: User; site: string; 
   );
 }
 
-/* A small picture of each look, drawn on its own (the real looks follow <html>, so they cannot be shown side by side). */
-const PREVIEW: Record<NoteStyle, { board: React.CSSProperties; card: React.CSSProperties; pin: React.CSSProperties; ink: string; hand: boolean | string }> = {
-  paper: {
-    board: { background: '#f5f5f7', backgroundImage: 'radial-gradient(rgb(0 0 0 / .1) 1px, transparent 1.2px)', backgroundSize: '9px 9px' },
-    card: { background: '#fff6b3', borderRadius: '2px 2px 9px 2px', rotate: '-3deg', boxShadow: '0 4px 8px -4px rgb(0 0 0 / .4)' },
-    pin: { width: 22, height: 7, top: -4, background: 'repeating-linear-gradient(-45deg, rgb(255 255 255 / .4) 0 3px, transparent 3px 6px), #f9a8d4', opacity: .85 }, ink: '#4a3f00', hand: true,
-  },
-  cork: {
-    board: { background: '#c9a37b', backgroundImage: 'radial-gradient(rgb(92 58 22 / .3) 1px, transparent 1.4px)', backgroundSize: '5px 5px' },
-    card: { background: '#ffd9e6', borderRadius: '2px 2px 9px 2px', rotate: '2deg', boxShadow: '0 5px 8px -4px rgb(60 30 0 / .6)' },
-    pin: { width: 9, height: 9, top: -4, borderRadius: 9, background: 'radial-gradient(circle at 35% 30%, #ff9a9a, #e03131 50%, #8f1515)' }, ink: '#5b1530', hand: true,
-  },
-  notebook: {
-    board: { background: '#fdfaf1', backgroundImage: 'linear-gradient(90deg, transparent 13px, rgb(239 68 68 / .4) 13px 14px, transparent 14px), repeating-linear-gradient(transparent 0 8px, rgb(59 130 246 / .2) 8px 9px)' },
-    card: { background: '#fff', borderTop: '4px solid #b5daff', borderRadius: 2, boxShadow: '0 3px 8px -4px rgb(0 0 0 / .3)' },
-    pin: { display: 'none' }, ink: '#0f2e52', hand: true,
-  },
-  chalk: {
-    board: { background: '#22332a' },
-    card: { background: '#2b3f34', border: '1.5px dashed #d7f5dc', borderRadius: 6, rotate: '-2deg' },
-    pin: { display: 'none' }, ink: '#f4f2e8', hand: true,
-  },
-  minimal: {
-    board: { background: '#f5f5f7' },
-    card: { background: '#fff', borderRadius: 7, boxShadow: 'inset 3px 0 0 #e9dcff, 0 0 0 1px #e3e3e8' },
-    pin: { display: 'none' }, ink: '#1d1d1f', hand: false,
-  },
-  sketch: {
-    board: { background: '#fbfaf6', backgroundImage: 'repeating-linear-gradient(-30deg, rgb(0 0 0 / .025) 0 1px, transparent 1px 5px)' },
-    card: { background: '#fff6b3', border: '1.5px solid #2b2b2b', borderRadius: '30px 4px 26px 5px / 5px 24px 5px 30px', rotate: '-2deg', boxShadow: '3px 3px 0 -1px rgb(43 43 43 / .55)' },
-    pin: { display: 'none' }, ink: '#2b2b2b', hand: true,
-  },
-  excalidraw: {
-    board: { background: '#fff', backgroundImage: 'linear-gradient(rgb(0 0 0 / .05) 1px, transparent 1px), linear-gradient(90deg, rgb(0 0 0 / .05) 1px, transparent 1px)', backgroundSize: '10px 10px' },
-    card: { background: 'repeating-linear-gradient(-55deg, #a5d8ff 0 1.5px, transparent 1.5px 5px), #fff', border: '2px solid #1e1e1e', borderRadius: '12px 5px 10px 4px / 4px 10px 5px 12px' },
-    pin: { display: 'none' }, ink: '#1e1e1e', hand: 'var(--font-doodle)',
-  },
-  cute: {
-    board: { background: '#fff3f8', backgroundImage: 'radial-gradient(#ffd1e6 2px, transparent 2.5px)', backgroundSize: '12px 12px' },
-    card: { background: '#ffe0ee', border: '2.5px solid #fff', borderRadius: 14, boxShadow: '0 4px 0 #f6b5d1' },
-    pin: { width: 14, height: 6, top: -4, borderRadius: 6, background: '#ff8fc0' }, ink: '#8a3a62', hand: 'var(--font-cute)',
-  },
-  blueprint: {
-    board: { background: '#1f4f8a', backgroundImage: 'linear-gradient(rgb(255 255 255 / .12) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .12) 1px, transparent 1px)', backgroundSize: '8px 8px' },
-    card: { background: 'rgb(255 255 255 / .07)', border: '1.5px solid rgb(255 255 255 / .85)', borderRadius: 1 },
-    pin: { display: 'none' }, ink: '#fff', hand: true,
-  },
-  pixel: {
-    board: { background: '#e9e6f7', backgroundImage: 'conic-gradient(rgb(0 0 0 / .04) 25%, transparent 0 50%, rgb(0 0 0 / .04) 0 75%, transparent 0)', backgroundSize: '8px 8px' },
-    card: { background: '#c3f0ca', boxShadow: '0 -3px 0 #222, 0 3px 0 #222, -3px 0 0 #222, 3px 0 0 #222, 5px 6px 0 rgb(0 0 0 / .25)' },
-    pin: { display: 'none' }, ink: '#222', hand: 'var(--font-pixel)',
-  },
-};
-
 /** The look of every note: a panel opened from the account's menu, the looks to pick from, kept in this browser. */
 function StylePanel({ onClose, place = 'right-0 top-11' }: { onClose: () => void; place?: string }) {
-  const current = useNoteStyle();
   useEffect(() => {
     const close = (e: MouseEvent | KeyboardEvent) => {
       if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as HTMLElement).closest('[data-style-picker]')) onClose();
@@ -460,53 +440,16 @@ function StylePanel({ onClose, place = 'right-0 top-11' }: { onClose: () => void
     <>
       {(
         <div role="dialog" aria-label="Chọn phong cách note"
-          className={`sticky-note-in absolute ${place} z-[120] w-[min(440px,calc(100vw-2rem))] rounded-2xl bg-white p-3 text-zinc-800 shadow-[0_24px_48px_-20px_rgb(0_0_0/0.45)] ring-1 ring-black/5 dark:bg-zinc-900 dark:text-zinc-100 dark:ring-white/10`}>
-          <div className="flex items-center gap-2 px-1 pb-2">
-            <p className="text-[13px] font-semibold">Phong cách note <span className="font-normal text-zinc-500">· cho cả note dán, note ở lề</span></p>
-            <SoundToggle />
-          </div>
-          <div className="grid max-h-[min(70vh,560px)] grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3">
-            {NOTE_STYLES.map(st => {
-              const pv = PREVIEW[st.key];
-              const on = st.key === current;
-              return (
-                <button key={st.key} type="button" onClick={() => setNoteStyle(st.key)} aria-pressed={on}
-                  className={`group overflow-hidden rounded-xl text-left ring-1 transition hover:-translate-y-0.5 ${on ? 'ring-2 ring-blue-500' : 'ring-black/10 dark:ring-white/10'}`}>
-                  <span className="relative flex h-16 items-center justify-center" style={pv.board}>
-                    <span className="relative flex h-9 w-14 items-center justify-center text-[11px] transition group-hover:scale-105"
-                      style={{ ...pv.card, color: pv.ink, fontFamily: pv.hand ? `${typeof pv.hand === 'string' ? pv.hand : 'var(--font-hand)'}, cursive` : undefined, fontSize: pv.hand === 'var(--font-pixel)' ? 14 : undefined }}>
-                      <span className="absolute left-1/2 -translate-x-1/2" style={pv.pin} />
-                      ý hay ✨
-                    </span>
-                    {on && <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-white"><Check className="h-3 w-3" /></span>}
-                  </span>
-                  <span className="block px-2.5 py-1.5">
-                    <span className="block text-[13px] font-medium">{st.emoji} {st.name}</span>
-                    <span className="line-clamp-2 block text-[11.5px] leading-snug text-zinc-500">{st.hint}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          className={`sticky-note-in absolute ${place} z-[120] ${STYLE_BOX}`}>
+          <StyleBoxBody />
         </div>
       )}
     </>
   );
 }
 
-/** Sounds for notes (stuck, crumpled, a thread tied), off unless turned on. */
-function SoundToggle() {
-  const on = useSoundOn();
-  return (
-    <button type="button" onClick={() => setSoundOn(!on)} aria-pressed={on} title={on ? 'Tắt âm thanh note' : 'Bật âm thanh note'}
-      className={`ml-auto flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[12px] font-medium transition ${on ? 'bg-blue-500 text-white' : 'bg-black/5 text-zinc-600 hover:bg-black/10 dark:bg-white/10 dark:text-zinc-300'}`}>
-      {on ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}{on ? 'Có tiếng' : 'Im lặng'}
-    </button>
-  );
-}
-
 /** A new board: a name and a kind (free, or a status board from a template) picked in the sidebar or the boards menu, then there it is. */
-function NewBoard({ base, side = false }: { base: string; side?: boolean }) {
+function NewBoard({ base, side = false, collapsed = false, unfold }: { base: string; side?: boolean; collapsed?: boolean; unfold?: () => void }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -522,10 +465,11 @@ function NewBoard({ base, side = false }: { base: string; side?: boolean }) {
     router.push(boardHref(base, { id: res.note.id }));
     router.refresh();
   };
-  if (!open) {
+  if (!open || collapsed) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className={side ? 'ui-admin-nav-link w-full text-muted' : 'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] text-zinc-500 transition hover:bg-black/5 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-zinc-100'}>
-        <Plus className="h-4 w-4" /><span>Bảng mới</span>
+      <button type="button" onClick={() => { unfold?.(); setOpen(true); }} title={collapsed ? 'Bảng mới' : undefined}
+        className={side ? `ui-admin-nav-link w-full text-muted ${collapsed ? 'lg:justify-center' : ''}` : 'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] text-zinc-500 transition hover:bg-black/5 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-zinc-100'}>
+        <Plus className="h-4 w-4 shrink-0" /><span className={collapsed ? 'lg:hidden' : ''}>Bảng mới</span>
       </button>
     );
   }

@@ -4,7 +4,7 @@ import { BRAIN_PREFIX, brainHostRoute, brainOrigin, isBrainHost } from './featur
 import { COMMUNITY_PREFIX, communityHostRoute, isCommunityHost, mainOriginFor } from './features/community/lib/host';
 import { teamsEnabled } from './features/tools/teams/lib/enabled';
 import { communityEnabled } from './features/community/lib/enabled';
-import { NOTES_PREFIX, isNotesHost, notesHostRoute, notesOrigin } from './features/notes/host';
+import { NOTES_PREFIX, NOTES_PUBLIC_PATHS, isNotesHost, notesHostRoute, notesOrigin } from './features/notes/host';
 
 /** The main site's origin, for sending old community-host links back to Lenote. */
 const mainOrigin = () => (process.env.NEXT_PUBLIC_BASE_URL || 'https://lenote.dev').replace(/\/+$/, '');
@@ -99,9 +99,16 @@ function ownHost(request: NextRequest): NextResponse | null {
       return rewritten;
     }
   } else if (isNotesHost(host)) {
-    // notes.lenote.dev: "/x" is served by /notes/x; /notes/x redirects to its short form. Private: out of search.
+    // notes.lenote.dev: "/x" is served by /notes/x; /notes/x redirects to its short form. Private, but for its landing
+    // page (NOTES_PUBLIC_PATHS), the one page search engines see, listed in its own sitemap.
+    const origin = `${request.headers.get('x-forwarded-proto') ?? 'https'}://${host}`;
     if (pathname === '/robots.txt') {
-      return new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } });
+      const allow = NOTES_PUBLIC_PATHS.map(p => `Allow: ${p === '/' ? '/$' : `${p}$`}`).join('\n');
+      return new NextResponse(`User-agent: *\n${allow}\nDisallow: /\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    }
+    if (pathname === '/sitemap.xml') {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>\n`;
+      return new NextResponse(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
     }
     const route = notesHostRoute(request.nextUrl.pathname);
     if (route.kind === 'redirect') {
@@ -113,7 +120,7 @@ function ownHost(request: NextRequest): NextResponse | null {
     if (route.kind === 'rewrite') {
       // Served from /notes by next.config's rewrites (notesHostRewrites), which keep it on this server.
       const next = NextResponse.next();
-      next.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      if (!NOTES_PUBLIC_PATHS.includes(pathname)) next.headers.set('X-Robots-Tag', 'noindex, nofollow');
       return next;
     }
   }

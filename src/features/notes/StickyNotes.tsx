@@ -30,6 +30,7 @@ import LookSettings from './LookSettings';
 import { MenuItem, NoteMenu, menuAtClick, useMenuButton, type MenuAt } from './NoteMenu';
 import { DueBadge, DueInput } from './Due';
 import { boardLeft, boardX } from './drawing';
+import { mayStickOn } from './premium/plan';
 
 // Everywhere a member works, save signing in and pages embedded elsewhere.
 const HIDE_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/onboarding', '/embed'];
@@ -70,11 +71,12 @@ export default function StickyNotes() {
   // The page's address as notes are kept under it: on notes.lenote.dev "/board" is "/notes/board".
   const pathname = canonicalPath(usePathname(), browserOnNotesHost());
   const { data: session, status } = useSession();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  // As the Tools menu that sticks them: Premium members and admins.
-  // Someone using Sổ note anonymously has one board, kept in this browser: the same board, its notes kept there.
+  // With Sổ note Premium (or role PREMIUM/ADMIN), on every page of the site and every board. On Free, the first board
+  // only (premium/plan.ts). Someone using Sổ note anonymously has one board, kept in this browser: the same board.
+  const premium = session?.user?.notesPremium === true;
   const local = status === 'unauthenticated' && pathname === '/notes/board';
-  const allowed = local || (status === 'authenticated' && (role === 'PREMIUM' || role === 'ADMIN') && !HIDE_PATHS.some(p => pathname.startsWith(p))
+  const onBoard = pathname === '/notes/board' || pathname.startsWith('/notes/board/');
+  const allowed = local || (status === 'authenticated' && mayStickOn(pathname, premium) && !HIDE_PATHS.some(p => pathname.startsWith(p))
     // The notebook's list shows notes as cards; its board is where they are stuck.
     && pathname !== '/notes');
   const store = local ? localStore : serverStore;
@@ -90,7 +92,6 @@ export default function StickyNotes() {
   const [fresh, setFresh] = useState<string | null>(null);
   const [surface, setSurface] = useState<HTMLElement | null>(null);
   // On a board, notes can be tied together with threads: the one a thread is being drawn from.
-  const onBoard = pathname === '/notes/board' || pathname.startsWith('/notes/board/');
   const [threads, setThreads] = useState<NoteThread[]>([]);
   const [linking, setLinking] = useState<string | null>(null);
   // On a board, notes picked together by dragging a box over the bare board (Shift adds to them), and that box.

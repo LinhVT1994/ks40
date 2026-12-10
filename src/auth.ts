@@ -6,6 +6,7 @@ import { authConfig } from './auth.config';
 import { db } from './lib/db';
 import { verifyPassword } from './lib/auth-utils';
 import { allowAuthAttempt } from './lib/rate-limit';
+import { isNotesPremium } from './features/notes/premium/plan';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -68,7 +69,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const dbUser = await db.user.findUnique({
           where: { email },
           select: { id: true, name: true, role: true, status: true, password: true,
-            canWrite: true, canConsult: true, canSell: true, username: true, image: true,
+            canWrite: true, canConsult: true, canSell: true, username: true, image: true, notesPremiumUntil: true,
             onboarding: { select: { completedAt: true, skippedAt: true } } },
         });
         if (!dbUser || dbUser.status !== 'ACTIVE') return null;
@@ -83,6 +84,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.canWrite = dbUser.canWrite;
         token.canConsult = dbUser.canConsult;
         token.canSell = dbUser.canSell;
+        token.notesPremiumUntil = dbUser.notesPremiumUntil?.toISOString() ?? null;
         token.username = dbUser.username;
         token.picture = dbUser.image;
         token.onboardingDone = !!(dbUser.onboarding?.completedAt ?? dbUser.onboarding?.skippedAt);
@@ -102,6 +104,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       session.user.canWrite = token.canWrite === true;
       session.user.canConsult = token.canConsult === true;
       session.user.canSell = token.canSell === true;
+      session.user.notesPremium = isNotesPremium({ role: token.role as string, notesPremiumUntil: token.notesPremiumUntil as string | null });
       return session;
     },
   },

@@ -12,6 +12,7 @@ import { calendarPath, CALENDAR_LIMITS, isDay, todayIn, type CalendarNote, BOARD
 import { isNoteIcon } from './icons';
 import { isPhoto, keptX, readDrawing, type Mark } from './drawing';
 import { isStoredImageUrl } from '@/lib/image-store';
+import { mayStickOn } from './premium/plan';
 
 const SELECT = { id: true, content: true, color: true, x: true, y: true, collapsed: true, width: true, height: true, textSize: true, look: true, due: true } as const;
 
@@ -19,6 +20,17 @@ async function me(): Promise<string | null> {
   const session = await auth();
   return session?.user?.id ?? null;
 }
+
+/** The member, and whether they have Sổ note Premium (the session reads it fresh from the database). */
+async function who(): Promise<{ id: string; premium: boolean } | null> {
+  const session = await auth();
+  const id = session?.user?.id;
+  return id ? { id, premium: session?.user?.notesPremium === true } : null;
+}
+
+/** Free keeps the first board; the rest is Sổ note Premium's (premium/plan.ts). */
+const PREMIUM_ONLY = 'Đây là tính năng của Sổ note Premium.';
+const PREMIUM_ONLY_PAGE = 'Dán note ở đây cần Sổ note Premium. Bản miễn phí dán được trên Bảng note đầu tiên.';
 
 /** The page a note goes on: a site path, without query or hash. Null when it is not one. */
 function cleanPath(path: unknown): string | null {
@@ -45,10 +57,12 @@ export async function getPageNotesAction(path: string): Promise<PageNote[]> {
 type Result<T> = { ok: true; note: T } | { ok: false; error: string };
 
 export async function createPageNoteAction(input: { path: string; x: number; y: number; color?: string }): Promise<Result<PageNote>> {
-  const userId = await me();
-  if (!userId) return { ok: false, error: 'Đăng nhập để dán note.' };
+  const u = await who();
+  if (!u) return { ok: false, error: 'Đăng nhập để dán note.' };
+  const userId = u.id;
   const p = cleanPath(input?.path);
   if (!p) return { ok: false, error: 'Không dán note được ở trang này.' };
+  if (!mayStickOn(p, u.premium)) return { ok: false, error: PREMIUM_ONLY_PAGE };
   if (await db.note.count({ where: { userId, path: p } }) >= L.perPage) return { ok: false, error: `Mỗi trang dán tối đa ${L.perPage} note.` };
   const note = await db.note.create({
     data: {
@@ -124,8 +138,10 @@ const boardName = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' '
 
 /** A new board of the member's own: free, or a status board with the lanes of a template. */
 export async function createBoardAction(name: string, template: BoardTemplate = 'free'): Promise<Result<{ id: string; path: string }>> {
-  const userId = await me();
-  if (!userId) return { ok: false, error: 'Đăng nhập để tạo bảng.' };
+  const u = await who();
+  if (!u) return { ok: false, error: 'Đăng nhập để tạo bảng.' };
+  if (!u.premium) return { ok: false, error: 'Tạo thêm bảng là tính năng của Sổ note Premium.' };
+  const userId = u.id;
   const n = boardName(name);
   if (!n) return { ok: false, error: 'Đặt tên cho bảng nhé.' };
   const t = BOARD_TEMPLATES.find(x => x.key === template) ?? BOARD_TEMPLATES[0];
@@ -181,14 +197,14 @@ async function nextOrder(userId: string, path: string, lane: string): Promise<nu
  * came from. The note in the article stays where it is.
  */
 export async function copyToBoardAction(input: { text: string; quote?: string; source?: string; color?: string; board: string }): Promise<Result<{ path: string }>> {
-  const userId = await me();
-  if (!userId) return { ok: false, error: 'Đăng nhập để dán note.' };
+  const u = await who();
+  if (!u) return { ok: false, error: 'Đăng nhập để dán note.' };
   const parts = [
     input?.quote ? `“${String(input.quote).slice(0, 300)}”` : '',
     typeof input?.text === 'string' ? input.text.trim() : '',
     input?.source ? `↳ ${String(input.source).slice(0, 120)}` : '',
   ].filter(Boolean);
-  return stickOnBoard(userId, input?.board, parts.join('\n\n').slice(0, L.content), input?.color);
+  return stickOnBoard(u, input?.board, parts.join('\n\n').slice(0, L.content), input?.color);
 }
 
 /**
@@ -196,12 +212,13 @@ export async function copyToBoardAction(input: { text: string; quote?: string; s
  * one of the member's boards as it would be by hand.
  */
 export async function createNoteAction(input: { content: string; color?: string; board?: string; due?: string | null; look?: Partial<NoteLook> | null }): Promise<Result<{ path: string | null; id?: string }>> {
-  const userId = await me();
-  if (!userId) return { ok: false, error: 'Đăng nhập để lưu note vào tài khoản.' };
+  const u = await who();
+  if (!u) return { ok: false, error: 'Đăng nhập để lưu note vào tài khoản.' };
+  const userId = u.id;
   const content = readContent(input?.content);
   if (typeof content !== 'string') return content;
   const look = keptLook(input.look);
-  if (input.board) return stickOnBoard(userId, input.board, content, input.color, readDue(input.due), look);
+  if (input.board) return stickOnBoard(u, input.board, content, input.color, readDue(input.due), look);
   if (await db.note.count({ where: { userId, path: null } }) >= LOOSE_LIMIT) return { ok: false, error: `Sổ đã có ${LOOSE_LIMIT} note viết tay, xoá bớt rồi viết tiếp nhé.` };
   const n = await db.note.create({ data: { userId, content, color: readColor(input.color), due: readDue(input.due), look }, select: { id: true } });
   return { ok: true, note: { path: null, id: n.id } };
@@ -273,8 +290,9 @@ export async function importLooseNotesAction(notes: Pick<LooseNote, 'content' | 
  * Puts a note on a board: a free board's in rows across its top (so they don't pile up on each other), a status
  * board's at the end of its first lane, a calendar's on today.
  */
-async function stickOnBoard(userId: string, boardPath: unknown, content: string, colour: unknown, due: string | null = null, look: Prisma.InputJsonValue | typeof Prisma.DbNull = Prisma.DbNull): Promise<Result<{ path: string }>> {
+async function stickOnBoard({ id: userId, premium }: { id: string; premium: boolean }, boardPath: unknown, content: string, colour: unknown, due: string | null = null, look: Prisma.InputJsonValue | typeof Prisma.DbNull = Prisma.DbNull): Promise<Result<{ path: string }>> {
   const p = cleanPath(boardPath);
+  if (p && !mayStickOn(p, premium)) return { ok: false, error: PREMIUM_ONLY_PAGE };
   const board = p ? await ownBoard(userId, p) : null;
   if (!p || !board) return { ok: false, error: 'Không tìm thấy bảng.' };
   const lanes = board.kind === 'lanes', calendar = board.kind === 'calendar';
@@ -379,7 +397,9 @@ async function lanesBoard(userId: string, id: unknown) {
  * hands its cards to the first lane left.
  */
 export async function setLanesAction(boardId: string, input: Lane[]): Promise<Result<Lane[]>> {
-  const userId = await me();
+  const u = await who();
+  if (u && !u.premium) return { ok: false, error: PREMIUM_ONLY };
+  const userId = u?.id;
   const board = userId ? await lanesBoard(userId, boardId) : null;
   if (!userId || !board) return { ok: false, error: 'Không tìm thấy bảng.' };
   const seen = new Set<string>();
@@ -402,7 +422,9 @@ export async function setLanesAction(boardId: string, input: Lane[]): Promise<Re
 
 /** A new card at the end of a lane. */
 export async function createLaneCardAction(boardId: string, lane: string, color?: string, page = ''): Promise<Result<LaneCard>> {
-  const userId = await me();
+  const u = await who();
+  if (u && !u.premium) return { ok: false, error: PREMIUM_ONLY };
+  const userId = u?.id;
   const board = userId ? await lanesBoard(userId, boardId) : null;
   if (!userId || !board || typeof page !== 'string' || !(await pageOf(userId, board.path, page))) return { ok: false, error: 'Không tìm thấy bảng.' };
   if (!board.lanes.some(l => l.id === lane)) return { ok: false, error: 'Không tìm thấy cột.' };
@@ -486,7 +508,9 @@ async function freeBoardPath(userId: string, path: unknown): Promise<string | nu
 
 /** Adds a page to a free board, at the end. */
 export async function addPageAction(board: string): Promise<Result<BoardPage>> {
-  const userId = await me();
+  const u = await who();
+  if (u && !u.premium) return { ok: false, error: 'Thêm trang cho bảng là tính năng của Sổ note Premium.' };
+  const userId = u?.id;
   const at = typeof board === 'string' ? splitPagePath(board) : null;
   if (!userId || !at || at.page || !(await ownBoardKind(userId, at.board))) return { ok: false, error: 'Không tìm thấy bảng.' };
   const count = await db.notePage.count({ where: { userId, board: at.board, main: false } });
@@ -573,9 +597,11 @@ export async function getDrawingAction(path: string): Promise<Result<Mark[]>> {
 
 /** Keeps a free board's drawing, all of it (an empty one is thrown away). */
 export async function saveDrawingAction(path: string, strokes: unknown): Promise<Result<true>> {
-  const userId = await me();
+  const u = await who();
+  const userId = u?.id;
   const p = userId ? await freeBoardPath(userId, path) : null;
   if (!userId || !p) return { ok: false, error: 'Không tìm thấy bảng.' };
+  if (!mayStickOn(p, u!.premium)) return { ok: false, error: PREMIUM_ONLY };
   const clean = readDrawing(strokes).filter(m => !isPhoto(m) || isStoredImageUrl(m.u));
   if (!clean.length) await db.noteDrawing.deleteMany({ where: { userId, path: p } });
   else await db.noteDrawing.upsert({ where: { userId_path: { userId, path: p } }, create: { userId, path: p, strokes: clean }, update: { strokes: clean } });
@@ -592,7 +618,9 @@ async function calendarBoard(userId: string, id: unknown) {
 
 /** A new note at the end of a day on a calendar board. */
 export async function createCalendarNoteAction(boardId: string, day: string, color?: string, content = ''): Promise<Result<CalendarNote>> {
-  const userId = await me();
+  const u = await who();
+  if (u && !u.premium) return { ok: false, error: PREMIUM_ONLY };
+  const userId = u?.id;
   const board = userId ? await calendarBoard(userId, boardId) : null;
   if (!userId || !board) return { ok: false, error: 'Không tìm thấy lịch.' };
   if (!isDay(day)) return { ok: false, error: 'Ngày không hợp lệ.' };

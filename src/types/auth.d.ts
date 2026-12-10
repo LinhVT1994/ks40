@@ -9,5 +9,7 @@ declare module 'next-auth' {
     canWrite?: boolean;
     canConsult?: boolean;
     canSell?: boolean;
+    /** Sổ note Premium now: role PREMIUM/ADMIN, or paid time still running (features/notes/premium). */
+    notesPremium?: boolean;
   }
 }

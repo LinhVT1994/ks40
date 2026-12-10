@@ -127,7 +127,7 @@ export default function LaneBoard({ board, cards: initial, base, pages, page }: 
 
   return (
     <div className="relative flex min-h-0 w-full flex-1 flex-col" data-note-lanes>
-      <PageBar board={board} base={base} pages={pages} page={page} />
+      <PageBar board={board} base={base} pages={pages} page={page} premium />
       <div className="flex items-center justify-between gap-4 px-5 pt-8 md:px-12">
         <div className="min-w-0">
           {cards.length === 0 ? (

@@ -5,6 +5,7 @@ import NotesShell from '@/features/notes/NotesShell';
 import { getBoards, getNotebook, laySampleBoard, summarize } from '@/features/notes/server';
 import { notesLinks, signinHref } from '@/features/notes/links';
 import { NOTES_SIDEBAR_COOKIE } from '@/features/notes/lib';
+import { getNotesPlan } from '@/features/notes/premium/server';
 
 export const metadata: Metadata = {
   title: { absolute: 'Sổ note', template: '%s · Sổ note' },
@@ -27,14 +28,13 @@ export default async function NotebookLayout({ children }: { children: React.Rea
       </NotesShell>
     );
   }
-  const role = (user as { role?: string }).role;
-  const canStick = role === 'PREMIUM' || role === 'ADMIN';
-  // The first time, a sample on their first board (once: thrown away, it stays away). Before the counts, so they hold it.
-  if (canStick) await laySampleBoard(user.id).catch(e => console.error('Sổ note: no sample board', e));
-  const [items, boards] = await Promise.all([getNotebook(user.id), getBoards(user.id)]);
+  // Every member has their first board (a guest has one, in their browser); more boards are Sổ note Premium's. The
+  // first time, a sample on the first board (once: thrown away, it stays away). Before the counts, so they hold it.
+  await laySampleBoard(user.id).catch(e => console.error('Sổ note: no sample board', e));
+  const [items, boards, plan] = await Promise.all([getNotebook(user.id), getBoards(user.id), getNotesPlan(user.id)]);
   return (
     <NotesShell summary={summarize(items)} boards={boards} user={{ name: user.name, image: user.image }} login={login} base={links.base} site={links.site}
-      canStick={canStick} folded={jar.get(NOTES_SIDEBAR_COOKIE)?.value === 'folded'}>
+      canStick plan={{ premium: plan.premium, until: plan.until }} folded={jar.get(NOTES_SIDEBAR_COOKIE)?.value === 'folded'}>
       {children}
     </NotesShell>
   );

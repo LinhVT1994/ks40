@@ -5,6 +5,7 @@ import { notesLinks, redirectToLogin } from '@/features/notes/links';
 import { boardPageOf, getBoards, getLaneCards } from '@/features/notes/server';
 import LaneBoard from '@/features/notes/LaneBoard';
 import NoteBoard from '@/features/notes/NoteBoard';
+import { mayOpenBoard } from '@/features/notes/premium/plan';
 
 type Props = { params: Promise<{ id: string; page: string }> };
 
@@ -22,9 +23,11 @@ export default async function OwnBoardPage({ params }: Props) {
   if (!board || !page || board.kind === 'calendar') notFound();
   const at = await boardPageOf(session!.user!.id!, board, page);
   if (!at) notFound();
-  const role = (session!.user as { role?: string }).role;
-  if (board.kind === 'lanes' && (role === 'PREMIUM' || role === 'ADMIN')) {
+  // A board beyond the first is Premium's; one made while it was, its notes kept, opens on the way back to it.
+  const premium = session!.user!.notesPremium === true;
+  if (!mayOpenBoard(board.id, premium)) return <NoteBoard locked premium={false} base={links.base} board={board} {...at} />;
+  if (board.kind === 'lanes') {
     return <LaneBoard key={at.page.path} board={board} cards={await getLaneCards(session!.user!.id!, board, at.page.path)} base={links.base} pages={at.pages} page={at.page} />;
   }
-  return <NoteBoard canStick={role === 'PREMIUM' || role === 'ADMIN'} base={links.base} board={board} {...at} />;
+  return <NoteBoard premium={premium} base={links.base} board={board} {...at} />;
 }

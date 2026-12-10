@@ -42,9 +42,25 @@ const PASS_THROUGH = new RegExp(`^/(${PASS_KEYS.join('|')})(/|$)`);
  * fetched over the internet instead. "/x" → "/notes/x", but not the pages above, files, or /notes itself (which the
  * proxy sends to its short form).
  */
+/** Set in a browser that has used the notebook without an account (its notes are kept there): its home is the notebook. */
+export const GUEST_COOKIE = 'notes-guest';
+export function markGuest() {
+  if (typeof document === 'undefined' || document.cookie.includes(`${GUEST_COOKIE}=`)) return;
+  document.cookie = `${GUEST_COOKIE}=1; path=/; max-age=${400 * 86400}; samesite=lax`;
+}
+
+const SESSION_COOKIES = ['authjs.session-token', '__Secure-authjs.session-token', 'lenote.session-token', '__Secure-lenote.session-token', GUEST_COOKIE];
+
+/** The notes host's pages search engines may see: its home (the landing page to a visitor) and the landing page. */
+export const NOTES_PUBLIC_PATHS = ['/', '/welcome'];
+
 export function notesHostRewrites() {
   const has = [{ type: 'host' as const, value: 'notes\\..*' }];
+  // Without a session cookie (any of the names it may have: shared or not, secure or not) and to a browser that has
+  // never used the notebook, the home is the landing page.
+  const missing = SESSION_COOKIES.map(key => ({ type: 'cookie' as const, key }));
   return [
+    { source: '/', has, missing, destination: `${NOTES_PREFIX}/welcome` },
     { source: '/', has, destination: NOTES_PREFIX },
     { source: `/:path((?!(?:${[...PASS_KEYS, 'notes'].join('|')})(?:/|$))(?!.*\\.[^/]+$).+)`, has, destination: `${NOTES_PREFIX}/:path` },
   ];
