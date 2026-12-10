@@ -5,6 +5,8 @@
 
 export const SITE_URL  = (process.env.NEXT_PUBLIC_BASE_URL ?? 'https://lenote.dev').replace(/\/+$/, '');
 export const SITE_NAME = 'Lenote';
+/** The other name the site is known by, for Google's site name (WebSite structured data): its domain. */
+export const SITE_ALTERNATE_NAME = 'Lenote.dev';
 export const SITE_DESCRIPTION =
   'Lenote: bài viết chuyên sâu bằng tiếng Việt về lập trình, AI, DevOps, dữ liệu, BIM/Revit và kết cấu, do người làm nghề viết. Kèm thuật ngữ chuyên ngành, công cụ và plugin cho kỹ sư.';
 /** Short, keyword-first tagline used in the home page title. */

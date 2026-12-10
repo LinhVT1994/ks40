@@ -11,7 +11,7 @@ import { NOTES_FAQ, NOTES_PRICES } from './content';
  * The words people search for ("ghi chú online", "sticky note", "bảng kanban", "lịch") are in its headings.
  */
 
-type Links = { start: string; board: string; premium: string; login: string; site: string; signedIn: boolean };
+export type LandingLinks = { start: string; board: string; premium: string; login: string; site: string; signedIn: boolean };
 
 function Paper({ color, tilt = 0, className = '', children }: { color: PageNoteColor; tilt?: number; className?: string; children: React.ReactNode }) {
   const p = PAPER[color];
@@ -41,7 +41,7 @@ const STEPS = [
 
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
 
-export default function NotesLanding({ links }: { links: Links }) {
+export default function NotesLanding({ links }: { links: LandingLinks }) {
   const startLabel = links.signedIn ? 'Mở Sổ note của bạn' : 'Dùng thử miễn phí';
   return (
     <main className="notes-app relative min-h-[100dvh] overflow-x-hidden bg-canvas font-sans text-ink">

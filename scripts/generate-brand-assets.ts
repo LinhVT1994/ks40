@@ -1,12 +1,14 @@
 import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
-import { BRAND_SVG } from '../src/lib/brand';
+import { BRAND_FAVICON_SVG, BRAND_SVG } from '../src/lib/brand';
 
 /** Regenerate all browser, app and crawler assets from the same mark as BrandLogo. */
 async function main() {
   const svg = Buffer.from(BRAND_SVG);
+  // The favicons (the tab, Google Search) use the mark with room around it; the logo and app icons use it whole.
+  const favicon = Buffer.from(BRAND_FAVICON_SVG);
   await writeFile('public/logo.svg', BRAND_SVG + '\n');
-  await writeFile('src/app/icon.svg', BRAND_SVG + '\n');
+  await writeFile('src/app/icon.svg', BRAND_FAVICON_SVG + '\n');
   const outputs: [string, number, boolean?][] = [
     ['public/logo.png', 1200],
     ['public/icon-192.png', 192],
@@ -23,9 +25,14 @@ async function main() {
       .png().toFile(filename);
   }
 
+  // Favicons at multiples of 48px, as Google Search asks.
+  for (const size of [48, 96]) {
+    await sharp(favicon, { density: 300 }).resize(size, size).png().toFile(`public/favicon-${size}.png`);
+  }
+
   // ICO supports PNG payloads: include native 16/32/48px entries for browser tabs.
   const sizes = [16, 32, 48];
-  const images = await Promise.all(sizes.map(size => sharp(svg).resize(size, size).png().toBuffer()));
+  const images = await Promise.all(sizes.map(size => sharp(favicon, { density: 300 }).resize(size, size).png().toBuffer()));
   const header = Buffer.alloc(6 + images.length * 16);
   header.writeUInt16LE(1, 2);
   header.writeUInt16LE(images.length, 4);

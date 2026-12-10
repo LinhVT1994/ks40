@@ -7,7 +7,7 @@ import { TOOLS, TOOL_GROUPS, type Tool } from '@/features/tools/registry';
 
 export const metadata: Metadata = {
   title: 'Tiện ích',
-  description: 'Tiện ích trên Lenote: thư viện prompt tiếng Việt cho Claude, ChatGPT và từ điển thuật ngữ chuyên ngành.',
+  description: 'Tiện ích trên Lenote: thư viện prompt tiếng Việt cho Claude, ChatGPT, Sổ note (ghi chú, sticky note, Kanban) và từ điển thuật ngữ chuyên ngành.',
   alternates: { canonical: '/tools' },
   openGraph: { title: 'Tiện ích trên Lenote', url: `${SITE_URL}/tools`, images: [ogCardUrl({ title: 'Tiện ích', topic: 'Lenote', desc: 'Thư viện prompt và thuật ngữ chuyên ngành tiếng Việt.' })] },
 };

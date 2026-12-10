@@ -1,6 +1,8 @@
 /** Shared geometry for the Lenote mark: a blue sheet with its top-right corner folded down, leaving an L. */
 export const BRAND_BLUE = '#0071e3';
 export const BRAND_LOGO_VERSION = 'origami-v1';
+/** The favicons' own version: they carry more room around the mark than the logo (BRAND_FAVICON_SVG). */
+export const FAVICON_VERSION = 'origami-v2';
 export const BRAND_VIEW_BOX = '0 0 850 850';
 
 /** Diagonal gradients used by the mark (top-left → bottom-right). */
@@ -23,3 +25,10 @@ const gradientDefs = BRAND_GRADIENTS.map(g =>
 
 /** Standalone SVG of the mark (tab icon, generated PNGs). Blue reads on light and dark browser chrome alike. */
 export const BRAND_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="${BRAND_VIEW_BOX}"><defs>${gradientDefs}</defs>${BRAND_PATHS.map(({ fill, d }) => `<path fill="${fill}" d="${d}"/>`).join('')}</svg>`;
+
+/**
+ * The mark as a favicon (tab, Google Search): the same mark, 18% smaller and centred, so it has room around it in a
+ * small circle or square. Transparent around it, square, and drawn by the same paths as BRAND_SVG.
+ */
+export const FAVICON_SCALE = 0.82;
+export const BRAND_FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="${BRAND_VIEW_BOX}"><defs>${gradientDefs}</defs><g transform="translate(425 425) scale(${FAVICON_SCALE}) translate(-425 -425)">${BRAND_PATHS.map(({ fill, d }) => `<path fill="${fill}" d="${d}"/>`).join('')}</g></svg>`;

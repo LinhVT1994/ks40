@@ -100,15 +100,10 @@ function ownHost(request: NextRequest): NextResponse | null {
     }
   } else if (isNotesHost(host)) {
     // notes.lenote.dev: "/x" is served by /notes/x; /notes/x redirects to its short form. Private, but for its landing
-    // page (NOTES_PUBLIC_PATHS), the one page search engines see, listed in its own sitemap.
-    const origin = `${request.headers.get('x-forwarded-proto') ?? 'https'}://${host}`;
+    // page (NOTES_PUBLIC_PATHS), whose canonical address is lenote.dev/ghi-chu, listed in the site's sitemap.
     if (pathname === '/robots.txt') {
       const allow = NOTES_PUBLIC_PATHS.map(p => `Allow: ${p === '/' ? '/$' : `${p}$`}`).join('\n');
-      return new NextResponse(`User-agent: *\n${allow}\nDisallow: /\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-    }
-    if (pathname === '/sitemap.xml') {
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>\n`;
-      return new NextResponse(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
+      return new NextResponse(`User-agent: *\n${allow}\nDisallow: /\n\nSitemap: ${mainOrigin()}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     }
     const route = notesHostRoute(request.nextUrl.pathname);
     if (route.kind === 'redirect') {
