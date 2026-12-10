@@ -3,7 +3,7 @@ import { formatBytes, parseProductInput, publishBlocker, parseReleaseInput, sugg
 
 const input = (over: Record<string, unknown> = {}) => ({
   title: 'Revit MCP Server', summary: 'Kết nối Claude với Revit qua MCP', description: '## Tính năng', category: 'mcp',
-  price: 199_000, coverImage: null, version: '', installGuide: '', privateLink: '', ...over,
+  price: 199_000, fullPrice: null, trialDays: null, coverImage: null, version: '', installGuide: '', privateLink: '', ...over,
 });
 
 describe('parseProductInput', () => {
@@ -25,6 +25,16 @@ describe('parseProductInput', () => {
 
   it('accepts free products and uploaded covers', () => {
     expect(parseProductInput(input({ price: 0, coverImage: '/uploads/images/a.webp' })).ok).toBe(true);
+  });
+});
+
+describe('parseProductInput trialDays', () => {
+  it('keeps a trial on paid products only, within limits', () => {
+    expect(parseProductInput(input({ trialDays: 7 }))).toMatchObject({ ok: true, product: { trialDays: 7 } });
+    expect(parseProductInput(input({ trialDays: 7, price: 0 }))).toMatchObject({ ok: true, product: { trialDays: null } });
+    expect(parseProductInput(input({ trialDays: 0 })).ok).toBe(false);
+    expect(parseProductInput(input({ trialDays: 91 })).ok).toBe(false);
+    expect(parseProductInput(input({ trialDays: 1.5 })).ok).toBe(false);
   });
 });
 

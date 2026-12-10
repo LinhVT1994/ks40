@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Inter, Dancing_Script, Patrick_Hand } from "next/font/google";
+import { Inter, Dancing_Script, Patrick_Hand, Pangolin, Mali, VT323 } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import SessionProvider from "@/components/SessionProvider";
 import JsonLd from "@/components/shared/JsonLd";
@@ -29,6 +29,10 @@ const handFont = Patrick_Hand({
   weight: "400",
   preload: false,
 });
+// Hands for some of the note looks (styleList.ts): a doodle, a round cute one and pixels. Fetched only when a look uses one.
+const doodleFont = Pangolin({ subsets: ["latin", "vietnamese"], variable: "--font-doodle", weight: "400", preload: false });
+const cuteFont = Mali({ subsets: ["latin", "vietnamese"], variable: "--font-cute", weight: ["400", "600"], preload: false });
+const pixelFont = VT323({ subsets: ["latin", "vietnamese"], variable: "--font-pixel", weight: "400", preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -99,7 +103,7 @@ export default async function RootLayout({
 }>) {
   const session = await auth();
   return (
-    <html lang="vi" suppressHydrationWarning className={`${inter.variable} ${dancingScript.variable} ${handFont.variable}`}>
+    <html lang="vi" suppressHydrationWarning className={`${inter.variable} ${dancingScript.variable} ${handFont.variable} ${doodleFont.variable} ${cuteFont.variable} ${pixelFont.variable}`}>
       <body className={`font-sans antialiased min-h-screen flex flex-col relative bg-background-light dark:bg-background-dark text-zinc-800 dark:text-white transition-colors duration-300 overflow-x-hidden`}>
         {/* The chosen look of notes, on the page before it paints. */}
         <script dangerouslySetInnerHTML={{ __html: NOTE_STYLE_BOOT }} />

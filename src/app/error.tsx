@@ -1,15 +1,25 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, RotateCw } from 'lucide-react';
 import { EmptyIllustration } from '@/components/shared/EmptyState';
+import NotesError from '@/features/notes/NotesError';
+import { NOTES_PREFIX, browserOnNotesHost } from '@/features/notes/host';
+
+const noop = () => () => {};
 
 /** A page failed to render: same calm layout as the 404, with a retry. */
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const pathname = usePathname() ?? '';
+  // Known only in the browser: the server draws the site's page, then it is Sổ note's if that is where we are.
+  const notesHost = useSyncExternalStore(noop, browserOnNotesHost, () => false);
   useEffect(() => {
     console.error(error);
   }, [error]);
+  // Sổ note's frame itself failed: its own page, the whole window.
+  if (notesHost || pathname === NOTES_PREFIX || pathname.startsWith(`${NOTES_PREFIX}/`)) return <NotesError error={error} retry={reset} full />;
 
   return (
     <div className="flex min-h-[70vh] items-center justify-center bg-canvas px-6 py-20 text-ink">

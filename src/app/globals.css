@@ -1162,9 +1162,32 @@ blockquote:hover div:last-child::after {
   opacity: .82; box-shadow: 0 1px 2px rgb(0 0 0 / .12);
   clip-path: polygon(3% 0, 97% 4%, 100% 30%, 97% 55%, 100% 80%, 96% 100%, 4% 96%, 0 70%, 3% 45%, 0 20%);
 }
-/* A sheet leans a little, and straightens when it is pointed at or written in. */
-.note-tilt { rotate: var(--tilt, 0deg); transition: rotate .3s cubic-bezier(.3, 1.6, .5, 1), translate .25s ease, box-shadow .25s ease, scale .25s ease; }
-.note-tilt:hover, .note-tilt:focus-within { rotate: 0deg; }
+/* A sheet leans a little, and straightens when it is written in or resized. Pointing at it moves nothing:
+   a sheet that turned under the pointer would slide its corner away from it, and shake. */
+/* A sheet's own look (NoteAttach, lookClass): where the tape goes, a pin or a clip instead, no folded corner, its shadow. */
+.note-tape.note-at-left, .note-pin.note-at-left, .note-clip.note-at-left { left: 24%; }
+.note-tape.note-at-right, .note-pin.note-at-right, .note-clip.note-at-right { left: 76%; }
+.note-tape.note-at-tl { left: -6px; top: 4px; width: 58px; translate: 0 0; rotate: -38deg; }
+.note-tape.note-at-tr { left: auto; right: -6px; top: 4px; width: 58px; translate: 0 0; rotate: 38deg; }
+.note-pin {
+  position: absolute; left: 50%; top: -6px; width: 16px; height: 16px; translate: -50% 0; border-radius: 50%; pointer-events: none; z-index: 2;
+  background: radial-gradient(circle at 35% 30%, #ff9a9a, #e03131 52%, #8f1515);
+  box-shadow: 0 4px 4px -1px rgb(0 0 0 / .35), inset -1px -2px 2px rgb(0 0 0 / .25);
+}
+.note-clip { position: absolute; left: 50%; top: -18px; width: 16px; height: 34px; translate: -50% 0; color: #8b919b; pointer-events: none; z-index: 2; filter: drop-shadow(0 2px 1px rgb(0 0 0 / .25)); }
+.dark .note-clip { color: #b9bec7; }
+.note-nofold::after { display: none; }
+.note-shadow-flat:not(.note-lifted) { box-shadow: 0 0 0 1px rgb(0 0 0 / .06) !important; }
+.note-shadow-deep:not(.note-lifted) { box-shadow: 0 34px 50px -22px rgb(0 0 0 / .6), 0 6px 14px -4px rgb(0 0 0 / .22) !important; }
+/* How far a sheet leans is its own (its look: Thẳng, Hơi nghiêng, Nghiêng nhiều), and so is whether it is taped:
+   a look of the whole notebook says what the paper and the tape look like, never whether they lean or are there. */
+.note-tilt { rotate: var(--tilt, 0deg); transition: rotate .3s ease-out, translate .25s ease, box-shadow .25s ease, scale .25s ease; }
+.note-tilt:focus-within, .note-tilt.note-sizing { rotate: 0deg; }
+.note-sizing { transition: none; }
+/* The corner to drag: two little lines, seen when the sheet is pointed at. */
+.note-grip { opacity: 0; transition: opacity .15s ease; }
+.note-tilt:hover .note-grip, .note-sizing .note-grip, .note-grip:focus-visible { opacity: .45; }
+.note-grip:hover { opacity: .8 !important; }
 .note-lifted { scale: 1.04; rotate: calc(var(--tilt, 0deg) * -1.6) !important; box-shadow: 0 34px 50px -22px rgb(0 0 0 / .5), 0 4px 10px -4px rgb(0 0 0 / .2) !important; cursor: grabbing; }
 
 .sticky-note-in { animation: sticky-note-in .5s cubic-bezier(.2, 1.5, .4, 1) both; transform-origin: top center; }
@@ -1203,8 +1226,8 @@ blockquote:hover div:last-child::after {
   box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 8px 18px -12px rgb(0 0 0 / .3) !important;
 }
 [data-note-style="notebook"] .note-paper::after { display: none; }
-[data-note-style="notebook"] .note-tape { width: 12px; height: 34px; top: -16px; left: 22px; translate: 0 0; rotate: 0deg; opacity: 1; clip-path: none; border-radius: 6px; background: transparent; border: 2px solid #9ca3af; box-shadow: none; }
-[data-note-style="notebook"] .note-tilt { rotate: 0deg; }
+[data-note-style="notebook"] .note-tape:not(.note-at-left, .note-at-right, .note-at-tl, .note-at-tr) { left: 22px; translate: 0 0; }
+[data-note-style="notebook"] .note-tape { width: 12px; height: 34px; top: -16px; rotate: 0deg; opacity: 1; clip-path: none; border-radius: 6px; background: transparent; border: 2px solid #9ca3af; box-shadow: none; }
 
 /* Bảng phấn: a green-black board, notes drawn in chalk. */
 [data-note-style="chalk"] .notes-app-main, [data-note-style="chalk"] .note-board {
@@ -1230,8 +1253,10 @@ blockquote:hover div:last-child::after {
   box-shadow: inset 4px 0 0 var(--paper), 0 0 0 1px var(--ui-card-line), 0 6px 16px -12px rgb(0 0 0 / .25) !important;
 }
 [data-note-style="minimal"] .note-paper textarea { color: inherit !important; background-image: none !important; }
-[data-note-style="minimal"] .note-paper::after, [data-note-style="minimal"] .note-tape { display: none; }
-[data-note-style="minimal"] .note-tilt { rotate: 0deg; }
+[data-note-style="minimal"] .note-paper::after { display: none; }
+/* Whether a sheet is taped is its own (its look); a look of the notebook only says what the tape looks like. */
+[data-note-style="minimal"] .note-tape { background: rgb(0 0 0 / .07); clip-path: none; border-radius: 3px; opacity: 1; box-shadow: none; height: 16px; }
+.dark[data-note-style="minimal"] .note-tape { background: rgb(255 255 255 / .14); }
 [data-note-style="minimal"] .note-hand { font-family: var(--font-sans); font-size: 15px !important; line-height: 1.55 !important; letter-spacing: 0; }
 
 /* The whole Sổ note app (.notes-app: its sidebar, header and page) wears the chosen look too; Lenote's own pages do not. */
@@ -1245,6 +1270,24 @@ blockquote:hover div:last-child::after {
 [data-note-style="cork"] .notes-app .ui-admin-sidebar { --color-primary: #ffb4a8; --notes-accent: #ffb4a8; }
 .notes-app .ui-admin-sidebar { background: var(--notes-side, color-mix(in srgb, var(--ui-panel) 72%, var(--ui-canvas))); }
 .notes-app .ui-wordmark > span { color: var(--notes-accent, var(--color-primary)); }
+
+/* The sidebar is a notebook's, not an admin's: roomier rows, headings written by hand, line icons, and the shelf
+   one is on marked with a wash of the look's accent and a bar at the edge rather than a solid block of colour. */
+.notes-app .ui-admin-sidebar { --nav-on-ink: var(--ui-ink); --side-on: var(--notes-accent, var(--color-brand)); }
+.notes-app .ui-admin-sidebar .ui-admin-nav-link { min-height: 38px; padding: .45rem .7rem; border-radius: .75rem; font-size: .9rem; }
+.notes-app .ui-admin-sidebar .ui-admin-nav-link.is-active { background: color-mix(in srgb, var(--side-on) 14%, transparent); font-weight: 600; }
+.notes-app .ui-admin-sidebar .ui-admin-nav-link.is-active::before {
+  content: ''; position: absolute; left: -.75rem; top: 50%; width: 3px; height: 18px; margin-top: -9px; border-radius: 0 3px 3px 0; background: var(--side-on);
+}
+.notes-app .ui-admin-sidebar .notes-side-icon { color: var(--ui-muted); transition: color 150ms; }
+.notes-app .ui-admin-sidebar .ui-admin-nav-link:hover .notes-side-icon { color: var(--ui-ink); }
+.notes-app .ui-admin-sidebar .ui-admin-nav-link.is-active .notes-side-icon { color: var(--side-on); }
+.notes-app .ui-admin-sidebar .ui-admin-nav-link.is-active .board-count { color: var(--ui-ink); opacity: .7; }
+/* A panel under a button is white (or zinc in the dark) whatever the look: its ink is reset to suit, as a look's own
+   can be pale (a blackboard, a blueprint, the cork's wooden frame). */
+.notes-popover { --ui-ink: #1d1d1f; --ui-muted: #71717a; --ui-canvas: #fff; }
+.dark .notes-popover { --ui-ink: #f4f4f5; --ui-muted: #a1a1aa; --ui-canvas: #18181b; }
+.notes-side-heading { padding: 0 .7rem .2rem; font-family: var(--font-hand), cursive; font-size: 17px; line-height: 1.3; color: var(--ui-muted); }
 
 /* Giấy dán: warm paper, a sunny shelf. */
 html:not(.dark):not([data-note-style]) .notes-app {
@@ -1291,3 +1334,376 @@ html:not(.dark)[data-note-style="minimal"] .notes-app { --ui-canvas: #fafafa; --
   .sticky-note-in, .note-crumple, .note-wiggle:hover, .note-bob { animation: none; }
   .note-tilt { transition: none; }
 }
+
+/* ── More note looks: drawn by hand, Excalidraw, cute, blueprint, pixel ──────────────────────────────── */
+/* Vẽ tay: a sketchbook, notes outlined twice in a wobbly pencil line. */
+[data-note-style="sketch"] .notes-app-main, [data-note-style="sketch"] .note-board {
+  background-color: #fbfaf6; background-image: repeating-linear-gradient(-30deg, rgb(0 0 0 / .018) 0 1px, transparent 1px 6px);
+}
+.dark[data-note-style="sketch"] .notes-app-main, .dark[data-note-style="sketch"] .note-board { background-color: #1c1b19; background-image: repeating-linear-gradient(-30deg, rgb(255 255 255 / .025) 0 1px, transparent 1px 6px); }
+[data-note-style="sketch"] .note-paper {
+  color: #2b2b2b; border: 2px solid #2b2b2b; border-radius: 255px 12px 225px 14px / 14px 225px 12px 255px !important;
+  box-shadow: 4px 5px 0 -1px rgb(43 43 43 / .5) !important;
+}
+[data-note-style="sketch"] .note-paper::before { /* a second, looser pencil stroke */
+  content: ""; position: absolute; inset: -4px -2px -2px -5px; pointer-events: none; border: 1.2px solid rgb(43 43 43 / .45);
+  border-radius: 12px 225px 14px 255px / 255px 14px 225px 12px;
+}
+[data-note-style="sketch"] .note-paper::after { display: none; }
+[data-note-style="sketch"] .note-paper textarea { background-image: none !important; }
+[data-note-style="sketch"] .note-tape { /* a scrap of masking tape, drawn */
+  background: rgb(253 246 214 / .9); border: 1.5px solid rgb(43 43 43 / .7); clip-path: none; opacity: 1; box-shadow: none; height: 18px; border-radius: 2px 6px 3px 5px;
+}
+html:not(.dark)[data-note-style="sketch"] .notes-app { --ui-canvas: #fbfaf6; --ui-panel: #fffefb; --ui-card-line: #2b2b2b33; --notes-side: #f6f3ea; --nav-on: #fff; --nav-on-ink: #2b2b2b; --notes-accent: #2b2b2b; --color-primary: #2b2b2b; }
+[data-note-style="sketch"] .notes-app .ui-admin-nav-link.is-active { box-shadow: 0 0 0 1.8px currentColor, 3px 3px 0 0 rgb(43 43 43 / .45); border-radius: 18px 6px 16px 5px / 5px 16px 6px 18px; }
+.dark[data-note-style="sketch"] .notes-app .ui-admin-nav-link.is-active { --nav-on: #2a2926; --nav-on-ink: #f4f1e8; box-shadow: 0 0 0 1.8px currentColor; }
+[data-note-style="sketch"] .notes-app h1 { font-family: var(--font-hand), cursive; font-weight: 400; }
+
+/* Excalidraw: a white grid, shapes drawn rough in ink and filled with hachures. */
+[data-note-style="excalidraw"] .notes-app-main, [data-note-style="excalidraw"] .note-board {
+  background-color: #fff; background-image: linear-gradient(rgb(0 0 0 / .045) 1px, transparent 1px), linear-gradient(90deg, rgb(0 0 0 / .045) 1px, transparent 1px); background-size: 20px 20px;
+}
+.dark[data-note-style="excalidraw"] .notes-app-main, .dark[data-note-style="excalidraw"] .note-board { background-color: #121212; background-image: linear-gradient(rgb(255 255 255 / .05) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .05) 1px, transparent 1px); }
+[data-note-style="excalidraw"] .note-paper {
+  background: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--paper), #1e1e1e 14%) 0 1.5px, transparent 1.5px 9px), color-mix(in srgb, var(--paper) 55%, #fff) !important;
+  color: #1e1e1e !important; border: 2px solid #1e1e1e; border-radius: 18px 8px 14px 6px / 6px 14px 8px 18px !important; box-shadow: none !important;
+}
+[data-note-style="excalidraw"] .note-paper::before { /* the second rough stroke Excalidraw draws */
+  content: ""; position: absolute; inset: -2px 1px 1px -2px; pointer-events: none; border: 1.5px solid #1e1e1e; opacity: .7;
+  border-radius: 8px 20px 6px 16px / 16px 6px 20px 8px; rotate: .4deg;
+}
+[data-note-style="excalidraw"] .note-paper::after { display: none; }
+[data-note-style="excalidraw"] .note-tape { /* tape drawn by hand, as everything is here */
+  background: rgb(255 255 255 / .75); border: 1.5px solid #1e1e1e; clip-path: none; opacity: 1; box-shadow: none; height: 16px; border-radius: 3px 8px 4px 6px / 6px 3px 8px 4px;
+}
+[data-note-style="excalidraw"] .note-paper textarea { background-image: none !important; color: inherit !important; }
+[data-note-style="excalidraw"] .note-hand { font-family: var(--font-doodle), var(--font-hand), cursive; }
+[data-note-style="excalidraw"] .notes-app { --nav-on: #e0dfff; --nav-on-ink: #030064; --notes-accent: #6965db; --color-primary: #6965db; }
+html:not(.dark)[data-note-style="excalidraw"] .notes-app { --ui-canvas: #fff; --ui-panel: #fff; --notes-side: #f7f7fb; }
+.dark[data-note-style="excalidraw"] .notes-app { --nav-on: #403e6a; --nav-on-ink: #e3e2fe; --notes-accent: #a8a5ff; --color-primary: #a8a5ff; }
+[data-note-style="excalidraw"] .notes-app h1 { font-family: var(--font-doodle), cursive; font-weight: 400; }
+
+/* Ngộ nghĩnh: puffy pastel stickers on polka dots, a bow on top and a little face in the corner. */
+[data-note-style="cute"] .notes-app-main, [data-note-style="cute"] .note-board {
+  background-color: #fff5fa; background-image: radial-gradient(#ffd6e8 2.5px, transparent 3px), radial-gradient(#e3dcff 2px, transparent 2.5px); background-size: 34px 34px, 34px 34px; background-position: 0 0, 17px 17px;
+}
+.dark[data-note-style="cute"] .notes-app-main, .dark[data-note-style="cute"] .note-board { background-color: #2a1f27; background-image: radial-gradient(rgb(255 143 192 / .16) 2.5px, transparent 3px); background-size: 34px 34px; }
+[data-note-style="cute"] .note-paper {
+  border: 3px solid #fff; border-radius: 26px !important; color: #6b2f4e;
+  box-shadow: 0 7px 0 -1px color-mix(in srgb, var(--paper), #b0306c 22%), 0 16px 24px -14px rgb(176 48 108 / .45) !important;
+}
+[data-note-style="cute"] .note-paper::after { /* a little face */
+  content: "•ᴗ•"; width: auto; height: auto; right: 14px; bottom: 7px; background: none; box-shadow: none; border-radius: 0;
+  font: 600 13px/1 var(--font-cute), sans-serif; color: rgb(107 47 78 / .5); letter-spacing: 1px;
+}
+[data-note-style="cute"] .note-paper textarea { background-image: none !important; color: inherit !important; }
+[data-note-style="cute"] .note-tape { /* a bow */
+  width: 30px; height: 16px; top: -9px; clip-path: none; opacity: 1; box-shadow: none; rotate: 0deg;
+  background: radial-gradient(circle, #ff5fa2 0 3.5px, transparent 4px), conic-gradient(from 45deg, #ff8fc0 0 25%, transparent 0 50%, #ff8fc0 0 75%, transparent 0);
+}
+[data-note-style="cute"] .note-hand { font-family: var(--font-cute), var(--font-hand), cursive; letter-spacing: 0; }
+[data-note-style="cute"] .note-tilt:hover .note-tape { animation: note-wiggle .5s ease-in-out; } /* the bow wiggles, not the sheet */
+html:not(.dark)[data-note-style="cute"] .notes-app { --ui-canvas: #fff5fa; --ui-panel: #fffafd; --ui-card-line: #ffd6e8; --ui-ink: #5b2a44; --ui-muted: #a0708a; --notes-side: #ffeaf4; }
+[data-note-style="cute"] .notes-app { --nav-on: #ff8fc0; --nav-on-ink: #fff; --notes-accent: #ff5fa2; --color-primary: #ff5fa2; }
+[data-note-style="cute"] .notes-app .ui-admin-nav-link { border-radius: 9999px; }
+[data-note-style="cute"] .notes-app .ui-admin-nav-link.is-active { box-shadow: 0 3px 0 #e0559a; }
+[data-note-style="cute"] .notes-app h1 { font-family: var(--font-cute), cursive; font-weight: 600; }
+
+/* Bản vẽ: a blueprint, notes drawn as white frames with a coloured edge and corner ticks. */
+[data-note-style="blueprint"] .notes-app-main, [data-note-style="blueprint"] .note-board {
+  background-color: #1f4f8a;
+  background-image: linear-gradient(rgb(255 255 255 / .16) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .16) 1px, transparent 1px),
+    linear-gradient(rgb(255 255 255 / .06) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .06) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+[data-note-style="blueprint"] .note-paper {
+  background: rgb(31 79 138 / .92) !important; color: #f2f7ff !important; border: 1.5px solid rgb(255 255 255 / .85); border-left: 5px solid var(--paper);
+  border-radius: 2px !important; box-shadow: 0 0 0 4px rgb(255 255 255 / .08), 0 14px 26px -16px rgb(0 0 0 / .6) !important;
+}
+[data-note-style="blueprint"] .note-paper::after { /* corner ticks */
+  width: 14px; height: 14px; right: -7px; bottom: -7px; border-radius: 0; box-shadow: none;
+  background: linear-gradient(#fff, #fff) center / 100% 1.5px no-repeat, linear-gradient(#fff, #fff) center / 1.5px 100% no-repeat;
+}
+[data-note-style="blueprint"] .note-paper textarea, [data-note-style="blueprint"] .note-paper button { color: inherit !important; }
+[data-note-style="blueprint"] .note-paper textarea { background-image: repeating-linear-gradient(to bottom, transparent 0 25px, rgb(255 255 255 / .12) 25px 26px) !important; }
+[data-note-style="blueprint"] .note-tape { background: rgb(255 255 255 / .14); border: 1.5px dashed rgb(255 255 255 / .65); clip-path: none; opacity: 1; box-shadow: none; height: 16px; border-radius: 2px; }
+[data-note-style="blueprint"] .notes-app {
+  --ui-canvas: #1f4f8a; --ui-panel: #245896; --ui-ink: #f2f7ff; --ui-muted: rgb(242 247 255 / .65); --ui-line: rgb(255 255 255 / .2);
+  --ui-card-line: rgb(255 255 255 / .22); --ui-glass: rgb(31 79 138 / .88); --notes-side: #193f6f;
+  --nav-on: rgb(255 255 255 / .14); --nav-on-ink: #fff; --notes-accent: #9fd3ff; --color-primary: #9fd3ff; color: #f2f7ff; color-scheme: dark;
+}
+[data-note-style="blueprint"] .notes-app .ui-admin-nav-link.is-active { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .7); border-radius: 2px; }
+[data-note-style="blueprint"] .notes-app h1 { font-family: var(--font-hand), cursive; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Pixel: 8-bit tiles, stepped borders, a pixel font. */
+[data-note-style="pixel"] .notes-app-main, [data-note-style="pixel"] .note-board {
+  background-color: #e9e6f7; background-image: conic-gradient(rgb(0 0 0 / .035) 25%, transparent 0 50%, rgb(0 0 0 / .035) 0 75%, transparent 0); background-size: 24px 24px;
+}
+.dark[data-note-style="pixel"] .notes-app-main, .dark[data-note-style="pixel"] .note-board { background-color: #1b1830; background-image: conic-gradient(rgb(255 255 255 / .04) 25%, transparent 0 50%, rgb(255 255 255 / .04) 0 75%, transparent 0); }
+[data-note-style="pixel"] .note-paper {
+  border-radius: 0 !important; color: #222;
+  box-shadow: 0 -4px 0 #222, 0 4px 0 #222, -4px 0 0 #222, 4px 0 0 #222, 8px 8px 0 rgb(0 0 0 / .22) !important;
+}
+[data-note-style="pixel"] .note-paper::after { /* a pixel heart */
+  content: "♥"; width: auto; height: auto; right: 8px; bottom: 4px; background: none; box-shadow: none; border-radius: 0;
+  font: 16px/1 var(--font-pixel), monospace; color: #ff4d6d;
+}
+[data-note-style="pixel"] .note-paper textarea { background-image: none !important; color: inherit !important; }
+[data-note-style="pixel"] .note-paper::before { display: none; }
+[data-note-style="pixel"] .note-tape { background: var(--tape); clip-path: none; opacity: 1; border-radius: 0; height: 14px; rotate: 0deg; box-shadow: 3px 3px 0 rgb(0 0 0 / .35); }
+[data-note-style="pixel"] .note-hand { font-family: var(--font-pixel), monospace; font-size-adjust: .54; letter-spacing: .02em; }
+[data-note-style="pixel"] .notes-app { --nav-on: #222; --nav-on-ink: #ffe066; --notes-accent: #7b5cff; --color-primary: #7b5cff; }
+html:not(.dark)[data-note-style="pixel"] .notes-app { --ui-canvas: #e9e6f7; --ui-panel: #f6f4ff; --notes-side: #dcd7f3; }
+.dark[data-note-style="pixel"] .notes-app { --nav-on: #ffe066; --nav-on-ink: #1b1830; --notes-accent: #b9a6ff; --color-primary: #b9a6ff; }
+[data-note-style="pixel"] .notes-app .ui-admin-nav-link { border-radius: 0; }
+[data-note-style="pixel"] .notes-app .ui-admin-nav-link.is-active { box-shadow: 4px 4px 0 rgb(0 0 0 / .25); }
+[data-note-style="pixel"] .notes-app h1 { font-family: var(--font-pixel), monospace; font-weight: 400; font-size-adjust: .62; }
+
+/* ── Sổ note's logo (features/notes/NotesLogo.tsx): the Lenote mark in each look ─────────────────────── */
+.notes-logo { --from: #3ea0ff; --to: #0058d6; --back: #9fd0ff; --fold: #fff; --stroke: none; --stroke-w: 0; }
+.notes-logo-from { stop-color: var(--from); }
+.notes-logo-to { stop-color: var(--to); }
+.notes-logo-sheet { fill: var(--sheet, url(#notes-logo-sheet)); stroke: var(--stroke); stroke-width: var(--stroke-w); stroke-linejoin: round; stroke-dasharray: var(--dash, none); }
+.notes-logo-back { fill: var(--back); stroke: var(--stroke); stroke-width: var(--stroke-w); stroke-linejoin: round; stroke-dasharray: var(--dash, none); }
+.notes-logo-fold { fill: var(--fold); stroke: var(--stroke); stroke-width: var(--stroke-w); stroke-linejoin: round; stroke-dasharray: var(--dash, none); }
+.notes-logo-echo, .notes-logo-face, .notes-logo-pixels { display: none; }
+.notes-logo-badge::before { content: "🌼"; }
+.notes-logo-badge { animation: note-bob 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .notes-logo-badge { animation: none; } }
+
+[data-note-style="cork"] .notes-logo { --from: #e0b07a; --to: #9a6331; --back: #f3e3cc; --fold: #fff8ec; }
+[data-note-style="cork"] .notes-logo-badge::before { content: "📌"; }
+[data-note-style="notebook"] .notes-logo { --from: #2b4f8f; --to: #0f2347; --back: #b5daff; --fold: #fdfaf1; }
+[data-note-style="notebook"] .notes-logo-badge::before { content: "📓"; }
+[data-note-style="chalk"] .notes-logo { --sheet: rgb(255 255 255 / .06); --back: rgb(248 233 138 / .25); --fold: transparent; --stroke: #f4f2e8; --stroke-w: 40; --dash: 70 45; }
+[data-note-style="chalk"] .notes-logo-badge::before { content: "🖍️"; }
+[data-note-style="minimal"] .notes-logo { --from: #1d1d1f; --to: #1d1d1f; --back: #b9b9c0; }
+.dark[data-note-style="minimal"] .notes-logo { --from: #f5f5f7; --to: #f5f5f7; --back: #6e6e73; --fold: #1d1d1f; }
+[data-note-style="minimal"] .notes-logo-badge { display: none; }
+
+/* Vẽ tay: a pencil outline, twice, a little shaky. */
+[data-note-style="sketch"] .notes-logo { --sheet: #fff6b3; --back: #fde68a; --fold: #fffdf3; --stroke: #2b2b2b; --stroke-w: 34; }
+[data-note-style="sketch"] .notes-logo-mark { filter: url(#notes-logo-rough); }
+[data-note-style="sketch"] .notes-logo-echo { display: inline; fill: none; stroke: rgb(43 43 43 / .5); stroke-width: 18; translate: -22px 26px; }
+[data-note-style="sketch"] .notes-logo-badge::before { content: "✏️"; }
+.dark[data-note-style="sketch"] .notes-logo { --stroke: #f4f1e8; }
+/* Excalidraw: rough ink, filled with violet hachures. */
+[data-note-style="excalidraw"] .notes-logo { --sheet: url(#notes-logo-hachure); --back: #e0dfff; --fold: #fff; --stroke: #1e1e1e; --stroke-w: 36; }
+[data-note-style="excalidraw"] .notes-logo-hachure-bg { fill: #fff; }
+[data-note-style="excalidraw"] .notes-logo-hachure-line { fill: #a5a3f5; }
+[data-note-style="excalidraw"] .notes-logo-mark { filter: url(#notes-logo-rough); }
+[data-note-style="excalidraw"] .notes-logo-echo { display: inline; fill: none; stroke: #1e1e1e; stroke-width: 20; opacity: .6; translate: 18px -14px; }
+[data-note-style="excalidraw"] .notes-logo-badge::before { content: "🖊️"; }
+.dark[data-note-style="excalidraw"] .notes-logo { --stroke: #e3e3e8; --fold: #121212; }
+.dark[data-note-style="excalidraw"] .notes-logo-hachure-bg { fill: #121212; }
+/* Ngộ nghĩnh: a pink sticker with a face. */
+[data-note-style="cute"] .notes-logo { --from: #ffa3cf; --to: #ff5fa2; --back: #ffd6e8; --fold: #fff; --stroke: #fff; --stroke-w: 46; }
+[data-note-style="cute"] .notes-logo svg { filter: drop-shadow(0 2px 0 #e0559a); }
+[data-note-style="cute"] .notes-logo-face { display: inline; fill: #6b2f4e; stroke: #6b2f4e; }
+[data-note-style="cute"] .notes-logo-blush { fill: #ff8fc0; stroke: none; opacity: .9; }
+[data-note-style="cute"] .notes-logo-badge::before { content: "🎀"; }
+/* Bản vẽ: white lines on blue, with construction marks. */
+[data-note-style="blueprint"] .notes-logo { --sheet: rgb(255 255 255 / .08); --back: rgb(159 211 255 / .35); --fold: transparent; --stroke: #fff; --stroke-w: 30; }
+[data-note-style="blueprint"] .notes-logo-echo { display: inline; fill: none; stroke: rgb(255 255 255 / .45); stroke-width: 10; stroke-dasharray: 40 30; scale: 1.08; transform-origin: center; transform-box: fill-box; }
+[data-note-style="blueprint"] .notes-logo-badge::before { content: "📐"; }
+/* Pixel: the L in blocks. */
+[data-note-style="pixel"] .notes-logo-mark { display: none; }
+[data-note-style="pixel"] .notes-logo-pixels { display: inline; fill: #7b5cff; }
+[data-note-style="pixel"] .notes-logo-pixel-fold { fill: #ffe066; }
+[data-note-style="pixel"] .notes-logo svg { filter: drop-shadow(2px 2px 0 #222); }
+[data-note-style="pixel"] .notes-logo-badge::before { content: "👾"; }
+[data-note-style="pixel"] .notes-logo-badge { animation-timing-function: steps(2); }
+
+/* The wordmark takes the look's hand too. */
+[data-note-style="sketch"] .notes-app .ui-wordmark { font-family: var(--font-hand), cursive; font-weight: 400; font-size: 20px; }
+[data-note-style="excalidraw"] .notes-app .ui-wordmark { font-family: var(--font-doodle), cursive; font-weight: 400; font-size: 19px; }
+[data-note-style="cute"] .notes-app .ui-wordmark { font-family: var(--font-cute), cursive; font-weight: 600; }
+[data-note-style="pixel"] .notes-app .ui-wordmark { font-family: var(--font-pixel), monospace; font-weight: 400; font-size: 22px; letter-spacing: .02em; }
+[data-note-style="blueprint"] .notes-app .ui-wordmark { text-transform: uppercase; letter-spacing: .08em; font-size: 14px; }
+[data-note-style="chalk"] .notes-app .ui-wordmark { font-family: var(--font-hand), cursive; font-weight: 400; font-size: 20px; text-shadow: 0 0 1px rgb(255 255 255 / .4); }
+
+/* ── Status board lanes (LaneBoard.tsx) in each look. --lane is the lane's tone. ──────────────────────── */
+.note-lane-tape { display: none; }
+/* Giấy dán: a sheet of craft paper held up by a strip of washi tape in the lane's tone. */
+html:not([data-note-style]) .note-lane { border-radius: 6px 6px 18px 6px; overflow: visible;
+  background: color-mix(in srgb, var(--lane) 7%, #fffdf6) !important; box-shadow: 0 1px 0 rgb(0 0 0 / .04), 0 14px 26px -22px rgb(0 0 0 / .45) !important; }
+.dark:not([data-note-style]) .note-lane { background: color-mix(in srgb, var(--lane) 10%, transparent) !important; }
+html:not([data-note-style]) .note-lane-bar { display: none; }
+html:not([data-note-style]) .note-lane-tape { display: block; position: absolute; left: 50%; top: -9px; width: 86px; height: 18px; translate: -50% 0; rotate: -2deg; opacity: .8;
+  background: repeating-linear-gradient(-45deg, rgb(255 255 255 / .4) 0 5px, transparent 5px 10px), var(--lane);
+  clip-path: polygon(3% 0, 97% 4%, 100% 30%, 97% 55%, 100% 80%, 96% 100%, 4% 96%, 0 70%, 3% 45%, 0 20%); }
+/* Bảng bần: a cream sheet pinned to the cork, a pin in the lane's tone. */
+[data-note-style="cork"] .note-lane { border-radius: 3px; overflow: visible; background: #f6ead6 !important; box-shadow: 0 16px 24px -16px rgb(60 30 0 / .7), 0 2px 4px rgb(60 30 0 / .2) !important; }
+[data-note-style="cork"] .note-lane-bar { display: none; }
+[data-note-style="cork"] .note-lane-tape { display: block; position: absolute; left: 50%; top: -7px; width: 16px; height: 16px; translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--lane), #fff 55%), var(--lane) 50%, color-mix(in srgb, var(--lane), #000 40%)); box-shadow: 0 3px 4px rgb(0 0 0 / .35); }
+/* Sổ tay: an index page, ruled, with the red margin line. */
+[data-note-style="notebook"] .note-lane { border-radius: 4px; background: #fff linear-gradient(90deg, transparent 22px, rgb(239 68 68 / .35) 22px 23.5px, transparent 23.5px) !important;
+  box-shadow: 0 0 0 1px rgb(15 46 82 / .1), 0 10px 22px -16px rgb(15 46 82 / .4) !important; }
+.dark[data-note-style="notebook"] .note-lane { background: #23221e linear-gradient(90deg, transparent 22px, rgb(239 68 68 / .35) 22px 23.5px, transparent 23.5px) !important; }
+[data-note-style="notebook"] .note-lane-bar { height: 6px; }
+/* Bảng phấn: lanes drawn in chalk, the tone a smear of coloured chalk on top. */
+[data-note-style="chalk"] .note-lane { border-radius: 16px 22px 14px 20px; background: rgb(255 255 255 / .03) !important; box-shadow: none !important; border: 2px dashed rgb(244 242 232 / .35); }
+[data-note-style="chalk"] .note-lane-bar { inset: 10px 18px auto; height: 3px; border-radius: 3px; opacity: .8; filter: blur(.4px); }
+/* Tối giản: plain panels, a dot of tone by the name. */
+[data-note-style="minimal"] .note-lane { border-radius: 14px; background: var(--ui-panel) !important; box-shadow: 0 0 0 1px var(--ui-card-line) !important; }
+[data-note-style="minimal"] .note-lane-bar { display: none; }
+/* Vẽ tay: a pencil outline, the tone shaded in at the top. */
+[data-note-style="sketch"] .note-lane { border-radius: 26px 10px 22px 12px / 12px 22px 10px 26px; background: transparent !important; box-shadow: none !important; border: 2px solid #2b2b2b; overflow: visible; }
+[data-note-style="sketch"] .note-lane::before { content: ""; position: absolute; inset: -4px -2px -2px -4px; border: 1.2px solid rgb(43 43 43 / .4); border-radius: 12px 22px 10px 26px / 26px 10px 22px 12px; pointer-events: none; }
+[data-note-style="sketch"] .note-lane-bar { inset: 0 0 auto; height: 58px; opacity: .22; border-radius: 24px 8px 0 0;
+  background: repeating-linear-gradient(-35deg, var(--lane) 0 2px, transparent 2px 6px) !important; }
+.dark[data-note-style="sketch"] .note-lane { border-color: #f4f1e8; }
+/* Excalidraw: rough ink outline, hachures in the lane's tone. */
+[data-note-style="excalidraw"] .note-lane { border-radius: 18px 8px 14px 6px / 6px 14px 8px 18px; border: 2px solid #1e1e1e; box-shadow: none !important; overflow: visible;
+  background: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--lane) 16%, transparent) 0 1.5px, transparent 1.5px 11px) !important; }
+[data-note-style="excalidraw"] .note-lane::before { content: ""; position: absolute; inset: -3px 1px 1px -3px; border: 1.5px solid #1e1e1e; opacity: .55; border-radius: 8px 20px 6px 16px / 16px 6px 20px 8px; pointer-events: none; }
+[data-note-style="excalidraw"] .note-lane-bar { display: none; }
+.dark[data-note-style="excalidraw"] .note-lane, .dark[data-note-style="excalidraw"] .note-lane::before { border-color: #e3e3e8; }
+/* Ngộ nghĩnh: puffy pastel pockets with a white rim, a pill of tone on top. */
+[data-note-style="cute"] .note-lane { border-radius: 30px; background: color-mix(in srgb, var(--lane) 13%, #fff) !important;
+  box-shadow: inset 0 0 0 3px #fff, 0 7px 0 -1px color-mix(in srgb, var(--lane) 35%, #fff), 0 18px 26px -18px color-mix(in srgb, var(--lane) 60%, transparent) !important; }
+.dark[data-note-style="cute"] .note-lane { background: color-mix(in srgb, var(--lane) 16%, #2a1f27) !important; }
+[data-note-style="cute"] .note-lane-bar { inset: 9px 38% auto; height: 5px; border-radius: 9999px; }
+[data-note-style="cute"] .note-lane-add { border-radius: 9999px; }
+/* Bản vẽ: a frame of white lines, the tone a strip at the head. */
+[data-note-style="blueprint"] .note-lane { border-radius: 2px; background: rgb(255 255 255 / .03) !important; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .6), 0 0 0 5px rgb(255 255 255 / .05) !important; }
+[data-note-style="blueprint"] .note-lane-bar { height: 4px; inset: 0 auto auto 0; width: 40%; }
+/* Pixel: a block of tiles with a black stepped edge, the head bar in the tone. */
+[data-note-style="pixel"] .note-lane { border-radius: 0; overflow: visible; background: color-mix(in srgb, var(--lane) 10%, #fff) !important;
+  box-shadow: 0 -4px 0 #222, 0 4px 0 #222, -4px 0 0 #222, 4px 0 0 #222, 8px 8px 0 rgb(0 0 0 / .2) !important; }
+.dark[data-note-style="pixel"] .note-lane { background: color-mix(in srgb, var(--lane) 14%, #1b1830) !important; }
+[data-note-style="pixel"] .note-lane-bar { height: 8px; }
+[data-note-style="pixel"] .note-lane-add, [data-note-style="pixel"] .note-lane button, [data-note-style="pixel"] .note-lane span { border-radius: 0 !important; }
+
+/* ── Sổ note's header in each look: its colour, its lower edge, the search box on it ─────────────────── */
+.notes-app .ui-admin-header { position: sticky; }
+.notes-app .ui-admin-header::after { content: none; position: absolute; left: 0; right: 0; pointer-events: none; }
+/* Giấy dán: warm paper, a strip of washi tape in the four note colours along its edge. */
+html:not(.dark):not([data-note-style]) .notes-app .ui-admin-header { background: rgb(255 250 228 / .86); border-bottom: 0; }
+html:not([data-note-style]) .notes-app .ui-admin-header::after { content: ""; bottom: -3px; height: 6px; opacity: .75;
+  background: repeating-linear-gradient(-45deg, rgb(255 255 255 / .45) 0 4px, transparent 4px 8px), linear-gradient(90deg, #fde96b 0 25%, #ffbcd2 0 50%, #b5daff 0 75%, #b4ebbd 0); }
+/* Bảng bần: a bar of dark wood, like the frame. */
+[data-note-style="cork"] .notes-app .ui-admin-header { background: linear-gradient(180deg, #6b4524, #4f3119); border-bottom: 3px solid #3a2311;
+  --ui-ink: #fbeedd; --ui-muted: rgb(251 238 221 / .7); color: #fbeedd; box-shadow: 0 6px 12px -8px rgb(40 20 5 / .6); }
+[data-note-style="cork"] .notes-app .ui-admin-header .ui-admin-search { background: rgb(255 255 255 / .12); color: #fbeedd; }
+/* Sổ tay: the navy cover, its spiral binding along the edge. */
+html:not(.dark)[data-note-style="notebook"] .notes-app .ui-admin-header { background: #1e3a6e; border-bottom: 0; --ui-ink: #fdfaf1; --ui-muted: rgb(253 250 241 / .7); color: #fdfaf1; }
+[data-note-style="notebook"] .notes-app .ui-admin-header::after { content: ""; bottom: -7px; height: 12px;
+  background: radial-gradient(circle at 50% 50%, #cfd6e0 0 3.5px, #8792a3 3.6px 4.6px, transparent 4.8px) 0 0 / 26px 12px repeat-x; }
+html:not(.dark)[data-note-style="notebook"] .notes-app .ui-admin-header .ui-admin-search { background: rgb(255 255 255 / .14); color: #fdfaf1; }
+/* Bảng phấn: the board's wooden ledge below the header. */
+[data-note-style="chalk"] .notes-app .ui-admin-header { background: rgb(26 40 32 / .92); border-bottom: 7px solid #6b4a2b; box-shadow: 0 4px 0 rgb(0 0 0 / .25); }
+[data-note-style="chalk"] .notes-app .ui-admin-header::after { content: ""; bottom: -6px; height: 4px; left: 12%; right: 70%; border-radius: 3px; background: #f4f2e8; opacity: .85; }
+[data-note-style="chalk"] .notes-app .ui-admin-header .ui-admin-search { background: rgb(255 255 255 / .08); }
+/* Tối giản: white and one hairline. */
+html:not(.dark)[data-note-style="minimal"] .notes-app .ui-admin-header { background: rgb(255 255 255 / .9); border-bottom: 1px solid #e5e5ea; }
+/* Vẽ tay: paper, a pencil line drawn under it. */
+[data-note-style="sketch"] .notes-app .ui-admin-header { background: rgb(251 250 246 / .9); border-bottom: 0; }
+.dark[data-note-style="sketch"] .notes-app .ui-admin-header { background: rgb(28 27 25 / .9); }
+[data-note-style="sketch"] .notes-app .ui-admin-header::after { content: ""; bottom: -5px; height: 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='10'%3E%3Cpath d='M0 5c20-3 40 2 60 0s40-4 60 1 40 2 60-1 40 0 60 1' fill='none' stroke='%232b2b2b' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M0 7c30-2 50 1 80-1s50 2 80 0 50-2 80 1' fill='none' stroke='%232b2b2b' stroke-opacity='.4' stroke-width='1'/%3E%3C/svg%3E") 0 0 / 240px 10px repeat-x; }
+[data-note-style="sketch"] .notes-app .ui-admin-header .ui-admin-search { background: transparent; box-shadow: inset 0 0 0 1.6px #2b2b2b; border-radius: 20px 8px 18px 6px / 6px 18px 8px 20px; }
+[data-note-style="sketch"] .notes-app .ui-admin-header nav { font-family: var(--font-hand), cursive; font-size: 16px; }
+/* Excalidraw: a white canvas, the header as a floating toolbar island. */
+[data-note-style="excalidraw"] .notes-app .ui-admin-header { background: transparent; border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-note-style="excalidraw"] .notes-app .ui-admin-header::before { content: ""; position: absolute; inset: 8px 24px; z-index: -1; border-radius: 12px;
+  background: var(--ui-panel); box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 4px 14px -6px rgb(0 0 0 / .18); }
+[data-note-style="excalidraw"] .notes-app .ui-admin-header nav { font-family: var(--font-doodle), cursive; font-size: 15px; }
+[data-note-style="excalidraw"] .notes-app .ui-admin-header .ui-admin-search { background: #f1f0ff; border-radius: 8px; }
+.dark[data-note-style="excalidraw"] .notes-app .ui-admin-header .ui-admin-search { background: #2e2d39; }
+/* Ngộ nghĩnh: candy pink to lilac, a scalloped edge. */
+[data-note-style="cute"] .notes-app .ui-admin-header { background: linear-gradient(90deg, #ffd6e8, #ffe6f1 45%, #e9e1ff); border-bottom: 0; --ui-ink: #5b2a44; }
+.dark[data-note-style="cute"] .notes-app .ui-admin-header { background: linear-gradient(90deg, #4a2a3c, #3a2840); --ui-ink: #ffe6f1; }
+[data-note-style="cute"] .notes-app .ui-admin-header::after { content: ""; bottom: -9px; height: 10px;
+  background: radial-gradient(circle at 50% 0, #ffe0ee 0 9px, transparent 9.5px) 0 0 / 20px 10px repeat-x; }
+.dark[data-note-style="cute"] .notes-app .ui-admin-header::after { background: radial-gradient(circle at 50% 0, #43293b 0 9px, transparent 9.5px) 0 0 / 20px 10px repeat-x; }
+[data-note-style="cute"] .notes-app .ui-admin-header .ui-admin-search { background: rgb(255 255 255 / .7); border-radius: 9999px; box-shadow: 0 2px 0 #f6b5d1; }
+[data-note-style="cute"] .notes-app .ui-admin-header nav { font-family: var(--font-cute), sans-serif; }
+/* Bản vẽ: a title block, white rules under it. */
+[data-note-style="blueprint"] .notes-app .ui-admin-header { background: rgb(25 63 111 / .94); border-bottom: 1.5px solid rgb(255 255 255 / .7); box-shadow: 0 3px 0 -1.5px rgb(31 79 138), 0 4.5px 0 -1.5px rgb(255 255 255 / .35); }
+[data-note-style="blueprint"] .notes-app .ui-admin-header nav { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+[data-note-style="blueprint"] .notes-app .ui-admin-header .ui-admin-search { background: transparent; border-radius: 2px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); }
+/* Pixel: a violet bar with a stepped lower edge, pixel letters. */
+[data-note-style="pixel"] .notes-app .ui-admin-header { background: #7b5cff; border-bottom: 4px solid #222; --ui-ink: #fff; --ui-muted: rgb(255 255 255 / .75); color: #fff; backdrop-filter: none; }
+[data-note-style="pixel"] .notes-app .ui-admin-header::after { content: ""; bottom: -12px; height: 8px;
+  background: linear-gradient(90deg, #222 0 8px, transparent 8px 16px) 0 0 / 16px 4px repeat-x, linear-gradient(90deg, transparent 0 8px, rgb(0 0 0 / .2) 8px 16px) 0 4px / 16px 4px repeat-x; }
+[data-note-style="pixel"] .notes-app .ui-admin-header nav { font-family: var(--font-pixel), monospace; font-size-adjust: .54; font-size: 15px; }
+[data-note-style="pixel"] .notes-app .ui-admin-header .ui-admin-search { background: #fff; color: #222; border-radius: 0; box-shadow: 0 -3px 0 #222, 0 3px 0 #222, -3px 0 0 #222, 3px 0 0 #222; }
+[data-note-style="pixel"] .notes-app .ui-admin-header .ui-admin-search input { color: #222; }
+/* The logo's strip at the top of the sidebar joins the header into one bar. */
+[data-note-style="pixel"] .notes-app .placeholder\:text-muted::placeholder, [data-note-style="pixel"] .notes-app .ui-admin-header .ui-admin-search input::placeholder { color: #8a84a8; }
+[data-note-style="pixel"] .notes-app .ui-admin-header .ui-admin-search svg { color: #222; }
+html:not(.dark)[data-note-style="notebook"] .notes-app .notes-brand { background: #1e3a6e; --ui-ink: #fdfaf1; --ui-muted: rgb(253 250 241 / .7); }
+[data-note-style="pixel"] .notes-app .notes-brand { background: #7b5cff; border-bottom: 4px solid #222; --ui-ink: #fff; --ui-muted: rgb(255 255 255 / .75); }
+[data-note-style="pixel"] .notes-app .notes-brand .ui-wordmark > span { color: #ffe066; }
+[data-note-style="cute"] .notes-app .notes-brand { background: linear-gradient(90deg, #ffc4de, #ffd6e8); }
+.dark[data-note-style="cute"] .notes-app .notes-brand { background: #4a2a3c; }
+[data-note-style="cork"] .notes-app .notes-brand { background: linear-gradient(180deg, #6b4524, #4f3119); border-bottom: 3px solid #3a2311; }
+html:not(.dark):not([data-note-style]) .notes-app .notes-brand { background: rgb(255 244 200 / .7); }
+[data-note-style="blueprint"] .notes-app .notes-brand { border-bottom: 1.5px solid rgb(255 255 255 / .7); }
+[data-note-style="chalk"] .notes-app .notes-brand { border-bottom: 7px solid #6b4a2b; }
+/* On the coloured strips, the logo turns light so it still reads. */
+html:not(.dark)[data-note-style="notebook"] .notes-brand .notes-logo { --from: #fdfaf1; --to: #d9e5f5; --back: #b5daff; --fold: #1e3a6e; }
+[data-note-style="pixel"] .notes-brand .notes-logo-pixels { fill: #fff; }
+[data-note-style="pixel"] .notes-brand .notes-logo-pixel-fold { fill: #ffe066; }
+
+/* ── A note's formatted words (rich.ts, RichText.tsx) ─────────────────────────────────────────────── */
+.rich-text { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.rich-text:empty::before { content: attr(data-placeholder); opacity: .4; pointer-events: none; }
+.rich-text [data-s], .rich-text font[size] { line-height: 1.25; }
+.rich-text [data-s="s"], .rich-text font[size="1"], .rich-text font[size="2"] { font-size: calc(var(--rich-base, 19px) * .78); }
+.rich-text [data-s="m"], .rich-text font[size="3"] { font-size: var(--rich-base, 19px); }
+.rich-text [data-s="l"], .rich-text font[size="4"], .rich-text font[size="5"] { font-size: calc(var(--rich-base, 19px) * 1.32); }
+.rich-text [data-s="xl"], .rich-text font[size="6"], .rich-text font[size="7"] { font-size: calc(var(--rich-base, 19px) * 1.7); }
+.rich-text b { font-weight: 700; }
+.rich-text mark { color: inherit; border-radius: 3px; padding: 0 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.rich-text mark[data-c="yellow"] { background: rgb(255 236 102); }
+.rich-text mark[data-c="pink"] { background: rgb(255 158 199); }
+.rich-text mark[data-c="blue"] { background: rgb(143 211 255); }
+.rich-text mark[data-c="green"] { background: rgb(158 240 168); }
+.rich-text [data-t="red"] { color: rgb(220 38 38); }
+.rich-text [data-t="orange"] { color: rgb(234 88 12); }
+.rich-text [data-t="green"] { color: rgb(22 163 74); }
+.rich-text [data-t="blue"] { color: rgb(37 99 235); }
+.rich-text [data-t="purple"] { color: rgb(147 51 234); }
+
+/* A sticky note's tools (colours, icons, Aa, thread, fold, bin) show when it is pointed at or written in:
+   the rest of the time the sheet is just its words. On a touch screen, with no pointing, they stay. */
+/* A sheet's tools float above it while the pointer is on it or it is written in, level however the sheet leans; the
+   space between them (its padding) keeps the pointer "on" the sheet on the way up. The sheet rises over its neighbours. */
+.note-float { opacity: 0; pointer-events: none; rotate: calc(var(--tilt, 0deg) * -1); transition: opacity .15s ease; }
+.note-tilt:hover .note-float, .note-tilt:focus-within .note-float { opacity: 1; pointer-events: auto; }
+.note-tilt:focus-within .note-float { rotate: 0deg; }
+.note-tilt:has(.note-float):hover, .note-tilt:has(.note-float):focus-within { z-index: 95; }
+/* A thread is pulled from a knob at the middle of each side; while one is pulled, no sheet shows its tools (in the way). */
+.note-knob { opacity: 0; pointer-events: none; transition: opacity .15s ease, scale .15s ease; }
+/* Its zone listens only while the pointer is on the sheet, and shows its knob only when the pointer is in it. */
+.note-knob-zone { pointer-events: none; }
+.note-tilt:hover .note-knob-zone { pointer-events: auto; }
+.note-knob-zone:hover .note-knob { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .note-knob { opacity: 1; pointer-events: auto; } .note-knob-zone { pointer-events: auto; } }
+.note-pull .note-float, .note-pull .note-knob, .note-pull .note-knob-zone { opacity: 0 !important; pointer-events: none !important; }
+.note-tilt .note-tools { opacity: 0; transition: opacity .18s ease; }
+.note-tilt:hover .note-tools, .note-tilt:focus-within .note-tools, .note-tilt.note-sizing .note-tools { opacity: 1; }
+@media (hover: none) { .note-tilt .note-tools { opacity: 1; } }
+
+/* ── Sổ note: going from page to page ─────────────────────────────────────────────────────────────── */
+/* The old page fades away quickly; the new one fades in a moment later, rising a little. The header stays put. */
+::view-transition { pointer-events: none; }
+::view-transition-old(.notes-page-out) { animation: 120ms ease-in both notes-page-fade reverse; }
+::view-transition-new(.notes-page-in) { animation: 220ms ease-out 80ms both notes-page-fade, 340ms cubic-bezier(.2, .8, .2, 1) both notes-page-rise; }
+@keyframes notes-page-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes notes-page-rise { from { translate: 0 12px; } to { translate: 0 0; } }
+::view-transition-group(notes-header) { animation: none; z-index: 100; }
+::view-transition-old(notes-header) { display: none; }
+::view-transition-new(notes-header) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
+}
+
+/* The notebook's header is 4rem tall; a board has none (NotesShell marks it): what floats under it moves up. */
+:root { --notes-head: 4rem; }
+:root:has(.notes-no-head) { --notes-head: 0px; }
+/* The picked notes' bar goes up over the drawing's tools when they are open at the foot of the board. */
+:root:has([data-draw-tools]) .notes-picked-bar { bottom: 5.25rem; }

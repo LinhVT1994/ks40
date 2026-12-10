@@ -382,6 +382,7 @@ export function shopTools(viewer: Viewer | null): Tool[] {
         category: { type: 'string', description: 'Slug danh mục (danh mục hiện có nằm trong lỗi nếu slug sai).' },
         price: { type: 'integer', minimum: 0, description: 'Giá (gói Thường nếu có full_price), đồng.' },
         full_price: { type: 'integer', description: 'Giá gói Full (kèm mọi bản cập nhật), cao hơn price. Bỏ trống nếu chỉ một gói.' },
+        trial_days: { type: 'integer', minimum: 1, maximum: 90, description: 'Số ngày dùng thử miễn phí, cho sản phẩm có kiểm tra bản quyền qua /api/shop/license (plugin, MCP chạy trên máy người dùng). Bỏ trống nếu không cho dùng thử.' },
         description: { type: 'string', description: 'Mô tả chi tiết bằng Markdown (cần ít nhất 30 ký tự để đăng bán).' },
         version: { type: 'string', description: 'Phiên bản, ví dụ 1.0.0.' },
         install_guide: { type: 'string', description: 'Hướng dẫn cài đặt (Markdown), chỉ người mua thấy.' },
@@ -398,6 +399,7 @@ export function shopTools(viewer: Viewer | null): Tool[] {
         title: reqString(args, 'title', 200), summary: reqString(args, 'summary', 1000), category,
         description: optString(args, 'description', 20_000) ?? '', price: args.price as number,
         fullPrice: args.full_price === undefined || args.full_price === null ? null : (args.full_price as number),
+        trialDays: typeof args.trial_days === 'number' ? args.trial_days : null,
         coverImage: null, version: optString(args, 'version', 20) ?? '', installGuide: optString(args, 'install_guide', 20_000) ?? '', privateLink: optString(args, 'private_link', 500) ?? '',
       });
       if (!res.success) throw new ToolInputError(res.error);

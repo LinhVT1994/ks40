@@ -75,6 +75,14 @@ export function play(what: NoteSound) {
     else noise(a, t, 0.42, 900, 0.6, 0.07, 'lowpass');
     return;
   }
+  if (look === 'pixel') {
+    // Pixel: chiptune blips, up to stick, down to throw away.
+    if (what === 'stick') { knock(a, t, 660, 660, 0.06, 0.05, 'square'); knock(a, t + 0.07, 990, 990, 0.08, 0.05, 'square'); }
+    else { knock(a, t, 520, 130, 0.22, 0.05, 'square'); }
+    return;
+  }
+  if (look === 'cute' && what === 'stick') { knock(a, t, 380, 1100, 0.16, 0.07, 'sine'); knock(a, t + 0.1, 900, 1500, 0.08, 0.04, 'sine'); return; }
+  if ((look === 'sketch' || look === 'excalidraw') && what === 'stick') { noise(a, t, 0.12, 3800, 5, 0.05); noise(a, t + 0.1, 0.09, 4200, 6, 0.04); return; }
   if (what === 'stick') {
     if (look === 'cork') { knock(a, t, 1800, 300, 0.05, 0.12); noise(a, t, 0.05, 1200, 1, 0.05); }
     else if (look === 'minimal') knock(a, t, 900, 620, 0.06, 0.05, 'sine');

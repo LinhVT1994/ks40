@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import ShortsFeed from '@/features/shorts/components/ShortsFeed';
+import MemberContainer from '@/components/layout/MemberContainer';
+import ShortWatch from '@/features/shorts/components/ShortWatch';
 import { getPublishedShortAction, getShortsFeedAction, getShortsViewerAction } from '@/features/shorts/actions';
 import { shortPoster } from '@/features/shorts/media';
 
@@ -22,11 +23,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** A shared short: it plays first, then the rest of the feed follows. */
+/** One short, with what it is beside it and the shorts that come after it (newest first, then round again). */
 export default async function ShortPage({ params }: Props) {
   const { id } = await params;
-  const shorts = await getShortsFeedAction({ first: id });
-  if (shorts[0]?.id !== id) notFound();
-  const viewer = await getShortsViewerAction(shorts.map(s => s.author.id));
-  return <ShortsFeed shorts={shorts} viewer={viewer} />;
+  const list = await getShortsFeedAction({ first: id, take: 60 });
+  const short = list[0];
+  if (short?.id !== id) notFound();
+  // Where it sits among the newest shorts: list[0] is this one, the rest are in order, newest first.
+  const rest = list.slice(1);
+  const order = await getShortsFeedAction({ take: 60 });
+  const at = order.findIndex(x => x.id === id);
+  const prev = at > 0 ? order[at - 1].id : null;
+  const next = at >= 0 ? order[at + 1]?.id ?? null : rest[0]?.id ?? null;
+  const after = at >= 0 ? [...order.slice(at + 1), ...order.slice(0, at)] : rest;
+  const upNext = after.slice(0, 10);
+  const viewer = await getShortsViewerAction([short.author.id]);
+  return (
+    <MemberContainer>
+      <ShortWatch short={short} prev={prev} next={next} upNext={upNext} viewer={viewer} />
+    </MemberContainer>
+  );
 }

@@ -38,6 +38,7 @@ export const DESCRIPTION_MAX = 20_000;
 export const GUIDE_MAX = 20_000;
 export const VERSION_MAX = 20;
 export const MAX_FILES = 10;
+export const TRIAL_DAYS_MAX = 90;
 export const FILE_MAX_BYTES = 100 * 1024 * 1024;
 export const MAX_CART_ITEMS = 20;
 /** Unreported transfers are cancelled after this long; an admin can still confirm a late payment. */
@@ -51,6 +52,8 @@ export type ProductInput = {
   price: number;
   /** Full tier price (with every future update), or null for a single tier. */
   fullPrice: number | null;
+  /** Free trial length in days for products that check their license (/api/shop/license); null = none. */
+  trialDays: number | null;
   coverImage: string | null;
   version: string;
   installGuide: string;
@@ -88,6 +91,7 @@ export function parseProductInput(input: unknown): { ok: true; product: ParsedPr
   const coverImage = text('coverImage');
   const price = v.price;
   const fullPrice = v.fullPrice ?? null;
+  const trialDays = v.trialDays ?? null;
 
   if (title.length < 3) return { ok: false, error: 'Tên sản phẩm cần ít nhất 3 ký tự' };
   if (title.length > TITLE_MAX) return { ok: false, error: `Tên sản phẩm tối đa ${TITLE_MAX} ký tự` };
@@ -101,6 +105,7 @@ export function parseProductInput(input: unknown): { ok: true; product: ParsedPr
     if (!Number.isInteger(fullPrice) || (fullPrice as number) > PRICE_MAX || (fullPrice as number) < PRICE_MIN) return { ok: false, error: `Giá gói Full tối thiểu ${PRICE_MIN.toLocaleString('vi-VN')}đ` };
     if ((fullPrice as number) <= (price as number)) return { ok: false, error: 'Giá gói Full phải cao hơn giá gói Thường' };
   }
+  if (trialDays !== null && (!Number.isInteger(trialDays) || (trialDays as number) < 1 || (trialDays as number) > TRIAL_DAYS_MAX)) return { ok: false, error: `Số ngày dùng thử từ 1 đến ${TRIAL_DAYS_MAX}` };
   if (version.length > VERSION_MAX) return { ok: false, error: `Phiên bản tối đa ${VERSION_MAX} ký tự` };
   if (installGuide.length > GUIDE_MAX) return { ok: false, error: 'Hướng dẫn cài đặt quá dài' };
   if (privateLink && (privateLink.length > 500 || !isHttps(privateLink))) return { ok: false, error: 'Link riêng phải là đường dẫn https:// hợp lệ' };
@@ -109,7 +114,8 @@ export function parseProductInput(input: unknown): { ok: true; product: ParsedPr
   return {
     ok: true,
     product: {
-      title, summary, description, category, price: price as number, fullPrice: fullPrice as number | null, coverImage: coverImage || null,
+      title, summary, description, category, price: price as number, fullPrice: fullPrice as number | null,
+      trialDays: (price as number) > 0 || fullPrice !== null ? trialDays as number | null : null, coverImage: coverImage || null,
       version: version || null, installGuide: installGuide || null, privateLink: privateLink || null,
     },
   };

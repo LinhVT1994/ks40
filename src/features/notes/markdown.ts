@@ -13,7 +13,7 @@ const indent = (s: string, pad: string) => s.split('\n').map(l => `${pad}${l}`).
 /** One note as a list item. `site` makes its link absolute. */
 export function itemMarkdown(i: NotebookItem, site: string): string {
   const text = plainText(i.text).trim();
-  const lines = [`- ${KIND[i.kind]}${i.status ? ` · ${i.status}` : ''}${i.pinned ? ' · 📍 đã ghim' : ''} · ${date(i.updatedAt)} · [mở](${site}${i.href})`];
+  const lines = [`- ${KIND[i.kind]}${i.ref ? ` · ${i.ref}` : ''}${i.status ? ` · ${i.status}` : ''}${i.pinned ? ' · 📍 đã ghim' : ''} · ${date(i.updatedAt)} · [mở](${site}${i.href})`];
   if (i.quote) lines.push(indent(`> ${i.quote.replace(/\s+/g, ' ').trim()}`, '  '));
   if (text) lines.push(indent(text, '  '));
   return lines.join('\n');

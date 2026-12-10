@@ -11,13 +11,13 @@ import { Dialog, FieldLabel, Select, fieldClass } from '@/features/consultations
 import { formatVnd } from '@/features/consultations/lib/payment';
 import { platformFee } from '@/features/consultations/lib/packages';
 import { deleteProductAction, deleteProductFileAction, publishReleaseAction, saveProductAction, setProductPublishedAction, type EditableProduct } from '../actions/products';
-import { FALLBACK_CATEGORY_LABEL, FILE_MAX_BYTES, MAX_FILES, RELEASE_NOTES_MAX, SUMMARY_MAX, TITLE_MAX, formatBytes, publishBlocker, suggestNextVersion, type CategoryOption, type ProductInput } from '../lib/product';
+import { FALLBACK_CATEGORY_LABEL, FILE_MAX_BYTES, MAX_FILES, RELEASE_NOTES_MAX, SUMMARY_MAX, TITLE_MAX, TRIAL_DAYS_MAX, formatBytes, publishBlocker, suggestNextVersion, type CategoryOption, type ProductInput } from '../lib/product';
 import { ProductCover } from './ProductCard';
 import { cn } from '@/lib/utils';
 
 const PRICE_PRESETS = [0, 99_000, 199_000, 499_000, 999_000];
 const short = (v: number) => (v === 0 ? 'Miễn phí' : v >= 1_000_000 ? `${v / 1_000_000}tr` : `${v / 1000}k`);
-const EMPTY: ProductInput = { title: '', summary: '', description: '', category: '', price: 0, fullPrice: null, coverImage: null, version: '', installGuide: '', privateLink: '' };
+const EMPTY: ProductInput = { title: '', summary: '', description: '', category: '', price: 0, fullPrice: null, trialDays: null, coverImage: null, version: '', installGuide: '', privateLink: '' };
 
 /** Markdown textarea with a preview toggle. */
 function MarkdownField({ id, label, hint, value, onChange, rows, placeholder }: { id: string; label: string; hint?: string; value: string; onChange: (v: string) => void; rows: number; placeholder: string }) {
@@ -315,6 +315,23 @@ export default function ProductEditor({ initial, paymentReady, feePercent, categ
                       {draft.fullPrice <= draft.price ? 'Giá Full phải cao hơn giá Thường.' : <>Người mua gói Thường nâng lên Full với giá {formatVnd(draft.fullPrice - draft.price)} (phần chênh lệch).</>}
                     </p>
                   </div>
+                )}
+
+                {(draft.price > 0 || draft.fullPrice !== null) && (
+                  <>
+                    <label className="mt-3 flex items-start gap-2 text-xs text-zinc-600 dark:text-slate-300 cursor-pointer">
+                      <input type="checkbox" checked={draft.trialDays !== null} onChange={e => set('trialDays', e.target.checked ? 7 : null)} className="mt-0.5 accent-[var(--color-brand)]" />
+                      <span><strong className="font-semibold">Cho dùng thử</strong> — với plugin/MCP có kiểm tra bản quyền qua Lenote (<a href="/docs/product-license.md" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">hướng dẫn</a>). Mỗi tài khoản (và mỗi máy) chỉ được thử một lần.</span>
+                    </label>
+                    {draft.trialDays !== null && (
+                      <div className="mt-2 flex items-center gap-2">
+                        <input id="p-trial" aria-label="Số ngày dùng thử" inputMode="numeric" value={draft.trialDays || ''}
+                          onChange={e => set('trialDays', Math.min(TRIAL_DAYS_MAX, Number(e.target.value.replace(/\D/g, '')) || 0))}
+                          className={cn(fieldClass, 'w-20 tabular-nums font-semibold')} />
+                        <span className="text-xs text-zinc-500">ngày (tối đa {TRIAL_DAYS_MAX})</span>
+                      </div>
+                    )}
+                  </>
                 )}
               </>
             ) : <p className="text-[11px] rounded-lg px-3 py-2 bg-zinc-50 text-zinc-600 dark:bg-white/5 dark:text-slate-400">Hệ thống chưa có tài khoản nhận tiền, nên hiện chỉ bán được sản phẩm miễn phí.</p>}

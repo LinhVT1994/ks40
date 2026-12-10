@@ -142,6 +142,7 @@ export default async function ProductPage({ params }: Params) {
                 {p.hasGuide && <li>• Hướng dẫn cài đặt chi tiết</li>}
                 {p.hasPrivateLink && <li>• Link riêng cho người mua{p.fullPrice ? ' gói Full' : ''}</li>}
               </ul>
+              {p.trialDays && <p className="mt-3 text-xs text-zinc-500">Dùng thử miễn phí {p.trialDays} ngày: cài đặt rồi đăng nhập Lenote trong sản phẩm, thời gian thử bắt đầu từ lần chạy đầu tiên.</p>}
             </section>
           )}
 

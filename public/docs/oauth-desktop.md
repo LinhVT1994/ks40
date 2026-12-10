@@ -351,6 +351,7 @@ Khi không làm được OAuth (đang thử nghiệm, chạy script), người d
 
 - Kiểm tra token và lấy tên để hiện "Đã đăng nhập: …": `GET https://lenote.dev/api/brain/me` với `Authorization: Bearer <access_token>`. Phản hồi `200` gồm `{ "user": { "id", "name", "username" }, … }`, còn `401` nghĩa là cần refresh.
 - Gửi dữ liệu dự án (phiên chat, record, log): xem [brain-api.md](https://lenote.dev/docs/brain-api.md).
+- Sản phẩm bán trên Lenote cần kiểm tra bản quyền hoặc cho dùng thử: xem [product-license.md](https://lenote.dev/docs/product-license.md).
 
 ## 10. Phần server sẽ làm thêm (chưa có)
 

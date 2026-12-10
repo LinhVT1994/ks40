@@ -18,6 +18,8 @@ model User {
   canConsult             Boolean                 @default(false)
   /// Granted by admins: may list products in the shop.
   canSell                Boolean                 @default(false)
+  /// When Sổ note laid its sample board on the member's first board (sampleBoard.ts): once, so thrown away it stays away.
+  notesSampleAt          DateTime?
   image                  String?
   coverImage             String?
   createdAt              DateTime                @default(now())
@@ -50,6 +52,8 @@ model User {
   contributorApplication ContributorApplication?
   notes                  Note[]
   noteBoards             NoteBoard[]
+  noteDrawings           NoteDrawing[]
+  notePages              NotePage[]
   topicFollows           TopicFollow[]
   ratings                ArticleRating[]
   articleAnnotations     ArticleAnnotation[]
@@ -67,6 +71,7 @@ model User {
   products               Product[]
   cartItems              CartItem[]
   orders                 Order[]
+  productTrials          ProductTrial[]
   notificationPrefs      NotificationPrefs?
   reviewsWritten         MemberReview[]          @relation("ReviewAuthor")
   reviewsReceived        MemberReview[]          @relation("ReviewSubject")
@@ -112,6 +117,20 @@ model Note {
   pinned    Boolean  @default(false)
   /// On a status board (NoteBoard kind "lanes"): the id of the lane it is in; `y` is then its order in the lane.
   lane      String?
+  /// A sticky note's width in pixels (none: the usual 248), and its text size: "s", "m", "l" or "xl" (none: "m").
+  width     Int?
+  /// How tall its writing space is, when the owner dragged it so; none: it grows with the text.
+  height    Int?
+  textSize  String?
+  /// On a status board: the card's number there, counted up as cards are made (shown as "KHT-12").
+  number    Int?
+  /// On a calendar board (NoteBoard kind "calendar"): the day it is on, as "YYYY-MM-DD"; `y` is then its order that day.
+  day       String?
+  /// How the sheet looks (see readLook in features/notes/lib): how it is held up (tape, pin, clip) and where, its tilt,
+  /// folded corner, shadow and lines. None: the usual look.
+  look      Json?
+  /// Its deadline, as "YYYY-MM-DD"; none: no deadline.
+  due       String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -133,10 +152,43 @@ model NoteBoard {
   lanes     Json?
   /// How wide a status board's lanes are: "auto" (they share the board's width), "narrow", "normal" or "wide".
   laneWidth String   @default("auto")
+  /// A status board's cards: { text: "s"|"m"|"l"|"xl", pad: "compact"|"normal"|"roomy", gap: "tight"|"normal"|"loose" }.
+  settings  Json?
+  /// The last card number given on this board: numbers are never given twice, even after a card is thrown away.
+  cardSeq   Int      @default(0)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// What the member drew by hand on a free board's background: its strokes, [{ c, w, h?, p: [x, y, x, y, …] }],
+/// `x` a fraction of the board's width and `y` pixels from its top, as its sticky notes are laid.
+model NoteDrawing {
+  id        String   @id @default(cuid())
+  userId    String
+  path      String
+  strokes   Json
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, path])
+}
+
+/// A page of a free board beyond its first, like a sketchbook's: its notes and drawing are on the path
+/// "<board's path>/p/<id>". A row with `main` only names the board's first page (on the board's own path).
+model NotePage {
+  id        String   @id @default(cuid())
+  userId    String
+  board     String
+  name      String
+  main      Boolean  @default(false)
+  /// Where it is among the board's pages (the first page is always first): dragging a tab puts it between two.
+  order     Float    @default(0)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, board])
 }
 
 /// A thread drawn between two of the member's sticky notes on a board.
@@ -145,6 +197,8 @@ model NoteLink {
   userId    String
   fromId    String
   toId      String
+  /// How the thread looks and where it is tied on each note (see readThreadStyle in features/notes/lib); none: the usual.
+  style     Json?
   createdAt DateTime @default(now())
   from      Note     @relation("NoteLinkFrom", fields: [fromId], references: [id], onDelete: Cascade)
   to        Note     @relation("NoteLinkTo", fields: [toId], references: [id], onDelete: Cascade)
@@ -1306,6 +1360,8 @@ model Product {
   price        Int              @default(0)
   /// Optional Full tier: everything plus every future update. Null = one tier, and every buyer gets updates.
   fullPrice    Int?
+  /// Days a product that runs outside Lenote may be tried before buying (see /api/shop/license); null = no trial.
+  trialDays    Int?
   coverImage   String?
   version      String?
   status       ProductStatus    @default(DRAFT)
@@ -1320,6 +1376,7 @@ model Product {
   releases     ProductRelease[]
   cartItems    CartItem[]
   orderItems   OrderItem[]
+  trials       ProductTrial[]
 
   @@index([status, publishedAt])
   @@index([sellerId])
@@ -1367,6 +1424,23 @@ model ProductRelease {
 
   @@unique([productId, version])
   @@index([productId, createdAt])
+}
+
+/// A trial of a product, started the first time a member's copy asks for a license. One per member,
+/// and one per machine when the product sends a device id, so reinstalling or a new account does not restart it.
+model ProductTrial {
+  id        String   @id @default(cuid())
+  productId String
+  userId    String
+  device    String?
+  startedAt DateTime @default(now())
+  endsAt    DateTime
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, userId])
+  @@index([productId, device])
+  @@index([userId])
 }
 
 /// STANDARD = files that existed when ordered; FULL = all files including later updates.

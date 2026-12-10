@@ -32,6 +32,7 @@ export type FeedShort = {
   title: string;
   caption: string | null;
   viewCount: number;
+  publishedAt: Date | null;
   author: { id: string; name: string | null; image: string | null; username: string | null };
   topic: { id: string; slug: string; label: string; color: string | null } | null;
   /** Only a published article is linked. */
@@ -40,6 +41,7 @@ export type FeedShort = {
 
 function toFeed(s: {
   id: string; youtubeId: string | null; videoUrl: string | null; posterUrl: string | null; title: string; caption: string | null; viewCount: number;
+  publishedAt: Date | null;
   author: FeedShort['author']; topic: FeedShort['topic'];
   article: { slug: string; title: string; readTime: number; status: ArticleStatus } | null;
 }): FeedShort {
@@ -66,6 +68,50 @@ export async function getShortsFeedAction(opts: { first?: string; take?: number 
     }),
   ]);
   return [...(first ? [first] : []), ...rest].map(toFeed);
+}
+
+/** One page of published shorts, newest first, for the /shorts grid; pages count from 1. `topic` is a topic's slug. */
+export async function getShortsPageAction(page: number, opts: { topic?: string; perPage?: number } = {}) {
+  const perPage = opts.perPage ?? 12;
+  const where = { status: ArticleStatus.PUBLISHED, ...(opts.topic ? { topic: { slug: opts.topic } } : {}) };
+  const total = await db.short.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  const current = Math.min(Math.max(Math.floor(page) || 1, 1), totalPages);
+  const rows = await db.short.findMany({
+    where,
+    orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    skip: (current - 1) * perPage,
+    take: perPage,
+    select: FEED_SELECT,
+  });
+  return { shorts: rows.map(toFeed), total, page: current, totalPages };
+}
+
+/** The topics that have published shorts, the busiest first, for the chips above the grid. */
+export async function getShortsTopicsAction() {
+  const groups = await db.short.groupBy({
+    by: ['topicId'],
+    where: { status: ArticleStatus.PUBLISHED, topicId: { not: null } },
+    _count: { _all: true },
+  });
+  const ids = groups.map(g => g.topicId!).filter(Boolean);
+  if (!ids.length) return [];
+  const topics = await db.topic.findMany({ where: { id: { in: ids } }, select: { id: true, slug: true, label: true, color: true } });
+  const count = new Map(groups.map(g => [g.topicId, g._count._all]));
+  return topics
+    .map(t => ({ ...t, count: count.get(t.id) ?? 0 }))
+    .sort((x, y) => y.count - x.count || x.label.localeCompare(y.label, 'vi'));
+}
+
+/** For the top of /shorts: the most watched shorts, and how many shorts, views and authors there are. */
+export async function getShortsHighlightsAction(take = 5) {
+  const where = { status: ArticleStatus.PUBLISHED };
+  const [top, sum, authors] = await Promise.all([
+    db.short.findMany({ where, orderBy: [{ viewCount: 'desc' }, { publishedAt: 'desc' }], take, select: FEED_SELECT }),
+    db.short.aggregate({ where, _count: { _all: true }, _sum: { viewCount: true } }),
+    db.short.groupBy({ by: ['authorId'], where }),
+  ]);
+  return { top: top.map(toFeed), shorts: sum._count._all, views: sum._sum.viewCount ?? 0, authors: authors.length };
 }
 
 /** One published short, for its page's metadata. */

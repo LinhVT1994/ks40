@@ -72,7 +72,7 @@ export async function getEditableProductAction(id: string): Promise<{ product: E
   return {
     product: {
       id: p.id, slug: p.slug, status: p.status, title: p.title, summary: p.summary, description: p.description, category: p.category,
-      price: p.price, fullPrice: p.fullPrice, coverImage: p.coverImage, version: p.version ?? '', installGuide: p.installGuide ?? '', privateLink: p.privateLink ?? '', files: p.files,
+      price: p.price, fullPrice: p.fullPrice, trialDays: p.trialDays, coverImage: p.coverImage, version: p.version ?? '', installGuide: p.installGuide ?? '', privateLink: p.privateLink ?? '', files: p.files,
       releases: p.releases.map(r => ({ version: r.version, createdAt: r.createdAt.toISOString() })),
       buyers: await countUpdateBuyers(p.id, p.sellerId),
     },

@@ -1,0 +1,1 @@
+ALTER TABLE "NoteLink" ADD COLUMN "style" JSONB;

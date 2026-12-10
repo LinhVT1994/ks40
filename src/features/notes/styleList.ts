@@ -8,6 +8,11 @@ export const NOTE_STYLES = [
   { key: 'notebook', name: 'Sổ tay', emoji: '📓', hint: 'Giấy kẻ dòng, thẻ trắng ngay ngắn' },
   { key: 'chalk', name: 'Bảng phấn', emoji: '🖍️', hint: 'Bảng đen xanh, chữ phấn trắng' },
   { key: 'minimal', name: 'Tối giản', emoji: '◽️', hint: 'Thẻ phẳng, chữ thường, không nghiêng' },
+  { key: 'sketch', name: 'Vẽ tay', emoji: '✏️', hint: 'Nét bút chì run run trên giấy vẽ' },
+  { key: 'excalidraw', name: 'Excalidraw', emoji: '🖊️', hint: 'Nét vẽ nguệch ngoạc, tô gạch chéo' },
+  { key: 'cute', name: 'Ngộ nghĩnh', emoji: '🐻', hint: 'Tròn trịa, hồng phấn, có mặt cười' },
+  { key: 'blueprint', name: 'Bản vẽ', emoji: '📐', hint: 'Giấy than xanh, nét kỹ thuật trắng' },
+  { key: 'pixel', name: 'Pixel', emoji: '👾', hint: 'Ô vuông 8-bit như game cũ' },
 ] as const;
 export type NoteStyle = (typeof NOTE_STYLES)[number]['key'];
 

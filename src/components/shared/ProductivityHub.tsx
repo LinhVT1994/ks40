@@ -46,7 +46,9 @@ export default function ProductivityHub() {
 
   const role = (session?.user as { role?: string } | undefined)?.role;
   const allowed = role === 'PREMIUM' || role === 'ADMIN';
-  const hidden = !allowed || HIDE_PATHS.some(p => pathname.startsWith(p));
+  // Sổ note has its own way to everything (its account menu holds the light/dark switch): no hub there.
+  const inNotebook = pathname.startsWith('/notes') || (hydrated && browserOnNotesHost());
+  const hidden = !allowed || inNotebook || HIDE_PATHS.some(p => pathname.startsWith(p));
   // Focus mode belongs to the reading pages (an article, a book chapter): elsewhere it has nothing to focus on.
   const canFocus = /^\/article\/|^\/books\/[^/]+\/[^/]+/.test(pathname);
 

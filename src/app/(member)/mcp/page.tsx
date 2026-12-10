@@ -229,7 +229,7 @@ export default async function McpPage() {
       </section>
 
       <p className="mt-12 text-xs text-zinc-500">
-        Bạn làm MCP server hay plugin của riêng mình? <Link href="/shop" className="text-primary hover:underline">Đăng bán trên cửa hàng Lenote</Link>.
+        Bạn làm MCP server hay plugin của riêng mình? <Link href="/shop" className="text-primary hover:underline">Đăng bán trên cửa hàng Lenote</Link>, rồi <a href="/docs/product-license.md" className="text-primary hover:underline">kiểm tra bản quyền và cho dùng thử</a> ngay trong sản phẩm.
       </p>
     </div>
   );
