@@ -68,11 +68,10 @@ const signedIn = auth((request) => {
 });
 
 /**
- * The hosts of their own (brain.lenote.dev, notes.lenote.dev), served here before the sign-in check. next-auth
- * (`auth` below) hands its handler the request with its address moved to AUTH_URL/NEXTAUTH_URL (https://lenote.dev),
- * and Next only serves a rewrite itself when it keeps the request's own origin: one to lenote.dev would be fetched
- * over the internet instead, and a redirect would leave the host. So these are done on the request as it came.
- * Their pages check sign-in themselves; their sign-in pages and API pass on to the rest below.
+ * The hosts of their own (brain.lenote.dev, notes.lenote.dev), routed before the sign-in check: next-auth (`auth`
+ * below) hands its handler the request with its address moved to AUTH_URL/NEXTAUTH_URL (https://lenote.dev), so a
+ * redirect built from it would leave the host. Their pages check sign-in themselves; their sign-in pages and API pass
+ * on to the rest below. The notes host's pages are rewritten to /notes by next.config (notesHostRewrites).
  */
 function ownHost(request: NextRequest): NextResponse | null {
   const host = request.headers.get('host');
@@ -106,16 +105,16 @@ function ownHost(request: NextRequest): NextResponse | null {
     }
     const route = notesHostRoute(request.nextUrl.pathname);
     if (route.kind === 'redirect') {
-      const to = request.nextUrl.clone();
-      to.pathname = route.to;
+      // To this same host, as the browser knows it (the request's own address may be another name for this server).
+      const proto = request.headers.get('x-forwarded-proto') ?? (/^(localhost|127\.|notes\.localhost)/.test(host ?? '') ? 'http' : 'https');
+      const to = new URL(`${route.to}${request.nextUrl.search}`, `${proto}://${host}`);
       return NextResponse.redirect(to, 308);
     }
     if (route.kind === 'rewrite') {
-      const to = request.nextUrl.clone();
-      to.pathname = route.to;
-      const rewritten = NextResponse.rewrite(to);
-      rewritten.headers.set('X-Robots-Tag', 'noindex, nofollow');
-      return rewritten;
+      // Served from /notes by next.config's rewrites (notesHostRewrites), which keep it on this server.
+      const next = NextResponse.next();
+      next.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return next;
     }
   }
   return null;

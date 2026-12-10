@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { notesHostRewrites } from "./src/features/notes/host";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -8,6 +9,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ['127.0.0.1', '192.168.1.60', 'lenote.dev', '*.lenote.dev', '*.trycloudflare.com'],
   outputFileTracingIncludes: { '/og/profile/*': ['./src/assets/fonts/*.ttf'], '/og/article/*': ['./src/assets/fonts/*.ttf'], '/og': ['./src/assets/fonts/*.ttf'] },
   // Cộng đồng moved: the old feed (/feed) is now /community.
+  // notes.lenote.dev is served from /notes (see notesHostRewrites).
+  async rewrites() {
+    return { beforeFiles: notesHostRewrites(), afterFiles: [], fallback: [] };
+  },
   async redirects() {
     return [
       { source: '/feed', destination: '/community', permanent: true },

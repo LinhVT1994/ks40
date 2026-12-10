@@ -32,7 +32,23 @@ export function isNotesHost(host: string | null | undefined, origin = notesOrigi
 }
 
 /** Paths on the notes host that belong to the main app: sign-in pages, the API, Next's own files. */
-const PASS_THROUGH = /^\/(login|register|forgot-password|reset-password|onboarding|oauth|api|_next)(\/|$)/;
+const PASS_KEYS = ['login', 'register', 'forgot-password', 'reset-password', 'onboarding', 'oauth', 'api', '_next'];
+const PASS_THROUGH = new RegExp(`^/(${PASS_KEYS.join('|')})(/|$)`);
+
+/**
+ * The rewrites that serve the notes host from /notes (next.config's, before the app's files). They are done there,
+ * not by the proxy: a rewrite from the proxy is served here only when its address keeps the server's own origin,
+ * which behind next-auth (moved to NEXTAUTH_URL) and a process listening on another name it does not; it would be
+ * fetched over the internet instead. "/x" → "/notes/x", but not the pages above, files, or /notes itself (which the
+ * proxy sends to its short form).
+ */
+export function notesHostRewrites() {
+  const has = [{ type: 'host' as const, value: 'notes\\..*' }];
+  return [
+    { source: '/', has, destination: NOTES_PREFIX },
+    { source: `/:path((?!(?:${[...PASS_KEYS, 'notes'].join('|')})(?:/|$))(?!.*\\.[^/]+$).+)`, has, destination: `${NOTES_PREFIX}/:path` },
+  ];
+}
 
 /** What the proxy does with a request on the notes host: leave it, rewrite it under /notes, or shorten a /notes URL. */
 export function notesHostRoute(pathname: string): { kind: 'pass' } | { kind: 'rewrite'; to: string } | { kind: 'redirect'; to: string } {
