@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { db } from '@/lib/db';
 import { SITE_URL } from '@/lib/seo';
+import { notesOrigin } from '@/features/notes/host';
 import { communityUrl } from '@/features/community/lib/host';
 import { communityEnabled } from '@/features/community/lib/enabled';
 import { teamsEnabled } from '@/features/tools/teams/lib/enabled';
@@ -16,7 +17,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/tools/prompts`,  changeFrequency: 'weekly',  priority: 0.7 },
     ...(teamsEnabled() ? [{ url: `${SITE_URL}/tools/teams`, changeFrequency: 'weekly' as const, priority: 0.6 }] : []),
     { url: `${SITE_URL}/mcp`,       changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${SITE_URL}/ghi-chu`,   changeFrequency: 'weekly',  priority: 0.8 },
+    // Sổ note's landing page, when Sổ note is not a site of its own (notes.lenote.dev lists it in its own sitemap).
+    ...(notesOrigin() ? [] : [{ url: `${SITE_URL}/ghi-chu`, changeFrequency: 'weekly' as const, priority: 0.8 }]),
     { url: `${SITE_URL}/shop`,      changeFrequency: 'daily',   priority: 0.7 },
     { url: `${SITE_URL}/authors`,   changeFrequency: 'weekly',  priority: 0.6 },
     { url: `${SITE_URL}/privacy`,  changeFrequency: 'monthly', priority: 0.2 },

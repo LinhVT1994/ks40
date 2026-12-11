@@ -1,5 +1,6 @@
 import { BookOpen, NotebookPen, Sparkles, Users, type LucideIcon } from 'lucide-react';
 import { teamsEnabled } from './teams/lib/enabled';
+import { notesEntryUrl } from '../notes/host';
 
 /*
  * The tools on /tools. Each tool lives in its own feature folder; this list only says how to show it.
@@ -35,7 +36,7 @@ export const TOOLS: Tool[] = [
   ...(teamsEnabled() ? [{ slug: 'teams', name: 'Đội AI', desc: 'Nhiều bot làm nối tiếp nhau, bot trước giao kết quả cho bot sau. Copy từng bot hoặc chạy cả đội trong một lần.',
     href: '/tools/teams', icon: Users, group: 'ai' as const, access: 'all' as const, badge: 'Mới' }] : []),
   { slug: 'notes', name: 'Sổ note', desc: 'Ghi chú online, bảng dán sticky note, Kanban và lịch. Dùng thử ngay, không cần tài khoản.',
-    href: '/ghi-chu', icon: NotebookPen, group: 'work', access: 'all', badge: 'Mới' },
+    href: notesEntryUrl() === '/notes' ? '/ghi-chu' : notesEntryUrl(), icon: NotebookPen, group: 'work', access: 'all', badge: 'Mới' },
   { slug: 'glossary', name: 'Thuật ngữ', desc: 'Từ điển thuật ngữ chuyên ngành bằng tiếng Việt: CNTT, BIM, xây dựng, tài chính, y tế…',
     href: '/glossary', icon: BookOpen, group: 'lookup', access: 'all' },
 ];

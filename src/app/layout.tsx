@@ -9,6 +9,8 @@ import { SITE_URL, SITE_NAME, SITE_ALTERNATE_NAME, SITE_DESCRIPTION, SITE_TAGLIN
 import { auth } from "@/auth";
 import { BRAND_LOGO_VERSION, FAVICON_VERSION } from '@/lib/brand';
 import { NOTE_STYLE_BOOT } from '@/features/notes/styleList';
+import { isNotesHost } from '@/features/notes/host';
+import { headers } from 'next/headers';
 import "./globals.css";
 
 const inter = Inter({
@@ -104,7 +106,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await auth();
+  const [session, h] = await Promise.all([auth(), headers()]);
+  // notes.lenote.dev is a site of its own to Google: it names itself (WebSite on its landing page), not as Lenote.
+  const ownSite = !isNotesHost(h.get('host'));
   return (
     <html lang="vi" suppressHydrationWarning className={`${inter.variable} ${dancingScript.variable} ${handFont.variable} ${doodleFont.variable} ${cuteFont.variable} ${pixelFont.variable}`}>
       <body className={`font-sans antialiased min-h-screen flex flex-col relative bg-background-light dark:bg-background-dark text-zinc-800 dark:text-white transition-colors duration-300 overflow-x-hidden`}>
@@ -123,7 +127,7 @@ export default async function RootLayout({
         </Script>
 
         <MaterialIconsCss />
-        <JsonLd data={[
+        {ownSite && <JsonLd data={[
           {
             '@context': 'https://schema.org',
             '@type':    'Organization',
@@ -152,7 +156,7 @@ export default async function RootLayout({
               'query-input': 'required name=search_term_string'
             }
           }
-        ]} />
+        ]} />}
         <SessionProvider session={session}>
           <ThemeProvider
             attribute="class"
