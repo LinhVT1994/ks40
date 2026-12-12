@@ -8,6 +8,7 @@ import ArticleContent from '@/features/member/components/ArticleContent';
 import type { TopicItem } from '@/features/admin/actions/topic';
 import type { ArticleFull } from '@/features/articles/actions/article';
 import { uploadImage } from '@/lib/compress-image';
+import { uploadVideo } from '@/lib/upload-video';
 import dynamic from 'next/dynamic';
 import MarkdownEditor from '@/components/shared/editor/MarkdownEditor';
 
@@ -187,6 +188,7 @@ export default function MemberStep2({
                 onChange={setContent}
                 uploadImage={file => uploadImage(file, 1200, 900)}
                 toEmbedUrl={toEmbedUrl}
+                uploadVideo={uploadVideo}
                 className="flex-1"
               />
             ) : (
@@ -195,6 +197,7 @@ export default function MemberStep2({
                 onChange={setContent}
                 uploadImage={file => uploadImage(file, 1200, 900)}
                 toEmbedUrl={toEmbedUrl}
+                uploadVideo={uploadVideo}
                 centered={viewMode === 'editor'}
                 className="flex-1"
               />

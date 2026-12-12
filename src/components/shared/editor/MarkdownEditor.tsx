@@ -3,9 +3,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Bold, Italic, Strikethrough, Link2, List, ListOrdered, ListChecks, Quote, Code, Code2, Minus, Image as ImageIcon,
-  Youtube, Table as TableIcon, Loader2, Plus, Heading1, Heading2, Heading3, Heading4,
+  Youtube, Table as TableIcon, Loader2, Plus, Heading1, Heading2, Heading3, Heading4, Film,
 } from 'lucide-react';
 import { slugify } from '@/lib/slugify';
+import { VIDEO_ACCEPT, isVideoFile, videoBlock } from '@/lib/upload-video';
 import { toast } from 'sonner';
 import { BAR, CALLOUT_TEMPLATE, DETAILS_TEMPLATE, LenoteBar, PlusButton, Sep, Tool, UrlPrompt } from './FloatingBar';
 
@@ -21,6 +22,8 @@ type Props = {
   uploadImage: (file: File) => Promise<string>;
   /** YouTube / Vimeo page URL → embed URL, or null when not supported. */
   toEmbedUrl: (url: string) => string | null;
+  /** Uploads a video file (reporting progress 0–1) and returns its URL; without it there is no video upload. */
+  uploadVideo?: (file: File, onProgress: (p: number) => void) => Promise<string>;
   /** Centre the text in a reading-width column (when the editor has the whole width). */
   centered?: boolean;
   className?: string;
@@ -64,8 +67,13 @@ function caretAt(ta: HTMLTextAreaElement, pos: number) {
   return { top: ta.offsetTop + top - ta.scrollTop, left: ta.offsetLeft + left, height, textLeft: ta.offsetLeft + parseFloat(cs.paddingLeft) };
 }
 
-export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUrl, centered, className }: Props) {
+export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUrl, uploadVideo, centered, className }: Props) {
   const taRef = useRef<HTMLTextAreaElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  // A video takes a while to upload and the writer keeps typing: its block is swapped in on the latest text.
+  const latest = useRef(value);
+  useEffect(() => { latest.current = value; }, [value]);
+  const [videoProgress, setVideoProgress] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
@@ -265,6 +273,32 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
     }
   };
 
+  /** Upload a video: a placeholder goes where the caret is at once, and becomes the video when the upload is done. */
+  const insertVideo = async (file: File) => {
+    if (!uploadVideo || !isVideoFile(file)) return;
+    if (videoProgress !== null) { toast.error('Đang tải một video khác, chờ xong rồi thêm nhé.'); return; }
+    const token = `<!-- đang tải video ${Date.now().toString(36)} -->`;
+    const at = sel();
+    const ta = taRef.current;
+    ta?.focus();
+    ta?.setSelectionRange(at.start, at.end);
+    insertBlock(token);
+    setVideoProgress(0);
+    try {
+      const url = await uploadVideo(file, setVideoProgress);
+      const text = latest.current;
+      // The placeholder was deleted meanwhile: the video goes at the end rather than nowhere.
+      onChange(text.includes(token) ? text.replace(token, videoBlock(url)) : `${text.trimEnd()}\n\n${videoBlock(url)}\n`);
+    } catch (err) {
+      // The upload failed: take the placeholder out again, with the blank line before it.
+      const text = latest.current;
+      onChange(text.includes(`\n\n${token}`) ? text.replace(`\n\n${token}`, '') : text.replace(token, ''));
+      toast.error(err instanceof Error && err.message ? err.message : 'Lỗi khi tải video lên');
+    } finally {
+      setVideoProgress(null);
+    }
+  };
+
   /* ---------- link / video ---------- */
 
   const openPrompt = (kind: 'link' | 'video' | 'glossary') => {
@@ -367,6 +401,7 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
   };
 
   const imageIn = (files: FileList | undefined | null) => Array.from(files ?? []).find(f => f.type.startsWith('image/'));
+  const videoIn = (files: FileList | undefined | null) => (uploadVideo ? Array.from(files ?? []).find(isVideoFile) : undefined);
 
   /* ---------- render ---------- */
 
@@ -396,7 +431,12 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
         onFocus={place}
         onBlur={() => requestAnimationFrame(place)}
         onPaste={e => { const f = imageIn(e.clipboardData.files); if (f) { e.preventDefault(); insertImage(f); } }}
-        onDrop={e => { const f = imageIn(e.dataTransfer.files); if (f) { e.preventDefault(); insertImage(f); } }}
+        onDrop={e => {
+          const f = imageIn(e.dataTransfer.files);
+          if (f) { e.preventDefault(); insertImage(f); return; }
+          const v = videoIn(e.dataTransfer.files);
+          if (v) { e.preventDefault(); insertVideo(v); }
+        }}
         aria-label="Nội dung bài viết (Markdown)"
         spellCheck={false}
         placeholder={'Bắt đầu viết bằng Markdown…\n\n## Tiêu đề mục\nĐoạn văn, **in đậm**, _nghiêng_, [link](https://…)\n- Danh sách (Enter để thêm dòng)\n\nBôi đen chữ để định dạng, bấm + ở dòng trống để chèn ảnh, video, bảng.'}
@@ -445,6 +485,7 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
                 ) : (
                   <div className="flex items-center gap-0.5 p-1" role="toolbar" aria-label="Chèn">
                     <Tool label="Ảnh (hoặc dán, kéo thả ảnh vào bài)" onClick={() => fileRef.current?.click()}><ImageIcon className="h-4 w-4" /></Tool>
+                    {uploadVideo && <Tool label="Tải video lên (MP4, MOV, WebM, tối đa 200MB)" onClick={() => videoRef.current?.click()}><Film className="h-4 w-4" /></Tool>}
                     <Tool label="Video YouTube / Vimeo" onClick={() => openPrompt('video')}><Youtube className="h-4 w-4" /></Tool>
                     <Tool label="Bảng" onClick={() => insertBlock('| Cột 1 | Cột 2 | Cột 3 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |', [2, 7])}><TableIcon className="h-4 w-4" /></Tool>
                     <Tool label="Khối code" onClick={() => insertBlock('```\n\n```', [4, 4])}><Code2 className="h-4 w-4" /></Tool>
@@ -463,6 +504,8 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
         onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) insertImage(f); }} />
       <input ref={carouselRef} type="file" accept="image/*" multiple className="hidden"
         onChange={e => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; insertCarousel(fs); }} />
+      <input ref={videoRef} type="file" accept={VIDEO_ACCEPT} className="hidden"
+        onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) insertVideo(f); }} />
 
       {/* Lenote's own blocks (see MarkdownViewer), always at hand at the bottom */}
       <div className="absolute inset-x-0 bottom-4 z-20">
@@ -479,9 +522,10 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
         />
       </div>
 
-      {uploading && (
+      {(uploading || videoProgress !== null) && (
         <div className="pointer-events-none absolute bottom-20 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-white shadow-lg dark:bg-white dark:text-zinc-900">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang tải ảnh lên…
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          {videoProgress !== null ? <span className="tabular-nums">Đang tải video lên… {Math.round(videoProgress * 100)}%</span> : 'Đang tải ảnh lên…'}
         </div>
       )}
     </div>

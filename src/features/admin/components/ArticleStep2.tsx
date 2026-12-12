@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   Bold, Italic, Heading1, Heading2, Heading3,
   Link2, Code, Image, Minus, List, ListOrdered,
-  Quote, Eye, Columns, Edit3, ArrowLeft, ArrowRight, Target, ChevronDown, AlignLeft, Loader2, Youtube
+  Quote, Eye, Columns, Edit3, ArrowLeft, ArrowRight, Target, ChevronDown, AlignLeft, Loader2, Youtube, Film
 } from 'lucide-react';
 import MarkdownPreview from '@/components/shared/editor/MarkdownPreview';
 import { toast } from 'sonner';
 import { uploadImage } from '@/lib/compress-image';
+import { VIDEO_ACCEPT, uploadVideo, videoBlock } from '@/lib/upload-video';
 
 type ViewMode = 'editor' | 'split' | 'preview';
 
@@ -24,6 +25,7 @@ const formatActions = [
   { icon: Code, syntax: '`', wrap: true },
   { icon: Link2, syntax: '[text](url)', wrap: false },
   { icon: Image, action: 'upload_image' },
+  { icon: Film, action: 'upload_video' },
   { icon: Youtube, action: 'embed_video' },
   { divider: true },
   { icon: List, syntax: '- ', wrap: false },
@@ -52,6 +54,11 @@ export default function ArticleStep2({ title, content, overview, objectives, onC
   const [videoUrl, setVideoUrl] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const [videoProgress, setVideoProgress] = useState<number | null>(null);
+  // A video takes a while to upload and the writer keeps typing: its block is swapped in on the latest text.
+  const latest = useRef(content);
+  useEffect(() => { latest.current = content; }, [content]);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -67,6 +74,25 @@ export default function ArticleStep2({ title, content, overview, objectives, onC
       console.error(err);
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || videoProgress !== null) return;
+    const token = `<!-- đang tải video ${Date.now().toString(36)} -->`;
+    insertSyntax(`\n${token}\n\n`, false);
+    setVideoProgress(0);
+    try {
+      const url = await uploadVideo(file, setVideoProgress);
+      const text = latest.current;
+      onContentChange(text.includes(token) ? text.replace(token, videoBlock(url)) : `${text.trimEnd()}\n\n${videoBlock(url)}\n`);
+    } catch (err) {
+      onContentChange(latest.current.replace(token, ''));
+      toast.error(err instanceof Error && err.message ? err.message : 'Lỗi khi tải video lên');
+    } finally {
+      setVideoProgress(null);
     }
   };
 
@@ -126,12 +152,14 @@ export default function ArticleStep2({ title, content, overview, objectives, onC
             onChange={handleImageUpload}
             disabled={uploadingImage}
           />
+          <input type="file" accept={VIDEO_ACCEPT} className="hidden" ref={videoInputRef} onChange={handleVideoUpload} />
           {formatActions.map((action, i) => {
             if ('divider' in action && action.divider) return <div key={i} className="w-px h-4 bg-zinc-200 dark:bg-white/10 mx-1" />;
             const Icon = action.icon!;
             const isImageBtn = action.action === 'upload_image';
 
             const isVideoBtn = action.action === 'embed_video';
+            const isUploadVideoBtn = action.action === 'upload_video';
 
             const handleClick = () => {
               if (isImageBtn) {
@@ -139,6 +167,8 @@ export default function ArticleStep2({ title, content, overview, objectives, onC
                   if (fileInputRef.current) fileInputRef.current.accept = 'image/*,image/gif';
                   fileInputRef.current?.click();
                 }
+              } else if (isUploadVideoBtn) {
+                if (videoProgress === null) videoInputRef.current?.click();
               } else if (isVideoBtn) {
                 setVideoPromptOpen(v => !v);
               } else if (action.syntax) {
@@ -147,9 +177,10 @@ export default function ArticleStep2({ title, content, overview, objectives, onC
             };
 
             return (
-              <button key={i} onClick={handleClick} disabled={isImageBtn && uploadingImage}
+              <button key={i} onClick={handleClick} disabled={(isImageBtn && uploadingImage) || (isUploadVideoBtn && videoProgress !== null)}
+                title={isUploadVideoBtn ? (videoProgress !== null ? `Đang tải video lên… ${Math.round(videoProgress * 100)}%` : 'Tải video lên (MP4, MOV, WebM, tối đa 200MB)') : undefined}
                 className={`p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors disabled:opacity-50 ${isVideoBtn && videoPromptOpen ? 'bg-primary/10 text-primary' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-white'}`}>
-                {isImageBtn && uploadingImage
+                {(isImageBtn && uploadingImage) || (isUploadVideoBtn && videoProgress !== null)
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   : <Icon className="w-3.5 h-3.5" />
                 }

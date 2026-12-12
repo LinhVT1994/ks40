@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import TopicSelector from '@/components/shared/editor/TopicSelector';
 import type { TopicItem } from '@/features/admin/actions/topic';
 import { deleteShortAction, rejectShortAction, saveShortAction, searchArticlesForShortAction } from '../actions';
+import { VIDEO_MAX_BYTES as VIDEO_MAX, uploadVideo } from '@/lib/upload-video';
 import { parseYouTubeId, youTubeEmbed, youTubeShortUrl, youTubeThumbnail } from '../youtube';
 
 type LinkedArticle = { id: string; title: string; slug: string; topicId: string };
@@ -29,26 +30,6 @@ export type ShortFormInitial = {
 export type ShortFormMode = 'admin' | 'writer';
 
 const INPUT = 'w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-800 outline-none transition-all placeholder:text-zinc-400 focus:border-primary/60 focus:ring-4 focus:ring-primary/10 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-100';
-
-const VIDEO_MAX = 200 * 1024 * 1024;
-
-/** Sends a video file to /api/upload/video, reporting progress (0–1); resolves to its URL. */
-function sendVideo(file: File, onProgress: (p: number) => void): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/upload/video');
-    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
-    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
-    xhr.onload = () => {
-      let body: { url?: string; error?: string } = {};
-      try { body = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
-      if (xhr.status < 300 && body.url) resolve(body.url);
-      else reject(new Error(body.error ?? 'Tải video lên thất bại.'));
-    };
-    xhr.onerror = () => reject(new Error('Mất kết nối khi tải video lên.'));
-    xhr.send(file);
-  });
-}
 
 /** A JPEG of the frame at 1s (or mid-video for a very short clip), at most 720px wide: the poster. */
 function capturePoster(src: string): Promise<Blob> {
@@ -135,7 +116,7 @@ export default function ShortForm({ initial, topics, mode = 'admin' }: { initial
     setProgress(0);
     try {
       const [url, poster] = await Promise.all([
-        sendVideo(f, setProgress),
+        uploadVideo(f, setProgress),
         capturePoster(local).then(uploadImage).catch(() => null),
       ]);
       setVideoUrl(url);

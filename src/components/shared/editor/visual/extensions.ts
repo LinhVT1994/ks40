@@ -4,6 +4,7 @@ import Image from '@tiptap/extension-image';
 import { TableKit } from '@tiptap/extension-table';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { MarkdownManager } from '@tiptap/markdown';
+import { isPlayableVideoSrc } from '@/lib/upload-video';
 
 /*
  * What the visual editor ("Dễ dùng") can show and write back as Markdown: only what Markdown has (no underline,
@@ -35,14 +36,25 @@ export const RawHtml = Node.create({
     return ({ node }) => {
       const html = String(node.attrs.html ?? '');
       const video = html.match(/<iframe[^>]*src="([^"]+)"/i)?.[1];
+      const file = html.match(/^<video[^>]*src="([^"]+)"/i)?.[1];
+      const uploading = /^<!-- đang tải video \w+ -->$/.test(html);
       const dom = document.createElement('div');
       dom.className = 'lenote-raw-html';
       dom.contentEditable = 'false';
       const label = document.createElement('p');
       label.className = 'lenote-raw-html__label';
-      label.textContent = video ? 'Video nhúng' : 'Khối HTML · sửa trong chế độ Markdown';
+      label.textContent = uploading ? 'Đang tải video lên…' : file ? 'Video' : video ? 'Video nhúng' : 'Khối HTML · sửa trong chế độ Markdown';
       dom.append(label);
-      if (video && /^https:\/\/(www\.youtube(-nocookie)?\.com|player\.vimeo\.com)\//.test(video)) {
+      if (uploading) return { dom };
+      if (file && isPlayableVideoSrc(file)) {
+        const player = document.createElement('video');
+        player.src = file;
+        player.controls = true;
+        player.preload = 'metadata';
+        player.className = 'lenote-raw-html__video';
+        player.style.pointerEvents = 'auto';
+        dom.append(player);
+      } else if (video && /^https:\/\/(www\.youtube(-nocookie)?\.com|player\.vimeo\.com)\//.test(video)) {
         const frame = document.createElement('iframe');
         frame.src = video;
         frame.setAttribute('allowfullscreen', '');

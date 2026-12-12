@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
+import { isPlayableVideoSrc } from '@/lib/upload-video';
 import Link from 'next/link';
 import { 
   ChevronLeft, 
@@ -385,6 +386,10 @@ export default function MarkdownViewer({ content, className, compact = false, le
       if (!src || !/^https:\/\/(?:www\.youtube(?:-nocookie)?\.com\/embed\/[\w-]{11}|player\.vimeo\.com\/video\/\d+)(?:\?[^\s]*)?$/.test(src)) return null;
       return <iframe src={src} title="Video" loading="lazy" allowFullScreen sandbox="allow-scripts allow-same-origin allow-presentation" referrerPolicy="strict-origin-when-cross-origin" className={cn("my-6 block w-full aspect-video rounded-2xl border-0 ui-glass", WIDE_WIDTH)} />;
     },
+    video: ({ src }: { src?: unknown }) => {
+      if (typeof src !== 'string' || !isPlayableVideoSrc(src)) return null;
+      return <video src={src} controls playsInline preload="metadata" className={cn("my-6 block w-full rounded-2xl bg-black ui-glass", WIDE_WIDTH)} />;
+    },
     h1: ({ children }: any) => <h1 id={slugify(flatten(children))} data-annotation-target className={cn("text-3xl sm:text-4xl font-medium tracking-tight text-zinc-900 dark:text-slate-200 mb-8 mt-16", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></h1>,
     h2: ({ children }: any) => <h2 id={slugify(flatten(children))} data-annotation-target className={cn("text-2xl sm:text-3xl font-medium tracking-tight text-zinc-900 dark:text-slate-200 mb-6 mt-12", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></h2>,
     h3: ({ children }: any) => <h3 id={slugify(flatten(children))} data-annotation-target className={cn("text-xl sm:text-2xl font-medium tracking-tight text-zinc-900 dark:text-slate-200 mb-4 mt-8", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></h3>,
@@ -626,8 +631,8 @@ export default function MarkdownViewer({ content, className, compact = false, le
           <div className="markdown-content prose dark:prose-invert max-w-none text-left prose-pre:bg-zinc-950 prose-pre:border prose-pre:border-zinc-800 prose-pre:rounded-xl">
             <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, [rehypeSanitize, {
               ...defaultSchema,
-              tagNames: [...(defaultSchema.tagNames ?? []), 'iframe'],
-              attributes: { ...defaultSchema.attributes, iframe: ['src'] },
+              tagNames: [...(defaultSchema.tagNames ?? []), 'iframe', 'video'],
+              attributes: { ...defaultSchema.attributes, iframe: ['src'], video: ['src'] },
             }]]} components={memoizedComponents}>
               {content}
             </ReactMarkdown>

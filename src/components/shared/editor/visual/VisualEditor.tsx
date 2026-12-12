@@ -10,13 +10,14 @@ import { Placeholder } from '@tiptap/extensions';
 import {
   Bold, Italic, Strikethrough, Link2, List, ListOrdered, ListChecks, Quote, Code, Code2, Minus, Image as ImageIcon,
   Youtube, Table as TableIcon, Loader2, Rows3, Columns3, Trash2, Plus, Heading1, Heading2, Heading3, Heading4,
-  BetweenHorizontalStart, BetweenVerticalStart,
+  BetweenHorizontalStart, BetweenVerticalStart, Film,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { VISUAL_EXTENSIONS } from './extensions';
 import { BAR, CALLOUT_TEMPLATE, DETAILS_TEMPLATE, LenoteBar, PlusButton, Sep, Tool, UrlPrompt, type CalloutType } from '../FloatingBar';
 import { LenoteBlocks } from './lenoteBlocks';
 import { slugify } from '@/lib/slugify';
+import { VIDEO_ACCEPT, isVideoFile, videoBlock } from '@/lib/upload-video';
 
 /*
  * "Dễ dùng": a word-processor style editor for writers who do not know Markdown. It reads and writes the same
@@ -31,6 +32,8 @@ type Props = {
   uploadImage: (file: File) => Promise<string>;
   /** YouTube / Vimeo page URL → embed URL, or null when not supported. */
   toEmbedUrl: (url: string) => string | null;
+  /** Uploads a video file (reporting progress 0–1) and returns its URL; without it there is no video upload. */
+  uploadVideo?: (file: File, onProgress: (p: number) => void) => Promise<string>;
   className?: string;
 };
 
@@ -39,8 +42,11 @@ const IDLE = {
   task: false, quote: false, codeInline: false, table: false,
 };
 
-export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl, className }: Props) {
+export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl, uploadVideo, className }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  const [videoProgress, setVideoProgress] = useState<number | null>(null);
+  const videoBusy = useRef(false);
   const [uploading, setUploading] = useState(false);
   const [prompt, setPrompt] = useState<null | 'link' | 'video' | 'glossary'>(null);
   const carouselRef = useRef<HTMLInputElement>(null);
@@ -62,6 +68,44 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
       toast.error(err instanceof Error && err.message ? err.message : 'Lỗi khi tải ảnh lên');
     } finally {
       setUploading(false);
+    }
+  };
+
+  /**
+   * Upload a video: a placeholder block goes where the caret is at once (the writer can keep writing), and becomes
+   * the video when the upload is done, wherever it has moved to by then.
+   */
+  const insertVideoFile = async (file: File, view: EditorView) => {
+    if (!uploadVideo || !isVideoFile(file)) return;
+    if (videoBusy.current) { toast.error('Đang tải một video khác, chờ xong rồi thêm nhé.'); return; }
+    videoBusy.current = true;
+    const token = `<!-- đang tải video ${Date.now().toString(36)} -->`;
+    view.dispatch(view.state.tr.replaceSelectionWith(view.state.schema.nodes.rawHtml.create({ html: token })));
+    setVideoProgress(0);
+    const placeholder = () => {
+      let at = -1;
+      view.state.doc.descendants((n, pos) => {
+        if (at === -1 && n.type.name === 'rawHtml' && n.attrs.html === token) at = pos;
+        return at === -1;
+      });
+      return at;
+    };
+    try {
+      const url = await uploadVideo(file, setVideoProgress);
+      // The writer switched to the Markdown editor meanwhile: nowhere left to put it.
+      if (view.isDestroyed) { toast.error('Video đã tải lên nhưng chưa được chèn vì trình soạn đã đổi. Thêm lại nhé.'); return; }
+      const html = videoBlock(url);
+      const at = placeholder();
+      const node = view.state.schema.nodes.rawHtml.create({ html });
+      // The placeholder was deleted meanwhile: the video goes at the end rather than nowhere.
+      view.dispatch(at === -1 ? view.state.tr.insert(view.state.doc.content.size, node) : view.state.tr.setNodeMarkup(at, undefined, { html }));
+    } catch (err) {
+      const at = view.isDestroyed ? -1 : placeholder();
+      if (at !== -1) view.dispatch(view.state.tr.delete(at, at + 1));
+      toast.error(err instanceof Error && err.message ? err.message : 'Lỗi khi tải video lên');
+    } finally {
+      videoBusy.current = false;
+      setVideoProgress(null);
     }
   };
 
@@ -91,10 +135,13 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
         return true;
       },
       handleDrop: (view, event) => {
-        const file = Array.from((event as DragEvent).dataTransfer?.files ?? []).find(f => f.type.startsWith('image/'));
-        if (!file) return false;
+        const files = Array.from((event as DragEvent).dataTransfer?.files ?? []);
+        const file = files.find(f => f.type.startsWith('image/'));
+        const video = uploadVideo ? files.find(isVideoFile) : undefined;
+        if (!file && !video) return false;
         event.preventDefault();
-        insertImageFile(file, view);
+        if (file) insertImageFile(file, view);
+        else if (video) insertVideoFile(video, view);
         return true;
       },
     },
@@ -342,6 +389,7 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
                 {prompt === 'video' ? promptForm : (
                   <div className="flex items-center gap-0.5 p-1" role="toolbar" aria-label="Chèn">
                     <Tool label="Ảnh (hoặc dán, kéo thả ảnh vào bài)" onClick={() => fileRef.current?.click()}><ImageIcon className="h-4 w-4" /></Tool>
+                    {uploadVideo && <Tool label="Tải video lên (MP4, MOV, WebM, tối đa 200MB)" onClick={() => videoRef.current?.click()}><Film className="h-4 w-4" /></Tool>}
                     <Tool label="Video YouTube / Vimeo" onClick={() => { setPromptValue(''); setPrompt('video'); }}><Youtube className="h-4 w-4" /></Tool>
                     <Tool label="Bảng" onClick={() => insert(() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}><TableIcon className="h-4 w-4" /></Tool>
                     <Tool label="Khối code" onClick={() => insert(() => editor.chain().focus().setCodeBlock().run())}><Code2 className="h-4 w-4" /></Tool>
@@ -357,6 +405,8 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
 
         <input ref={fileRef} type="file" accept="image/*" className="hidden"
           onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; setInsertOpen(false); if (f) insertImageFile(f, editor.view); }} />
+        <input ref={videoRef} type="file" accept={VIDEO_ACCEPT} className="hidden"
+          onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; setInsertOpen(false); if (f) insertVideoFile(f, editor.view); }} />
       </div>
 
       <input ref={carouselRef} type="file" accept="image/*" multiple className="hidden"
@@ -364,9 +414,10 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
 
       {/* Lenote's own blocks, always at hand at the bottom */}
       <div className="pointer-events-none sticky bottom-4 z-20 mt-auto flex flex-col items-center gap-2">
-        {uploading && (
+        {(uploading || videoProgress !== null) && (
           <div className="flex w-fit items-center gap-2 rounded-full bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-white shadow-lg dark:bg-white dark:text-zinc-900">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang tải ảnh lên…
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            {videoProgress !== null ? <span className="tabular-nums">Đang tải video lên… {Math.round(videoProgress * 100)}%</span> : 'Đang tải ảnh lên…'}
           </div>
         )}
         <div className="w-full">
