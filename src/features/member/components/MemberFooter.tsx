@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { Youtube, Mail, MapPin, Phone, ExternalLink, Sparkles } from 'lucide-react';
+import { Github, Youtube, Mail, MapPin, Phone, ExternalLink, Sparkles } from 'lucide-react';
 import BrandLogo from '@/components/shared/BrandLogo';
 
 export default function MemberFooter({ booksEnabled = false }: { booksEnabled?: boolean }) {
@@ -43,6 +43,7 @@ export default function MemberFooter({ booksEnabled = false }: { booksEnabled?: 
             </p>
             <div className="flex items-center gap-3">
               <SocialLink href="https://www.youtube.com/@lenotedev" icon={<Youtube className="w-5 h-5" />} label="Youtube" />
+              <SocialLink href="https://github.com/lenotedev" icon={<Github className="w-5 h-5" />} label="Github" />
               <SocialLink href="mailto:admin@lenote.dev" icon={<Mail className="w-5 h-5" />} label="Email" />
             </div>
           </div>

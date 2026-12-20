@@ -136,7 +136,7 @@ export default async function RootLayout({
             url:        `${SITE_URL}/`,
             logo:       `${SITE_URL}/logo.png`,
             description: SITE_DESCRIPTION,
-            sameAs:     ['https://www.youtube.com/@lenotedev'],
+            sameAs:     ['https://www.youtube.com/@lenotedev', 'https://github.com/lenotedev'],
             contactPoint: {
               '@type':       'ContactPoint',
               contactType:   'customer support',
