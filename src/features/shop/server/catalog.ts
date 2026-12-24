@@ -12,6 +12,8 @@ import { entitlements, inStandardSnapshot } from './core';
 export type ProductCard = {
   id: string; slug: string; title: string; summary: string; category: string; price: number; fullPrice: number | null;
   coverImage: string | null; seller: { name: string; username: string | null; image: string | null }; sales: number;
+  /** Free trial length for products that check their license; null = none. */
+  trialDays: number | null;
   /** Listed within the last two weeks. */
   isNew: boolean;
   categoryLabel: string;
@@ -20,7 +22,7 @@ export type ProductCard = {
 };
 
 export const cardSelect = {
-  id: true, slug: true, title: true, summary: true, category: true, price: true, fullPrice: true, coverImage: true, publishedAt: true,
+  id: true, slug: true, title: true, summary: true, category: true, price: true, fullPrice: true, trialDays: true, coverImage: true, publishedAt: true,
   seller: { select: { name: true, username: true, image: true } },
   _count: { select: { orderItems: { where: { order: { status: 'PAID' as const } } } } },
 } satisfies Prisma.ProductSelect;
@@ -35,8 +37,6 @@ export const toCard = ({ _count, publishedAt, ...p }: Prisma.ProductGetPayload<{
 export type ProductDetail = ProductCard & {
   description: string; version: string | null; updatedAt: string; sellerId: string;
   status: ProductStatus;
-  /** Free trial length for products that check their license; null = none. */
-  trialDays: number | null;
   /** Listed and buyable right now. */
   onSale: boolean;
   /** Viewer bought it or is its seller. */
@@ -65,7 +65,7 @@ export async function getProductDetail(slug: string, viewerId?: string | null): 
   const p = await db.product.findUnique({
     where: { slug },
     select: {
-      ...cardSelect, description: true, version: true, trialDays: true, updatedAt: true, sellerId: true, status: true, installGuide: true, privateLink: true,
+      ...cardSelect, description: true, version: true, updatedAt: true, sellerId: true, status: true, installGuide: true, privateLink: true,
       // Every file, removed ones too: a Standard buyer's set is whatever was current when they ordered.
       files: { orderBy: { createdAt: 'asc' }, select: fileSelect },
       seller: { select: { name: true, username: true, image: true, status: true, canSell: true } },
@@ -86,11 +86,11 @@ export async function getProductDetail(slug: string, viewerId?: string | null): 
   const latest = p.files.filter(f => !f.removedAt);
   const mine = since ? p.files.filter(f => inStandardSnapshot(since, f)) : latest;
   const strip = (fs: typeof p.files) => fs.map(({ id, name, size }) => ({ id, name, size }));
-  const { installGuide, privateLink, files: _files, releases, description, version, trialDays, updatedAt, sellerId, status, ...card } = p;
+  const { installGuide, privateLink, files: _files, releases, description, version, updatedAt, sellerId, status, ...card } = p;
   void _files;
   return {
     ...toCard({ ...card, seller: { name: p.seller.name, username: p.seller.username, image: p.seller.image } }, await getCategoryLookup()),
-    description, version, trialDays, updatedAt: updatedAt.toISOString(), sellerId, status, onSale, access,
+    description, version, updatedAt: updatedAt.toISOString(), sellerId, status, onSale, access,
     tier: isOwner ? null : ent?.tier ?? null,
     upgradePrice: since && p.fullPrice ? upgradePrice(p.fullPrice, (ent as { paid: number }).paid) : null,
     hasNewerForFull: !!since && (latest.some(f => f.createdAt > since) || releases.some(r => r.createdAt > since)),

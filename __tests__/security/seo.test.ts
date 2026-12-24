@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+vi.mock('@/features/shop/server/categories', () => ({ getVisibleCategories: vi.fn().mockResolvedValue([{ slug: 'mcp' }, { slug: 'template' }]) }));
 vi.mock('@/lib/db', () => ({ db: {
   article: { findMany: vi.fn().mockResolvedValue([]) }, topic: { findMany: vi.fn().mockResolvedValue([]) },
   glossaryTerm: { findMany: vi.fn().mockResolvedValue([{ slug: 'published-term', updatedAt: new Date(0) }]) },
@@ -7,7 +8,7 @@ vi.mock('@/lib/db', () => ({ db: {
   promptTask: { findMany: vi.fn().mockResolvedValue([{ slug: 'code' }]) },
   feedSpace: { findMany: vi.fn().mockResolvedValue([{ slug: 'chung' }]) },
   feedPost: { findMany: vi.fn().mockResolvedValue([]) },
-  product: { findMany: vi.fn().mockResolvedValue([{ slug: 'revit-mcp', updatedAt: new Date(0) }]) },
+  product: { findMany: vi.fn().mockResolvedValue([{ slug: 'revit-mcp', category: 'mcp', updatedAt: new Date(0) }]) },
 } }));
 import { db } from '@/lib/db';
 import sitemap from '@/app/sitemap';
@@ -22,6 +23,9 @@ it('only requests published glossary terms and excludes auth pages from sitemap'
   expect(map.map(entry => entry.url)).not.toContain(`${SITE_URL}/login`);
   expect(map.map(entry => entry.url)).not.toContain(`${SITE_URL}/register`);
   expect(map.find(entry => entry.url === SITE_URL)?.lastModified).toBeUndefined();
+  // Shop categories with a product in them, not the empty ones.
+  expect(map.map(entry => entry.url)).toContain(`${SITE_URL}/shop?category=mcp`);
+  expect(map.map(entry => entry.url)).not.toContain(`${SITE_URL}/shop?category=template`);
 });
 it('lists the shop and only products on sale', async () => {
   const map = await sitemap();

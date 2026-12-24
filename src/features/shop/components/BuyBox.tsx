@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { ArrowUpCircle, Check, Download, FileArchive, Link2, Loader2, Minus, Pencil, RefreshCw, ShieldCheck, ShoppingCart, Zap } from 'lucide-react';
+import { ArrowUpCircle, Check, Clock, Download, FileArchive, Link2, Loader2, Minus, Pencil, RefreshCw, ShieldCheck, ShoppingCart, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { addToCartAction, claimFreeProductAction } from '../actions/cart';
 import type { ProductDetail } from '../actions/products';
@@ -74,8 +74,6 @@ export default function BuyBox({ p }: { p: ProductDetail }) {
         </>
       ) : !p.onSale ? (
         <p className="text-sm text-zinc-500">Sản phẩm hiện không còn bán.</p>
-      ) : !session ? (
-        <Link href={loginHref} className="ui-button w-full justify-center">Đăng nhập để mua</Link>
       ) : (tiered ? (
         <div role="radiogroup" aria-label="Chọn gói" className="grid gap-2.5">
           {(['STANDARD', 'FULL'] as const).map(t => {
@@ -114,7 +112,9 @@ export default function BuyBox({ p }: { p: ProductDetail }) {
           })}
         </div>
       ) : null)}
-      {p.access === 'none' && p.onSale && session && (price === 0 ? (
+      {p.access === 'none' && p.onSale && (!session ? (
+        <Link href={loginHref} className="ui-button w-full justify-center">{price === 0 ? 'Đăng nhập để nhận' : 'Đăng nhập để mua'}</Link>
+      ) : price === 0 ? (
         <button type="button" onClick={claim} disabled={isPending} className="ui-button w-full justify-center disabled:opacity-50">
           {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Nhận miễn phí
         </button>
@@ -135,6 +135,9 @@ export default function BuyBox({ p }: { p: ProductDetail }) {
 
       <ul className="space-y-2 border-t border-zinc-100 dark:border-white/5 pt-3.5 text-xs text-zinc-500">
         <li className="flex items-start gap-2"><ShieldCheck className="w-3.5 h-3.5 mt-px shrink-0 text-emerald-600 dark:text-emerald-400" /> Thanh toán một lần bằng chuyển khoản, mở khóa ngay khi xác nhận.</li>
+        {p.access === 'none' && p.onSale && price > 0 && (
+          <li className="flex items-start gap-2"><Clock className={cn('w-3.5 h-3.5 mt-px shrink-0', p.trialDays ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400')} /> {p.trialDays ? <strong className="font-semibold text-emerald-700 dark:text-emerald-400">Dùng thử miễn phí {p.trialDays} ngày.</strong> : 'Không có bản dùng thử.'}</li>
+        )}
         {p.files.length > 0 && <li className="flex items-start gap-2"><FileArchive className="w-3.5 h-3.5 mt-px shrink-0 text-zinc-400" /> {p.files.length} file tải về{p.hasGuide ? ', kèm hướng dẫn cài đặt' : ''}.</li>}
         {(!tiered || tier === 'FULL') && <li className="flex items-start gap-2"><RefreshCw className="w-3.5 h-3.5 mt-px shrink-0 text-zinc-400" /> Bản cập nhật về sau miễn phí{tiered ? ' với gói Full' : ''}.</li>}
         {p.hasPrivateLink && !tiered && <li className="flex items-start gap-2"><Link2 className="w-3.5 h-3.5 mt-px shrink-0 text-zinc-400" /> Link riêng (repo, trang cài đặt) cho người mua.</li>}

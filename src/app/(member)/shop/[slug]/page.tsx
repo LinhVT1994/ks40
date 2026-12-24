@@ -5,12 +5,12 @@ import { ArrowLeft, Download, ExternalLink, FileArchive, History, Lock } from 'l
 import Avatar from '@/components/shared/Avatar';
 import MarkdownViewer from '@/components/shared/MarkdownViewer';
 import { cache } from 'react';
-import { SITE_URL, SITE_NAME, ogCardUrl } from '@/lib/seo';
+import { SITE_URL, SITE_NAME } from '@/lib/seo';
 import JsonLd from '@/components/shared/JsonLd';
 import { getProductBySlugAction } from '@/features/shop/actions/products';
 import BuyBox from '@/features/shop/components/BuyBox';
 import { ProductCover } from '@/features/shop/components/ProductCard';
-import { formatBytes } from '@/features/shop/lib/product';
+import { formatBytes, searchDescription } from '@/features/shop/lib/product';
 import { formatVnd } from '@/features/consultations/lib/payment';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -19,24 +19,24 @@ type Params = { params: Promise<{ slug: string }> };
 const loadProduct = cache((slug: string) => getProductBySlugAction(slug));
 
 const absolute = (src: string) => (src.startsWith('http') ? src : `${SITE_URL}${src}`);
-/** The cover, or a generated card like articles get, so shares always have an image. */
+/** The product's own card (name, price, cover), drawn at /og/product. `v` changes with the product, so apps that keep a copy fetch it again. */
 const shareImage = (p: NonNullable<Awaited<ReturnType<typeof loadProduct>>>) =>
-  p.coverImage ? absolute(p.coverImage)
-    : ogCardUrl({ title: p.title, topic: p.categoryLabel, author: p.seller.name ?? undefined });
+  `${SITE_URL}/og/product/${encodeURIComponent(p.slug)}?v=${Date.parse(p.updatedAt).toString(36)}`;
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const p = await loadProduct((await params).slug);
   if (!p) return { title: 'Không tìm thấy sản phẩm' };
   const image = shareImage(p);
   const fullTitle = `${p.title} | ${SITE_NAME}`;
+  const description = searchDescription(p);
   return {
     title: `${p.title} – ${p.categoryLabel}`,
-    description: p.summary,
+    description,
     keywords: [p.title, p.categoryLabel, `${p.title} tải về`, `mua ${p.title}`, p.seller.name ?? '', SITE_NAME].filter(Boolean),
     alternates: { canonical: `/shop/${p.slug}` },
     robots: p.onSale ? undefined : { index: false, follow: false },
-    openGraph: { type: 'website', title: fullTitle, description: p.summary, url: `${SITE_URL}/shop/${p.slug}`, images: [{ url: image, width: 1200, height: 630, alt: p.title }] },
-    twitter: { card: 'summary_large_image', title: fullTitle, description: p.summary, images: [image] },
+    openGraph: { type: 'website', title: fullTitle, description, url: `${SITE_URL}/shop/${p.slug}`, images: [{ url: image, width: 1200, height: 630, alt: p.title }] },
+    twitter: { card: 'summary_large_image', title: fullTitle, description, images: [image] },
   };
 }
 
@@ -45,21 +45,25 @@ export default async function ProductPage({ params }: Params) {
   if (!p) notFound();
   const unlocked = p.access !== 'none';
   const url = `${SITE_URL}/shop/${p.slug}`;
-  const prices = [p.price, ...(p.fullPrice !== null ? [p.fullPrice] : [])];
+  const tiers: [string | null, number][] = p.fullPrice !== null ? [['Gói Thường', p.price], ['Gói Full', p.fullPrice]] : [[null, p.price]];
+  const seller = { '@type': 'Person', name: p.seller.name, ...(p.seller.username && { url: `${SITE_URL}/@${p.seller.username}` }) };
   const jsonLd = [
     {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: p.title,
       description: p.summary,
-      image: shareImage(p),
+      // The picture itself for Google, not the share card.
+      image: p.coverImage ? absolute(p.coverImage) : shareImage(p),
       url,
       category: p.categoryLabel,
       brand: { '@type': 'Brand', name: p.seller.name },
       ...(p.version && { model: p.version }),
-      offers: prices.length > 1
-        ? { '@type': 'AggregateOffer', priceCurrency: 'VND', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length, availability: p.onSale ? 'https://schema.org/InStock' : 'https://schema.org/Discontinued', url }
-        : { '@type': 'Offer', priceCurrency: 'VND', price: p.price, availability: p.onSale ? 'https://schema.org/InStock' : 'https://schema.org/Discontinued', url, seller: { '@type': 'Person', name: p.seller.name } },
+      // One offer per tier, each with its own name and price.
+      offers: tiers.map(([name, price]) => ({
+        '@type': 'Offer', ...(name && { name }), price, priceCurrency: 'VND', url, seller,
+        availability: p.onSale ? 'https://schema.org/InStock' : 'https://schema.org/Discontinued',
+      })),
     },
     {
       '@context': 'https://schema.org',
@@ -67,7 +71,8 @@ export default async function ProductPage({ params }: Params) {
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Trang chủ', item: SITE_URL },
         { '@type': 'ListItem', position: 2, name: 'Cửa hàng', item: `${SITE_URL}/shop` },
-        { '@type': 'ListItem', position: 3, name: p.title, item: url },
+        { '@type': 'ListItem', position: 3, name: p.categoryLabel, item: `${SITE_URL}/shop?category=${p.category}` },
+        { '@type': 'ListItem', position: 4, name: p.title, item: url },
       ],
     },
   ];
@@ -77,9 +82,9 @@ export default async function ProductPage({ params }: Params) {
       {p.onSale && <JsonLd data={jsonLd} />}
       <Link href="/shop" className="ui-link inline-flex items-center gap-1.5 text-sm"><ArrowLeft className="w-3.5 h-3.5" /> Cửa hàng</Link>
 
-      <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_320px] items-start">
-        <div className="min-w-0 space-y-6">
-          <div>
+      {/* On a phone the price and buy buttons come right after the name; on a wide screen they are the right column. */}
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
+          <div className="min-w-0">
             <span className="ui-kicker">{p.categoryLabel}{p.version && <span className="text-zinc-400"> · v{p.version.replace(/^v/i, '')}</span>}</span>
             <h1 className="mt-1.5 text-4xl md:text-5xl font-display font-semibold text-ink tracking-[-0.035em] leading-[1.05]">{p.title}</h1>
             <p className="mt-3 text-lg text-muted leading-relaxed">{p.summary}</p>
@@ -88,9 +93,14 @@ export default async function ProductPage({ params }: Params) {
             </Link>
           </div>
 
+        <aside className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <BuyBox p={p} />
+        </aside>
+
+        <div className="min-w-0 space-y-6">
           {p.coverImage && (
             <div className="aspect-[16/9] overflow-hidden rounded-[1.75rem] ui-glass">
-              <ProductCover src={p.coverImage} label={p.categoryLabel} />
+              <ProductCover src={p.coverImage} label={p.categoryLabel} alt={`Ảnh bìa ${p.title}`} />
             </div>
           )}
 
@@ -122,7 +132,7 @@ export default async function ProductPage({ params }: Params) {
               {p.installGuide && (
                 <div>
                   <h3 className="mb-2 text-sm font-semibold text-zinc-800 dark:text-white">Hướng dẫn cài đặt</h3>
-                  <MarkdownViewer content={p.installGuide} compact leftAlign variant="note" />
+                  <MarkdownViewer content={p.installGuide} compact leftAlign variant="note" className="article-flow flow-small" underTitle />
                 </div>
               )}
             </section>
@@ -130,7 +140,7 @@ export default async function ProductPage({ params }: Params) {
 
           {p.description && (
             <section>
-              <MarkdownViewer content={p.description} compact leftAlign variant="note" />
+              <MarkdownViewer content={p.description} compact leftAlign variant="note" className="article-flow flow-small" underTitle />
             </section>
           )}
 
@@ -177,10 +187,6 @@ export default async function ProductPage({ params }: Params) {
             </section>
           )}
         </div>
-
-        <aside className="lg:sticky lg:top-24">
-          <BuyBox p={p} />
-        </aside>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 /**
  * Shop products: categories, input validation and order rules. Pure functions — safe on server and client.
  */
-import { PRICE_MAX } from '@/features/consultations/lib/payment';
+import { PRICE_MAX, formatVnd } from '@/features/consultations/lib/payment';
 import { PRICE_MIN } from '@/features/consultations/lib/packages';
 
 /** Backdrop colors an admin can give a category; the key is stored on ProductCategory.color. */
@@ -59,6 +59,14 @@ export type ProductInput = {
   installGuide: string;
   privateLink: string;
 };
+
+/** What a search result says about a product: its summary, then price and trial while they fit in what Google shows. */
+export function searchDescription(p: Pick<ProductInput, 'summary' | 'price' | 'fullPrice' | 'trialDays'>, max = 160): string {
+  const summary = p.summary.trim().replace(/([^.!?…])$/, '$1.');
+  const price = p.price > 0 ? `Giá ${p.fullPrice !== null ? 'từ ' : ''}${formatVnd(p.price)}` : 'Tải miễn phí';
+  const extras = [p.trialDays ? `${price}, dùng thử ${p.trialDays} ngày.` : null, `${price}.`];
+  return extras.map(e => e && `${summary} ${e}`).find(t => t && t.length <= max) ?? p.summary.trim();
+}
 
 export type ParsedProduct = Omit<ProductInput, 'version' | 'installGuide' | 'privateLink'> & {
   version: string | null;

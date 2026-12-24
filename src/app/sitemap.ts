@@ -1,3 +1,4 @@
+import { getVisibleCategories } from '@/features/shop/server/categories';
 import { MetadataRoute } from 'next';
 import { db } from '@/lib/db';
 import { SITE_URL } from '@/lib/seo';
@@ -127,8 +128,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Shop products on sale (same rule as the shop listing).
   const products = await db.product.findMany({
     where: { status: 'PUBLISHED', seller: { status: 'ACTIVE', canSell: true } },
-    select: { slug: true, updatedAt: true },
+    select: { slug: true, updatedAt: true, category: true },
   });
+  const shopCategories = new Set((await getVisibleCategories()).map(c => c.slug));
   const productRoutes: MetadataRoute.Sitemap = products.map(p => ({
     url:             `${SITE_URL}/shop/${p.slug}`,
     lastModified:    p.updatedAt,
@@ -136,5 +138,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority:        0.6,
   }));
 
-  return [...staticRoutes, ...articleRoutes, ...topicRoutes, ...glossaryRoutes, ...promptRoutes, ...promptLandingRoutes, ...teamRoutes, ...feedRoutes, ...productRoutes, ...profileRoutes];
+  // Shop categories with something in them, each last changed with its newest product.
+  const categoryRoutes: MetadataRoute.Sitemap = [...new Set(products.map(p => p.category))].filter(c => shopCategories.has(c)).map(c => ({
+    url:             `${SITE_URL}/shop?category=${c}`,
+    lastModified:    new Date(Math.max(...products.filter(p => p.category === c).map(p => p.updatedAt.getTime()))),
+    changeFrequency: 'weekly',
+    priority:        0.5,
+  }));
+
+  return [...staticRoutes, ...articleRoutes, ...topicRoutes, ...glossaryRoutes, ...promptRoutes, ...promptLandingRoutes, ...teamRoutes, ...feedRoutes, ...productRoutes, ...categoryRoutes, ...profileRoutes];
 }

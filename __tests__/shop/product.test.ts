@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, parseProductInput, publishBlocker, parseReleaseInput, suggestNextVersion, RELEASE_NOTES_MAX, tierTitle, upgradePrice } from '@/features/shop/lib/product';
+import { formatBytes, parseProductInput, publishBlocker, parseReleaseInput, suggestNextVersion, RELEASE_NOTES_MAX, searchDescription, tierTitle, upgradePrice } from '@/features/shop/lib/product';
 
 const input = (over: Record<string, unknown> = {}) => ({
   title: 'Revit MCP Server', summary: 'Kết nối Claude với Revit qua MCP', description: '## Tính năng', category: 'mcp',
   price: 199_000, fullPrice: null, trialDays: null, coverImage: null, version: '', installGuide: '', privateLink: '', ...over,
+});
+
+describe('searchDescription', () => {
+  const p = { summary: 'Kết nối Claude với Revit', price: 499_000, fullPrice: 998_000, trialDays: 7 };
+  it('adds the price and trial after the summary', () => {
+    expect(searchDescription(p)).toMatch(/^Kết nối Claude với Revit\. Giá từ 499\.000\s?đ, dùng thử 7 ngày\.$/);
+    expect(searchDescription({ ...p, fullPrice: null, trialDays: null })).toMatch(/Giá 499\.000\s?đ\.$/);
+    expect(searchDescription({ ...p, price: 0, fullPrice: null, trialDays: null })).toMatch(/Tải miễn phí\.$/);
+  });
+  it('drops what does not fit, the trial first', () => {
+    expect(searchDescription({ ...p, summary: 'a'.repeat(135) })).toMatch(/a\. Giá từ 499\.000\s?đ\.$/);
+    expect(searchDescription({ ...p, summary: 'a'.repeat(200) })).toBe('a'.repeat(200));
+  });
 });
 
 describe('parseProductInput', () => {
