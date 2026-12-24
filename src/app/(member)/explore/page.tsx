@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { auth } from '@/auth';
 import WelcomeSection from '@/features/member/components/WelcomeSection';
 import FeatureCards from '@/features/member/components/FeatureCards';
@@ -13,7 +14,12 @@ import BookBuddy from '@/components/shared/BookBuddy';
 import FeaturedArticles from '@/features/articles/components/FeaturedArticles';
 import { getFeaturedArticles } from '@/features/articles/server/featured';
 
-export const metadata: Metadata = {
+type Props = { searchParams: Promise<{ page?: string | string[] }> };
+
+/** ?page=N of the feed; anything that is not a whole number above 1 is the first page. */
+const pageOf = (v?: string | string[]) => (typeof v === 'string' && /^[1-9]\d{0,4}$/.test(v) ? Number(v) : 1);
+
+const baseMetadata: Metadata = {
   title: 'Bài viết mới về lập trình, AI, DevOps và BIM',
   description: 'Đọc bài viết mới và nổi bật trên Lenote: lập trình, trí tuệ nhân tạo, DevOps, dữ liệu, BIM/Revit và kết cấu. Viết bằng tiếng Việt, dễ hiểu, áp dụng được ngay.',
   keywords: ['bài viết lập trình', 'blog công nghệ tiếng Việt', 'hướng dẫn DevOps', 'AI cho lập trình viên', 'học Revit', 'BIM tiếng Việt'],
@@ -21,7 +27,20 @@ export const metadata: Metadata = {
   openGraph: { title: 'Bài viết mới trên Lenote', description: 'Bài viết tiếng Việt về lập trình, AI, DevOps, dữ liệu và BIM.', url: `${SITE_URL}/explore`, images: [ogCardUrl({ title: 'Bài viết mới', topic: 'Khám phá', desc: 'Lập trình, AI, DevOps, dữ liệu và BIM bằng tiếng Việt.' })] },
 };
 
-export default async function ExplorePage() {
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const page = pageOf((await searchParams).page);
+  if (page === 1) return baseMetadata;
+  // Each page lists different articles, so it is its own canonical.
+  return {
+    ...baseMetadata,
+    title: `${baseMetadata.title} - Trang ${page}`,
+    alternates: { canonical: `/explore?page=${page}` },
+    openGraph: { ...baseMetadata.openGraph, url: `${SITE_URL}/explore?page=${page}` },
+  };
+}
+
+export default async function ExplorePage({ searchParams }: Props) {
+  const page = pageOf((await searchParams).page);
   const session = await auth();
   const user    = session?.user as { role?: string; name?: string; id?: string } | undefined;
   const isLoggedIn = !!session?.user;
@@ -42,22 +61,24 @@ export default async function ExplorePage() {
 
   // Discovery Articles (Strictly newest articles)
   const [{ articles: discoveryArticles, totalPages: discoveryTotalPages }, featured, trendingAuthors] = await Promise.all([
-    getArticlesAction({ limit: 20 }),
+    getArticlesAction({ limit: 20, page }),
     getFeaturedArticles(4),
     getTrendingAuthors(user?.id),
   ]);
+
+  if (page > 1 && discoveryArticles.length === 0) notFound();
 
   const exploreJsonLd = {
     '@context': 'https://schema.org',
     '@type':    'CollectionPage',
     'name':     `Khám phá tri thức | ${SITE_NAME}`,
     'description': 'Khám phá những bài viết mới nhất, các chủ đề công nghệ thịnh hành và tri thức từ cộng đồng kỹ sư phần mềm tại Lenote.',
-    'url':      `${SITE_URL}/explore`,
+    'url':      page > 1 ? `${SITE_URL}/explore?page=${page}` : `${SITE_URL}/explore`,
     'mainEntity': {
       '@type': 'ItemList',
       'itemListElement': discoveryArticles.map((a, i) => ({
         '@type': 'ListItem',
-        'position': i + 1,
+        'position': (page - 1) * 20 + i + 1,
         'url': `${SITE_URL}/article/${a.slug}`,
         'name': a.title,
       })),
@@ -80,15 +101,17 @@ export default async function ExplorePage() {
         <BookBuddy className="hidden w-28 sm:block lg:w-36" />
       </div>
 
-      <FeaturedArticles />
+      {page === 1 && <FeaturedArticles />}
 
       <FeatureCards
-        key="explore-feed"
+        key={`explore-feed-${page}`}
         // For /explore, we default to the "Discovery" (Khám phá) tab as the primary
         initialFollowedArticles={[]} // Not needed if we default to discovery tab
         initialFollowedTotalPages={0}
         initialDiscoveryArticles={discoveryArticles}
         initialDiscoveryTotalPages={discoveryTotalPages}
+        initialDiscoveryPage={page}
+        pagePath="/explore"
         isLoggedIn={isLoggedIn}
         popularTags={tags}
         topicIds={[]} // Guests don't have followed topics
@@ -96,7 +119,7 @@ export default async function ExplorePage() {
         currentUserId={user?.id}
         initialHistory={history as any}
         initialFeed="discovery"
-        excludeIds={featured.map(a => a.id)}
+        excludeIds={page === 1 ? featured.map(a => a.id) : []}
         trendingAuthors={trendingAuthors}
         hideShorts // Shorts is hidden on /explore for now
       />

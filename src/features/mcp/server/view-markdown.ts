@@ -68,7 +68,7 @@ export function renderMarkdown(src: string): string {
   // Lenote's "> [!TYPE]" blocks, drawn like the site's MarkdownViewer.
   const CALLOUT: Record<string, string> = { NOTE: 'Thông tin', TIP: 'Mẹo nhỏ', IMPORTANT: 'Quan trọng', WARNING: 'Lưu ý', CAUTION: 'Cẩn trọng' };
   function special(quote: string[]): string | null {
-    const m = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION|DETAILS|CAROUSEL)\]\s*(.*)$/i.exec(quote[0] || '');
+    const m = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION|DETAILS|CAROUSEL|TABS|STEPS|LINK|ASK|WHEN|COLUMNS)\]\s*(.*)$/i.exec(quote[0] || '');
     if (!m) return null;
     const type = m[1].toUpperCase();
     const body = (m[2] ? [m[2]] : []).concat(quote.slice(1));
@@ -81,6 +81,23 @@ export function renderMarkdown(src: string): string {
       });
       return '<div class="carousel">' + slides.join('') + '</div>';
     }
+    if (type === 'COLUMNS') return renderMarkdown(quote.slice(1).filter(function (l) { return !/^\s{0,3}-{3,}\s*$/.test(l); }).join('\n'));
+    if (type === 'ASK') return ''; // only useful where it can be answered
+    if (type === 'WHEN') return '<p><strong>Dành cho: ' + inline(m[2].trim()) + '</strong></p>' + renderMarkdown(quote.slice(1).join('\n'));
+    // Nothing to click in this view: every option is shown, one after the other, and steps get their number.
+    if (type === 'TABS' || type === 'STEPS') {
+      const title = m[2].trim();
+      let fenced = false, level = 0, n = 0;
+      const rest = quote.slice(1).map(function (l) {
+        if (/^\s*(```|~~~)/.test(l)) { fenced = !fenced; return l; }
+        const h = fenced ? null : /^\s{0,3}(#{1,6})\s+(.*)$/.exec(l);
+        if (!h) return l;
+        if (!level) level = h[1].length;
+        return type === 'STEPS' && h[1].length === level ? h[1] + ' ' + (++n) + '. ' + h[2] : l;
+      });
+      return (title ? '<p><strong>' + inline(title) + '</strong></p>' : '') + renderMarkdown(rest.join('\n'));
+    }
+    if (type === 'LINK') return '<div class="callout cl-note">' + renderMarkdown(body.join('\n')) + '</div>';
     if (type === 'DETAILS') {
       const lines = body.slice();
       while (lines.length && !lines[0].trim()) lines.shift();

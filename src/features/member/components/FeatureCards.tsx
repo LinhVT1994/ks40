@@ -25,6 +25,21 @@ function formatViews(n: number) {
 
 const LIMIT = 20;
 
+/** Loads more in place; with an href it is a link to the next page, so crawlers and "open in new tab" work too. */
+function MoreButton({ href, disabled, onClick, className, children }: { href?: string; disabled: boolean; onClick: () => void; className: string; children: React.ReactNode }) {
+  if (!href) return <button type="button" disabled={disabled} onClick={onClick} className={className}>{children}</button>;
+  return (
+    <a href={href} aria-disabled={disabled} className={className}
+      onClick={e => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (!disabled) onClick();
+      }}>
+      {children}
+    </a>
+  );
+}
+
 export default function FeatureCards({
   initialFollowedArticles,
   initialFollowedTotalPages,
@@ -43,6 +58,8 @@ export default function FeatureCards({
   trendingAuthors = [],
   shorts = [],
   hideShorts = false,
+  initialDiscoveryPage = 1,
+  pagePath,
 }: {
   initialFollowedArticles: ArticleCard[];
   initialFollowedTotalPages: number;
@@ -65,6 +82,10 @@ export default function FeatureCards({
   shorts?: RailShort[];
   /** Hide everything Shorts in this feed: the row and the Short badge on articles. */
   hideShorts?: boolean;
+  /** The page `initialDiscoveryArticles` is, when the feed opens past the first. */
+  initialDiscoveryPage?: number;
+  /** Where "?page=N" opens page N of the browse feed: "load more" becomes a real link crawlers can follow. */
+  pagePath?: string;
 }) {
   const [activeFeed, setActiveFeed] = useState<'followed' | 'discovery' | 'saved'>(
     !isLoggedIn ? 'discovery' : initialFeed
@@ -79,7 +100,7 @@ export default function FeatureCards({
   const [savedArticles, setSavedArticles] = useState<ArticleCard[]>([]);
   
   const [followedPage, setFollowedPage] = useState(1);
-  const [discoveryPage, setDiscoveryPage] = useState(1);
+  const [discoveryPage, setDiscoveryPage] = useState(initialDiscoveryPage);
   const [savedPage, setSavedPage] = useState(1);
 
   const [followedTotalPages, setFollowedTotalPages] = useState(initialFollowedTotalPages);
@@ -442,7 +463,8 @@ export default function FeatureCards({
             {/* Load More Button */}
             {hasMore && (
               <div className="flex justify-center mt-12 pb-16 border-t border-zinc-200/50 dark:border-white/5 pt-8 font-display">
-                <button
+                <MoreButton
+                  href={pagePath && activeFeed === 'discovery' && activeTimeframe === 'all' ? `${pagePath}?page=${currentPage + 1}` : undefined}
                   disabled={isPending}
                   onClick={handleLoadMore}
                   className="group relative flex items-center justify-center gap-2.5 px-6 py-2.5 bg-primary/5 dark:bg-white/5 text-primary dark:text-white rounded-full font-bold text-[13px] border border-primary/20 dark:border-white/10 hover:bg-brand hover:text-white hover:border-primary transition-all duration-500 active:scale-95 disabled:opacity-50 overflow-hidden shadow-sm hover:shadow-primary/30"
@@ -456,7 +478,7 @@ export default function FeatureCards({
                       <ArrowDown className="relative z-10 w-3.5 h-3.5 group-hover:translate-y-1 transition-transform duration-300" />
                     </>
                   )}
-                </button>
+                </MoreButton>
               </div>
             )}
 

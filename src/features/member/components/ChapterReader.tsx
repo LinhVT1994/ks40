@@ -132,7 +132,7 @@ export default function ChapterReader({
               prose-img:rounded-3xl prose-img:shadow-2xl
               selection:bg-primary/20 selection:text-primary">
               {chapter.content
-                ? <MarkdownViewer content={chapter.content} />
+                ? <MarkdownViewer content={chapter.content} className="article-flow" />
                 : <p className="py-16 text-center text-muted">Tác giả chưa viết nội dung cho chương này.</p>}
             </div>
           ) : (

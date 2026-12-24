@@ -141,14 +141,14 @@ export default function ArticleContent({
   const innerContent = (
     <div data-article-content>
       {overview && (
-        <div className="w-full max-w-[720px] xl:max-w-[600px] 2xl:max-w-[720px] mx-auto mb-2 md:mb-4 relative z-10">
+        <div className="w-full max-w-[720px] xl:max-w-[600px] 2xl:max-w-[720px] mx-auto mb-8 relative z-10">
           <div className="relative overflow-hidden px-0 py-2 mb-2 group">
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
                   <h2 id="overview" data-annotation-target className="font-medium text-2xl md:text-3xl text-zinc-900 dark:text-slate-200">Tóm tắt nhanh</h2>
                 </div>
                 <div className="text-zinc-700 dark:text-slate-400 text-xl font-normal tracking-tight text-left">
-                  <MarkdownViewer content={overview} compact leftAlign />
+                  <MarkdownViewer content={overview} underTitle compact leftAlign className="article-flow" />
                 </div>
               </div>
           </div>
@@ -161,21 +161,11 @@ export default function ArticleContent({
             <div className="flex flex-col gap-0">
               <div className="flex flex-col gap-0">
                 <h2 id="objectives" data-annotation-target className="font-medium text-2xl md:text-3xl text-zinc-900 dark:text-slate-200">Mục tiêu bài đọc</h2>
-                <p data-annotation-target className="text-zinc-700 dark:text-slate-400 text-xl mt-4 font-normal text-left">Sau khi đọc xong bài này, bạn sẽ:</p>
+                <p data-annotation-target className="text-zinc-700 dark:text-slate-300 text-[1.0625rem] sm:text-lg leading-[1.7] mt-2.5 font-normal text-left">Sau khi đọc xong bài này, bạn sẽ:</p>
               </div>
 
-                <div className="max-w-none 
-                  [&_ul]:list-none [&_ul]:p-0 [&_ul]:m-0 [&_ul]:space-y-4
-                  [&_li]:relative [&_li]:pl-6
-                  [&_li]:text-zinc-700 dark:[&_li]:text-slate-400
-                  [&_li]:text-xl font-normal tracking-tight text-left
-                  [&_li]:before:content-[''] [&_li]:before:absolute [&_li]:before:left-0 [&_li]:before:top-[0.65em]
-                  [&_li]:before:w-1.5 [&_li]:before:h-1.5 [&_li]:before:rounded-full [&_li]:before:bg-brand
-                  [&_li]:before:shrink-0"
-                >
-                  <div className="markdown-content">
-                    <MarkdownViewer content={objectives} leftAlign />
-                  </div>
+                <div className="mt-3">
+                  <MarkdownViewer content={objectives} underTitle leftAlign className="article-flow" />
                 </div>
               </div>
           </div>
@@ -183,7 +173,7 @@ export default function ArticleContent({
       )}
 
       {objectives && (
-        <div className="w-full max-w-[720px] xl:max-w-[600px] 2xl:max-w-[720px] mx-auto mb-4">
+        <div className="w-full max-w-[720px] xl:max-w-[600px] 2xl:max-w-[720px] mx-auto mb-10">
           <div className="w-full h-px bg-zinc-200 dark:bg-white/10" />
         </div>
       )}
@@ -191,17 +181,18 @@ export default function ArticleContent({
       {/* Content — markdown */}
       {!isGated ? (
         <div className="relative">
-          <MarkdownViewer content={content} />
+          <MarkdownViewer content={content} className="article-flow" underTitle />
         </div>
       ) : (
         // Gated: Integrated design (No Card)
         <div className="relative max-w-[816px] mx-auto">
           <div className="pb-64">
-            <MarkdownViewer content={content} />
+            <MarkdownViewer content={content} className="article-flow" underTitle />
           </div>
 
           {/* Premium Progressive Blur Overlay — Gradual transition */}
-          <div className="absolute inset-x-0 bottom-0 h-[600px] flex flex-col items-center justify-center pointer-events-none overflow-hidden">
+          {/* The page's JSON-LD points at .article-gated-content as the part that needs an account. */}
+          <div className="article-gated-content absolute inset-x-0 bottom-0 h-[600px] flex flex-col items-center justify-center pointer-events-none overflow-hidden">
             {/* Layered Progressive Blurs */}
             <div className="absolute inset-0 flex flex-col">
               <div className="h-1/5 bg-gradient-to-b from-transparent to-zinc-50/10 dark:to-slate-950/10 backdrop-blur-[1px]" />

@@ -20,12 +20,15 @@ export default function FloatingInteractionHub({
   hideAuthor = false,
   donation = 'none',
   articleId,
+  compact = false,
 }: { 
   className?: string;
   hideAuthor?: boolean;
   /** Whether the author can receive donations ('needs-account': a creator without a payout account yet). */
   donation?: 'ready' | 'needs-account' | 'none';
   articleId?: string;
+  /** The buttons in one row, when something else shares the column's height. */
+  compact?: boolean;
 }) {
   const interaction = useInteractionOptional();
   const { data: session } = useSession();
@@ -131,7 +134,7 @@ export default function FloatingInteractionHub({
         </div>
       )}
 
-      <div className="flex flex-col items-start gap-6">
+      <div className={compact ? '-ml-2.5 flex items-start gap-1.5' : 'flex flex-col items-start gap-6'}>
         {/* Like Button */}
         <button
           onClick={handleLike}

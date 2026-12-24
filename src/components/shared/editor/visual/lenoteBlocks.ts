@@ -5,7 +5,7 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 
 /*
  * Lenote's own Markdown blocks (see MarkdownViewer) are plain blockquotes and paragraphs that start with a tag:
- * `> [!TIP]`, `> [!DETAILS]`, `> [!CAROUSEL]`, `[!DROP-CAP]`. The visual editor keeps them exactly as they are (so the
+ * `> [!TIP]`, `> [!DETAILS]`, `> [!CAROUSEL]`, `> [!TABS]`, `> [!STEPS]`, `> [!LINK]`, `> [!ASK]`, `> [!WHEN]`, `> [!COLUMNS]`, `[!DROP-CAP]`. The visual editor keeps them exactly as they are (so the
  * Markdown round-trips) and only dresses them: a coloured box with a label in place of the raw tag.
  */
 
@@ -17,9 +17,15 @@ export const LENOTE_BLOCKS: Record<string, string> = {
   CAUTION: 'Cẩn trọng',
   DETAILS: 'Phần thu gọn',
   CAROUSEL: 'Băng chuyền ảnh',
+  TABS: 'Lựa chọn',
+  STEPS: 'Các bước',
+  LINK: 'Thẻ link',
+  ASK: 'Hỏi người đọc',
+  WHEN: 'Chỉ hiện khi chọn',
+  COLUMNS: 'Chia cột',
 };
 
-const QUOTE_TAG = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION|DETAILS|CAROUSEL)\][^\S\n]*\n?/i;
+const QUOTE_TAG = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION|DETAILS|CAROUSEL|TABS|STEPS|LINK|ASK|WHEN|COLUMNS)\][^\S\n]*\n?/i;
 const DROP_CAP_TAG = /^\[!DROP-CAP\]\s*/i;
 
 function label(text: string, kind: string) {
@@ -50,7 +56,7 @@ function decorate(doc: PMNode) {
           if (end > m[0].length) decos.push(Decoration.inline(at + m[0].length, at + end, { class: 'lenote-details-summary' }));
         }
       }
-      return false;
+      return true; // a step can hold a callout, a choice, a link card…
     }
     if (node.type.name === 'paragraph') {
       const m = node.textContent.match(DROP_CAP_TAG);
@@ -80,7 +86,7 @@ function softBreaks(state: import('@tiptap/pm/state').EditorState) {
     if (node.type.name === 'blockquote') {
       const first = node.firstChild;
       if (first?.isTextblock && QUOTE_TAG.test(first.textContent)) scan(first, pos + 1);
-      return false;
+      return true;
     }
     if (node.type.name === 'paragraph') {
       if (DROP_CAP_TAG.test(node.textContent)) scan(node, pos);

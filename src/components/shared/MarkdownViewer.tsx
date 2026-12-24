@@ -7,6 +7,8 @@ import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import { isPlayableVideoSrc } from '@/lib/upload-video';
+import { rehypeLenoteBlocks } from '@/lib/lenote-markdown';
+import { Ask, ChoiceTabs, Columns, LinkCardView, Photos, Steps, When } from '@/components/shared/LenoteInteractive';
 import Link from 'next/link';
 import { 
   ChevronLeft, 
@@ -112,17 +114,13 @@ const CodeBlock = React.memo(({ inline, className, children, ...props }: any) =>
   if (!isInline) {
     return (
       <div className="relative my-10 rounded-xl overflow-hidden group not-prose ui-glass w-full transform-gpu isolate max-w-[720px] xl:max-w-[600px] 2xl:max-w-[720px] mx-auto">
-        <div className="absolute top-3 right-3 flex items-center gap-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-          <button
-            onClick={handleCopy}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-semibold uppercase tracking-widest transition-all scale-95 hover:scale-100 active:scale-90 bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-xl"
-          >
-            {copied ? <Check className="w-3 h-3 text-emerald-400 dark:text-emerald-600" /> : <Copy className="w-3 h-3" />}
-            <span>{copied ? 'Đã chép' : 'Sao chép'}</span>
-          </button>
-        </div>
+        {/* Always there: a phone has no hover to reveal it. */}
+        <button type="button" onClick={handleCopy} title={copied ? 'Đã chép' : 'Sao chép'} aria-label={copied ? 'Đã chép' : 'Sao chép code'}
+          className="absolute right-2.5 top-2.5 z-10 grid h-9 w-9 place-items-center rounded-lg bg-zinc-50 text-zinc-400 transition-colors hover:text-primary dark:bg-black dark:text-slate-400 dark:hover:text-white">
+          {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+        </button>
 
-        {match && (
+        {match && content.trim().includes('\n') && (
           <div className="absolute bottom-3 right-4 z-10 opacity-40 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 dark:text-slate-500">{lang}</span>
           </div>
@@ -137,7 +135,7 @@ const CodeBlock = React.memo(({ inline, className, children, ...props }: any) =>
               className="syntax-highlighter"
               customStyle={{
                 margin: 0,
-                padding: '1.25rem 1.5rem',
+                padding: '1.125rem 4rem 1.125rem 1.25rem',
                 background: 'transparent',
                 fontSize: 'inherit',
                 lineHeight: 'inherit',
@@ -150,7 +148,7 @@ const CodeBlock = React.memo(({ inline, className, children, ...props }: any) =>
               {content.replace(/\n$/, '')}
             </SyntaxHighlighter>
           ) : (
-            <pre style={{ fontFamily: MONO_FONT }} className="px-6 py-5 text-sm leading-relaxed whitespace-pre text-zinc-700 bg-transparent dark:text-slate-400">
+            <pre style={{ fontFamily: MONO_FONT }} className="py-5 pl-5 pr-16 text-sm leading-relaxed whitespace-pre text-zinc-700 bg-transparent dark:text-slate-400">
               {content}
             </pre>
           )}
@@ -173,6 +171,8 @@ interface MarkdownViewerProps {
   compact?: boolean;
   leftAlign?: boolean;
   variant?: 'article' | 'note';
+  /** The page already has its H1 (the title): a "# " in the text is output as an H2 that looks the same. */
+  underTitle?: boolean;
 }
 
 const PROSE_WIDTH_BASE = 'max-w-[720px] xl:max-w-[600px] 2xl:max-w-[720px]';
@@ -187,7 +187,7 @@ function DropCap({ text, className }: { text: string; className?: string }) {
       <span className="float-left text-7xl font-medium mr-3 mt-2 text-primary leading-[0.8] drop-shadow-sm select-none font-display">
         {firstChar}
       </span>
-      <p className="text-xl leading-[1.85] text-zinc-700 dark:text-slate-400 font-normal italic text-left">
+      <p className="text-xl leading-[1.85] text-zinc-700 dark:text-slate-400 font-normal text-left">
         <AutoGlossaryHighlight>{restText}</AutoGlossaryHighlight>
       </p>
       <div className="clear-both" />
@@ -376,7 +376,7 @@ function ImageLightbox({ images, index, onClose }: { images: { src: string; alt:
   );
 }
 
-export default function MarkdownViewer({ content, className, compact = false, leftAlign = false, variant = 'article' }: MarkdownViewerProps) {
+export default function MarkdownViewer({ content, className, compact = false, leftAlign = false, variant = 'article', underTitle = false }: MarkdownViewerProps) {
   const [lightbox, setLightbox] = useState<{ images: { src: string; alt: string }[]; index: number } | null>(null);
 
   const PROSE_WIDTH = cn(PROSE_WIDTH_BASE, leftAlign ? 'ml-0' : 'mx-auto');
@@ -390,7 +390,10 @@ export default function MarkdownViewer({ content, className, compact = false, le
       if (typeof src !== 'string' || !isPlayableVideoSrc(src)) return null;
       return <video src={src} controls playsInline preload="metadata" className={cn("my-6 block w-full rounded-2xl bg-black ui-glass", WIDE_WIDTH)} />;
     },
-    h1: ({ children }: any) => <h1 id={slugify(flatten(children))} data-annotation-target className={cn("text-3xl sm:text-4xl font-medium tracking-tight text-zinc-900 dark:text-slate-200 mb-8 mt-16", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></h1>,
+    h1: ({ children }: any) => {
+      const Tag = underTitle ? 'h2' : 'h1';
+      return <Tag id={slugify(flatten(children))} data-annotation-target className={cn("text-3xl sm:text-4xl font-medium tracking-tight text-zinc-900 dark:text-slate-200 mb-8 mt-16", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></Tag>;
+    },
     h2: ({ children }: any) => <h2 id={slugify(flatten(children))} data-annotation-target className={cn("text-2xl sm:text-3xl font-medium tracking-tight text-zinc-900 dark:text-slate-200 mb-6 mt-12", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></h2>,
     h3: ({ children }: any) => <h3 id={slugify(flatten(children))} data-annotation-target className={cn("text-xl sm:text-2xl font-medium tracking-tight text-zinc-900 dark:text-slate-200 mb-4 mt-8", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></h3>,
     h4: ({ children }: any) => <h4 id={slugify(flatten(children))} data-annotation-target className={cn("text-lg sm:text-xl font-medium tracking-tight text-zinc-900 dark:text-slate-200 mb-4 mt-6", PROSE_WIDTH)}><AutoGlossaryHighlight>{children}</AutoGlossaryHighlight></h4>,
@@ -472,12 +475,12 @@ export default function MarkdownViewer({ content, className, compact = false, le
           const lines = textContent.replace(/^\[!DETAILS\]\s*/i, '').split('\n').map(l => l.trim()).filter(l => l !== '');
           const summaryText = lines[0] || 'Xem chi tiết';
           return (
-            <details className={cn("group my-8 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02] transition-all duration-300 mx-auto [&_p:first-child]:mt-0 [&_p]:mb-3 [&_p:last-child]:mb-0", PROSE_WIDTH)}>
+            <details className={cn("lenote-fold group my-8 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02] transition-all duration-300 mx-auto [&_p:first-child]:mt-0 [&_p]:mb-3 [&_p:last-child]:mb-0", PROSE_WIDTH)}>
               <summary className="flex cursor-pointer items-center justify-between px-6 py-5 list-none">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-zinc-700 dark:text-zinc-300 tracking-tight text-base sm:text-lg"><AutoGlossaryHighlight>{summaryText}</AutoGlossaryHighlight></span>
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300 tracking-tight text-base sm:text-lg">{summaryText}</span>
                 </div>
-                <ChevronDown className="w-4 h-4 text-zinc-400 transition-transform duration-300 group-open:rotate-180" />
+                <span aria-hidden className="lenote-fold-icon shrink-0"><ChevronDown className="w-4 h-4 text-zinc-400 transition-transform duration-300 group-open:rotate-180" /></span>
               </summary>
               <div data-annotation-target className="px-6 pb-8 pt-6 border-t border-zinc-200/50 dark:border-white/5 animate-in fade-in slide-in-from-top-2 duration-300 text-xl leading-[1.75] [&_p:last-child]:mb-0">
                 <AutoGlossaryHighlight>
@@ -522,8 +525,8 @@ export default function MarkdownViewer({ content, className, compact = false, le
 
         const Icon = config.icon;
         return (
-          <div className={cn("my-8 rounded-2xl border px-5 py-4 animate-in fade-in slide-in-from-bottom-2 duration-500 [&_p:first-child]:mt-0 [&_p]:mb-3 [&_p:last-child]:mb-0", config.bg, config.border, PROSE_WIDTH)}>
-            <div className={cn("flex items-center gap-2 mb-1 font-medium uppercase tracking-[0.2em] text-[10px]", config.color)}>
+          <div data-callout={type.toLowerCase()} className={cn("my-8 rounded-2xl border px-5 py-4 animate-in fade-in slide-in-from-bottom-2 duration-500 [&_p:first-child]:mt-0 [&_p]:mb-3 [&_p:last-child]:mb-0", config.bg, config.border, PROSE_WIDTH)}>
+            <div data-callout-label className={cn("flex items-center gap-2 mb-1 font-medium uppercase tracking-[0.2em] text-[10px]", config.color)}>
               <Icon className="w-3.5 h-3.5" />
               <span>{config.label}</span>
             </div>
@@ -622,7 +625,18 @@ export default function MarkdownViewer({ content, className, compact = false, le
     hr: () => <hr className="my-12 border-zinc-200 dark:border-white/10 w-1/5 mx-auto" />,
     code: CodeBlock,
     pre: ({ children }: any) => <>{children}</>,
-  }), []);
+    // Lenote's interactive blocks, made by rehypeLenoteBlocks.
+    'lenote-tabs': ({ title, children }: any) => <ChoiceTabs title={title} className={PROSE_WIDTH}>{children}</ChoiceTabs>,
+    'lenote-steps': ({ title, children }: any) => <Steps title={title} className={PROSE_WIDTH}>{children}</Steps>,
+    'lenote-photos': ({ 'data-photos': photos, 'data-count': count }: any) => <Photos photos={photos} count={count} className={WIDE_WIDTH} onOpen={(images, index) => setLightbox({ images, index })} />,
+    'lenote-columns': ({ children, 'data-count': count }: any) => <Columns count={count} className={PROSE_WIDTH}>{children}</Columns>,
+    'lenote-cell': ({ children }: any) => <div className="lenote-section-body min-w-0">{children}</div>,
+    'lenote-ask': ({ title, children, 'data-questions': questions, 'data-tests': tests }: any) => <Ask title={title} questions={questions} tests={tests} className={PROSE_WIDTH}>{children}</Ask>,
+    'lenote-when': ({ title, children, 'data-test': test }: any) => <When title={title} test={test} className={PROSE_WIDTH}>{children}</When>,
+    'lenote-lead': ({ children }: any) => <>{children}</>,
+    'lenote-section': ({ children }: any) => <>{children}</>,
+    'lenote-link': ({ href, title, src, 'data-description': description }: any) => <LinkCardView href={href} title={title} src={src} description={description} className={PROSE_WIDTH} />,
+  }), [underTitle]);
 
   return (
     <GlossaryProvider>
@@ -633,7 +647,7 @@ export default function MarkdownViewer({ content, className, compact = false, le
               ...defaultSchema,
               tagNames: [...(defaultSchema.tagNames ?? []), 'iframe', 'video'],
               attributes: { ...defaultSchema.attributes, iframe: ['src'], video: ['src'] },
-            }]]} components={memoizedComponents}>
+            }], rehypeLenoteBlocks]} components={memoizedComponents}>
               {content}
             </ReactMarkdown>
           </div>

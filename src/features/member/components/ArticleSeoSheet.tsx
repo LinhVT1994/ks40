@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { Info, Loader2, X } from 'lucide-react';
 import { getArticleSeoAction, saveArticleSeoAction, type ArticleSeoFields } from '@/features/member/actions/write';
 import ArticleSeoPanel, { type SeoArticle } from './ArticleSeoPanel';
@@ -8,7 +8,8 @@ import ArticleSeoPanel, { type SeoArticle } from './ArticleSeoPanel';
 type Props = {
   open: boolean;
   onClose: () => void;
-  articleId: string;
+  /** Undefined until the draft is first saved: previews and checks work, saving waits. */
+  articleId?: string;
   /** The live editor values, so the preview and checks follow what is being written. */
   article: SeoArticle;
 };
@@ -16,13 +17,20 @@ type Props = {
 const EMPTY: ArticleSeoFields = { seoTitle: '', seoDescription: '', canonicalUrl: '', ogImage: '', focusKeyword: '' };
 /** Slide-over to edit an article's SEO title, description, canonical URL and share image, with previews and checks. */
 export default function ArticleSeoSheet({ open, onClose, articleId, article }: Props) {
-  const [fields, setFields] = useState<ArticleSeoFields | null>(null);
+  const [fields, setFields] = useState<ArticleSeoFields | null>(articleId ? null : EMPTY);
   const [canEdit, setCanEdit] = useState(true);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, startSave] = useTransition();
 
+  // Opened before the draft existed: what is typed here is the only copy, so never load over it.
+  const startedBlank = useRef(false);
   useEffect(() => {
     if (!open) return;
+    if (!articleId) {
+      startedBlank.current = true;
+      return;
+    }
+    if (startedBlank.current) return;
     getArticleSeoAction(articleId)
       .then(r => { setFields(r ?? EMPTY); setCanEdit(r?.canEdit ?? false); setMessage(null); })
       .catch(() => { setFields(EMPTY); setMessage({ ok: false, text: 'Không tải được SEO của bài.' }); });
@@ -39,6 +47,7 @@ export default function ArticleSeoSheet({ open, onClose, articleId, article }: P
 
 
   const save = () => startSave(async () => {
+    if (!articleId) return;
     const r = await saveArticleSeoAction(articleId, f);
     setMessage(r.success ? { ok: true, text: 'Đã lưu SEO.' } : { ok: false, text: r.error });
   });
@@ -67,6 +76,12 @@ export default function ArticleSeoSheet({ open, onClose, articleId, article }: P
               </p>
             )}
 
+            {!articleId && (
+              <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                <Info className="mt-0.5 h-4 w-4 shrink-0" /> Bài chưa có bản nháp. Nhập tiêu đề và chọn chủ đề để bài tự lưu, sau đó bạn lưu được SEO.
+              </p>
+            )}
+
             <ArticleSeoPanel article={article} fields={f} onChange={setFields} canEdit={canEdit} />
           </div>
         )}
@@ -75,7 +90,7 @@ export default function ArticleSeoSheet({ open, onClose, articleId, article }: P
           <p className={`text-sm ${message ? (message.ok ? 'text-emerald-600' : 'text-rose-500') : 'text-transparent'}`} role="status">{message?.text ?? '.'}</p>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} className="ui-pill ui-pill-glass !h-9 !text-sm">Đóng</button>
-            <button type="button" onClick={save} disabled={!fields || !canEdit || saving} className="ui-pill ui-pill-primary !h-9 !text-sm">
+            <button type="button" onClick={save} disabled={!articleId || !fields || !canEdit || saving} className="ui-pill ui-pill-primary !h-9 !text-sm">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Lưu SEO'}
             </button>
           </div>

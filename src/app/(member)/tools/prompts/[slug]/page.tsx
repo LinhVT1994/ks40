@@ -120,7 +120,7 @@ export default async function PromptPage({ params }: Props) {
               <div className="mt-4 flex gap-3">
                 <span className="mt-1 hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-500 text-white sm:flex"><Bot size={16} /></span>
                 <div className="min-w-0 flex-1 rounded-3xl rounded-tl-md border border-line bg-white/70 p-5 md:p-6 dark:bg-white/[0.03]">
-                  <div className="max-h-[36rem] overflow-auto"><MarkdownViewer content={prompt.example} compact leftAlign /></div>
+                  <div className="max-h-[36rem] overflow-auto"><MarkdownViewer content={prompt.example} compact leftAlign className="article-flow flow-small" /></div>
                 </div>
               </div>
             </section>
@@ -131,7 +131,7 @@ export default async function PromptPage({ params }: Props) {
           {prompt.whyItWorks && (
             <section className="rounded-3xl border border-amber-200/70 bg-amber-50/70 p-5 dark:border-amber-400/20 dark:bg-amber-400/[0.06]">
               <h2 className="flex items-center gap-2 text-[15px] font-semibold text-amber-900 dark:text-amber-200"><Lightbulb size={17} />Vì sao prompt này hiệu quả</h2>
-              <div className="mt-3 text-amber-950/80 dark:text-amber-50/80"><MarkdownViewer content={prompt.whyItWorks} compact leftAlign /></div>
+              <div className="mt-3 text-amber-950/80 dark:text-amber-50/80"><MarkdownViewer content={prompt.whyItWorks} compact leftAlign className="article-flow flow-small flow-tinted" /></div>
             </section>
           )}
 

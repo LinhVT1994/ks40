@@ -254,7 +254,8 @@ export default async function ArticleDetailPage({ params }: Props) {
 
               <div className="hidden xl:block absolute left-full top-0 h-full pointer-events-none">
                 <div data-focus-hide className="sticky top-28 pl-12 xl:pl-14 2xl:pl-24 transition-all pointer-events-auto">
-                  <FloatingInteractionHub donation={donations} articleId={data.id} />
+                  {shorts.length > 0 && <div className="relative z-10 w-fit pb-3 pt-4"><ArticleShorts shorts={shorts} floating /></div>}
+                  <FloatingInteractionHub donation={donations} articleId={data.id} compact={shorts.length > 0} />
                 </div>
               </div>
             </>
@@ -274,7 +275,8 @@ export default async function ArticleDetailPage({ params }: Props) {
               <BackButton />
             </div>
             <ArticleHero article={heroArticle as any} />
-            {shorts.length > 0 && <div data-focus-hide><ArticleShorts shorts={shorts} /></div>}
+            {/* On wide screens the videos float in the right column instead. */}
+            {shorts.length > 0 && <div data-focus-hide className="xl:hidden"><ArticleShorts shorts={shorts} /></div>}
             {!isGated && seriesCtx && (
               <div data-focus-hide><SeriesBanner ctx={seriesCtx} /></div>
             )}

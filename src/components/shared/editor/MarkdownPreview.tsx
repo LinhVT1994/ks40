@@ -10,9 +10,9 @@ interface MarkdownPreviewProps {
 export default function MarkdownPreview({ content }: MarkdownPreviewProps) {
   return (
     <div className="h-full overflow-y-auto bg-transparent">
-      <div className="max-w-3xl mx-auto px-8 py-10">
+      <div className="max-w-3xl mx-auto px-5 py-10 sm:px-8">
         {content.trim() ? (
-          <MarkdownViewer content={content} />
+          <MarkdownViewer content={content} className="article-flow" />
         ) : (
           <div className="flex flex-col items-center justify-center h-[60vh] text-center gap-4">
             <div className="w-16 h-16 rounded-3xl bg-zinc-100 dark:bg-white/5 flex items-center justify-center">

@@ -212,7 +212,7 @@ export default async function GlossaryTermPage({ params, searchParams }: Props) 
             <div className="w-full">
               {/* Detailed Content */}
               <article className="prose prose-zinc dark:prose-invert max-w-none w-full px-4 md:px-12 prose-headings:text-zinc-800 dark:prose-headings:text-white">
-                <MarkdownViewer content={term.definition} />
+                <MarkdownViewer content={term.definition} underTitle className="article-flow" />
               </article>
 
               {/* Footer Metadata & Interactions */}

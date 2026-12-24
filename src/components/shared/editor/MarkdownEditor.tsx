@@ -6,6 +6,8 @@ import {
   Youtube, Table as TableIcon, Loader2, Plus, Heading1, Heading2, Heading3, Heading4, Film,
 } from 'lucide-react';
 import { slugify } from '@/lib/slugify';
+import { ASK_TEMPLATE, COLUMNS_TEMPLATE, STEPS_TEMPLATE, TABS_TEMPLATE, WHEN_BODY, inSections, imagesBlock, linkCardBlock, quoted, whenTemplate } from '@/lib/lenote-markdown';
+import { requestLinkCard } from '@/lib/request-link-card';
 import { VIDEO_ACCEPT, isVideoFile, videoBlock } from '@/lib/upload-video';
 import { toast } from 'sonner';
 import { BAR, CALLOUT_TEMPLATE, DETAILS_TEMPLATE, LenoteBar, PlusButton, Sep, Tool, UrlPrompt } from './FloatingBar';
@@ -78,9 +80,12 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
   const fileRef = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [insertOpen, setInsertOpen] = useState(false);
-  const [prompt, setPrompt] = useState<null | { kind: 'link' | 'video' | 'glossary'; start: number; end: number }>(null);
+  const [prompt, setPrompt] = useState<null | { kind: 'link' | 'video' | 'glossary' | 'card'; start: number; end: number }>(null);
   const carouselRef = useRef<HTMLInputElement>(null);
+  /** What the images picked next become. */
+  const manyAs = useRef<'CAROUSEL' | 'COLUMNS'>('CAROUSEL');
   const [promptValue, setPromptValue] = useState('');
+  const [cardBusy, setCardBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   // Where the caret goes once an edit made from code has been rendered (before the next key is handled,
@@ -204,12 +209,35 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
     // From the bottom bar the caret can be inside text: put the block under that line rather than split it.
     const [ls, le] = lineRange(value, start, end);
     if (value.slice(ls, le).trim()) start = end = le;
+    if (inSections(value, ls)) {
+      const next = value.slice(end).match(/^\n( {0,3}>.*)/)?.[1];
+      // Each line gains "> ", so what is selected inside the block moves along.
+      const shift = (n: number) => n + 2 * block.slice(0, n).split('\n').length;
+      const [a, b] = pick ?? [block.length, block.length];
+      replace(start, end, `\n>\n${quoted(block)}${next && next.trim() !== '>' ? '\n>' : ''}`, 3 + shift(a), 3 + shift(b));
+      setInsertOpen(false);
+      return;
+    }
     const before = value.slice(0, start), after = value.slice(end);
     const lead = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
     const trail = after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : after ? '\n\n' : '\n';
     const [a, b] = pick ?? [block.length, block.length];
     replace(start, end, lead + block + trail, lead.length + a, lead.length + b);
     setInsertOpen(false);
+  };
+
+  /** Insert a block under the line at `pos` of the latest text: the writer may have typed while we waited. */
+  const insertUnderLine = (block: string, pos: number) => {
+    const text = latest.current;
+    const [, at] = lineRange(text, Math.min(pos, text.length), Math.min(pos, text.length));
+    if (inSections(text, at)) {
+      const add = `\n>\n${quoted(block)}${/^\n {0,3}> *\S/.test(text.slice(at)) ? '\n>' : ''}`;
+      edit(text.slice(0, at) + add + text.slice(at), at + add.length);
+      return;
+    }
+    const before = text.slice(0, at).trimEnd(), after = text.slice(at).trimStart();
+    const head = `${before ? `${before}\n\n` : ''}${block}\n`;
+    edit(after ? `${head}\n${after}` : head, head.length);
   };
 
   /** A callout of `type`: around the selected lines, or a new one under the caret's line. */
@@ -243,11 +271,10 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
     setUploading(true);
     try {
       const urls = await Promise.all(images.map(f => uploadImage(f)));
-      const lines = urls.map((u, i) => `> ![${images[i].name.replace(/\.[a-z0-9]+$/i, '').replace(/[[\]|]/g, '') || 'ảnh'}](${u})`);
       const ta = taRef.current;
       ta?.focus();
       ta?.setSelectionRange(at.start, at.end);
-      insertBlock(['> [!CAROUSEL]', ...lines].join('\n'));
+      insertBlock(imagesBlock(manyAs.current, urls.map((url, i) => ({ name: images[i].name, url }))));
     } catch (err) {
       toast.error(err instanceof Error && err.message ? err.message : 'Lỗi khi tải ảnh lên');
     } finally {
@@ -301,7 +328,7 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
 
   /* ---------- link / video ---------- */
 
-  const openPrompt = (kind: 'link' | 'video' | 'glossary') => {
+  const openPrompt = (kind: 'link' | 'video' | 'glossary' | 'card') => {
     const { start, end } = sel();
     if (kind === 'glossary') {
       const m = linkAround(value, start, end);
@@ -332,10 +359,27 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
     }
   };
 
-  const applyPrompt = () => {
+  const applyPrompt = async () => {
     if (!prompt) return;
     const v = promptValue.trim();
     const { start, end } = prompt;
+    if (prompt.kind === 'card') {
+      if (!v || cardBusy) return;
+      setCardBusy(true);
+      try {
+        const { card, found } = await requestLinkCard(v);
+        insertUnderLine(linkCardBlock(card), end);
+        if (!found) toast.info('Không đọc được trang này nên thẻ chỉ có link. Bạn sửa tiêu đề và mô tả nhé.');
+      } catch (err) {
+        toast.error(err instanceof Error && err.message ? err.message : 'Không tạo được thẻ link');
+        return;
+      } finally {
+        setCardBusy(false);
+      }
+      setPrompt(null);
+      setPromptValue('');
+      return;
+    }
     if (prompt.kind === 'glossary') {
       const m = linkAround(value, start, end);
       const text = m ? m.text : value.slice(start, end) || v;
@@ -451,7 +495,7 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
             <UrlPrompt kind="link" value={promptValue} onChange={setPromptValue} onSubmit={applyPrompt} onClose={() => closePrompt()}
               removeLabel={lineState.link ? 'Bỏ link' : undefined} />
           ) : (
-            <div className="flex items-center gap-0.5 p-1" role="toolbar" aria-label="Định dạng">
+            <div className="flex items-center p-0.5" role="toolbar" aria-label="Định dạng">
               <Tool label="Tiêu đề 1 (H1)" on={lineState.heading === 1} onClick={() => toggleHeading(1)}><Heading1 className="h-4 w-4" /></Tool>
               <Tool label="Tiêu đề 2 (H2)" on={lineState.heading === 2} onClick={() => toggleHeading(2)}><Heading2 className="h-4 w-4" /></Tool>
               <Tool label="Tiêu đề 3 (H3)" on={lineState.heading === 3} onClick={() => toggleHeading(3)}><Heading3 className="h-4 w-4" /></Tool>
@@ -483,7 +527,7 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
                 {prompt?.kind === 'video' ? (
                   <UrlPrompt kind="video" value={promptValue} onChange={setPromptValue} onSubmit={applyPrompt} onClose={() => closePrompt()} />
                 ) : (
-                  <div className="flex items-center gap-0.5 p-1" role="toolbar" aria-label="Chèn">
+                  <div className="flex items-center p-0.5" role="toolbar" aria-label="Chèn">
                     <Tool label="Ảnh (hoặc dán, kéo thả ảnh vào bài)" onClick={() => fileRef.current?.click()}><ImageIcon className="h-4 w-4" /></Tool>
                     {uploadVideo && <Tool label="Tải video lên (MP4, MOV, WebM, tối đa 200MB)" onClick={() => videoRef.current?.click()}><Film className="h-4 w-4" /></Tool>}
                     <Tool label="Video YouTube / Vimeo" onClick={() => openPrompt('video')}><Youtube className="h-4 w-4" /></Tool>
@@ -510,15 +554,23 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
       {/* Lenote's own blocks (see MarkdownViewer), always at hand at the bottom */}
       <div className="absolute inset-x-0 bottom-4 z-20">
         <LenoteBar
-          glossary={prompt?.kind === 'glossary' ? {
+          field={prompt?.kind === 'glossary' || prompt?.kind === 'card' ? {
+            kind: prompt.kind, busy: cardBusy,
             value: promptValue, onChange: setPromptValue, onSubmit: applyPrompt, onClose: () => closePrompt(),
-            removable: !!linkAround(value, prompt.start, prompt.end)?.url.startsWith('glossary:'),
+            removable: prompt.kind === 'glossary' && !!linkAround(value, prompt.start, prompt.end)?.url.startsWith('glossary:'),
           } : null}
           onCallout={insertCallout}
           onDetails={() => insertBlock(DETAILS_TEMPLATE, [15, 35])}
-          onCarousel={() => carouselRef.current?.click()}
+          onCarousel={() => { manyAs.current = 'CAROUSEL'; carouselRef.current?.click(); }}
+          onPhotos={() => { manyAs.current = 'COLUMNS'; carouselRef.current?.click(); }}
+          onColumns={() => insertBlock(COLUMNS_TEMPLATE, pickIn(COLUMNS_TEMPLATE, 'Nội dung cột 1'))}
           onDropCap={toggleDropCap}
           onGlossary={() => openPrompt('glossary')}
+          onTabs={() => insertBlock(TABS_TEMPLATE, pickIn(TABS_TEMPLATE, 'Bạn muốn dùng AI nào?'))}
+          onSteps={() => insertBlock(STEPS_TEMPLATE, pickIn(STEPS_TEMPLATE, 'Các bước thực hiện'))}
+          onAsk={() => insertBlock(ASK_TEMPLATE, pickIn(ASK_TEMPLATE, 'Bạn dùng máy gì?'))}
+          onWhen={() => { const block = whenTemplate(value); insertBlock(block, pickIn(block, WHEN_BODY)); }}
+          onCard={() => openPrompt('card')}
         />
       </div>
 
@@ -531,6 +583,9 @@ export default function MarkdownEditor({ value, onChange, uploadImage, toEmbedUr
     </div>
   );
 }
+
+/** Where `words` are in a template, to select them. */
+const pickIn = (template: string, words: string): [number, number] => [template.indexOf(words), template.indexOf(words) + words.length];
 
 /** A Markdown link [text](url) that contains the range [start, end), if any. */
 function linkAround(text: string, start: number, end: number) {

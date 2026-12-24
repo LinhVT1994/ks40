@@ -19,6 +19,7 @@ import {
   type ArticleAnnotation,
 } from '@/features/articles/actions/annotation';
 import { useNotes } from '@/context/NotesContext';
+import { revealInTabs } from '@/components/shared/LenoteInteractive';
 
 interface Props {
   articleId: string;
@@ -425,7 +426,8 @@ export default function ArticleAnnotationLayer({
 
     const targetEl = container.querySelector(`[data-annotation-id="${scrollToNoteId}"]`) as HTMLElement | null;
     if (targetEl) {
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      revealInTabs(targetEl);
+      requestAnimationFrame(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       targetEl.classList.add('ks-highlight-pulse');
       setTimeout(() => {
         targetEl.classList.remove('ks-highlight-pulse');

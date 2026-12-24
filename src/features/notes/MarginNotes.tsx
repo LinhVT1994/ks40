@@ -30,7 +30,8 @@ export default function MarginNotes({ containerRef, notes, onEdit }: {
     const found = notes
       .map(n => {
         const mark = box.querySelector<HTMLElement>(`mark[data-annotation-id="${CSS.escape(n.id)}"]`);
-        return mark ? { id: n.id, top: mark.getBoundingClientRect().top - origin } : null;
+        // In an option the reader has not picked: nowhere to put it.
+        return mark && !mark.closest('[hidden]') ? { id: n.id, top: mark.getBoundingClientRect().top - origin } : null;
       })
       .filter((x): x is { id: string; top: number } => !!x)
       .sort((a, b) => a.top - b.top);
@@ -49,7 +50,7 @@ export default function MarginNotes({ containerRef, notes, onEdit }: {
     const ro = new ResizeObserver(() => place());
     ro.observe(box);
     const mo = new MutationObserver(() => place());
-    mo.observe(box, { childList: true, subtree: true });
+    mo.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     return () => { cancelAnimationFrame(raf); clearTimeout(later); ro.disconnect(); mo.disconnect(); };
   }, [containerRef, place]);
 

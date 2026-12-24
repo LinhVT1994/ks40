@@ -17,6 +17,8 @@ import { VISUAL_EXTENSIONS } from './extensions';
 import { BAR, CALLOUT_TEMPLATE, DETAILS_TEMPLATE, LenoteBar, PlusButton, Sep, Tool, UrlPrompt, type CalloutType } from '../FloatingBar';
 import { LenoteBlocks } from './lenoteBlocks';
 import { slugify } from '@/lib/slugify';
+import { ASK_TEMPLATE, COLUMNS_TEMPLATE, STEPS_TEMPLATE, TABS_TEMPLATE, WHEN_BODY, imagesBlock, linkCardBlock, whenTemplate } from '@/lib/lenote-markdown';
+import { requestLinkCard } from '@/lib/request-link-card';
 import { VIDEO_ACCEPT, isVideoFile, videoBlock } from '@/lib/upload-video';
 
 /*
@@ -48,8 +50,11 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
   const [videoProgress, setVideoProgress] = useState<number | null>(null);
   const videoBusy = useRef(false);
   const [uploading, setUploading] = useState(false);
-  const [prompt, setPrompt] = useState<null | 'link' | 'video' | 'glossary'>(null);
+  const [prompt, setPrompt] = useState<null | 'link' | 'video' | 'glossary' | 'card'>(null);
+  const [cardBusy, setCardBusy] = useState(false);
   const carouselRef = useRef<HTMLInputElement>(null);
+  /** What the images picked next become. */
+  const manyAs = useRef<'CAROUSEL' | 'COLUMNS'>('CAROUSEL');
   const [promptValue, setPromptValue] = useState('');
   const [insertOpen, setInsertOpen] = useState(false);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
@@ -179,8 +184,25 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
     setPromptValue('');
   };
 
-  const applyPrompt = () => {
+  const applyPrompt = async () => {
     const v = promptValue.trim();
+    if (prompt === 'card') {
+      if (!v || cardBusy) return;
+      setCardBusy(true);
+      try {
+        const { card, found } = await requestLinkCard(v);
+        if (editor.isDestroyed) return;
+        insertBlocks(linkCardBlock(card));
+        if (!found) toast.info('Không đọc được trang này nên thẻ chỉ có link. Bạn sửa tiêu đề và mô tả nhé.');
+      } catch (err) {
+        toast.error(err instanceof Error && err.message ? err.message : 'Không tạo được thẻ link');
+        return;
+      } finally {
+        setCardBusy(false);
+      }
+      closePrompt();
+      return;
+    }
     if (prompt === 'link') {
       if (!v) editor.chain().focus().extendMarkRange('link').unsetLink().run();
       else {
@@ -237,17 +259,20 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
     if (found >= 0) editor.chain().focus().setTextSelection({ from: found, to: found + text.length }).scrollIntoView().run();
   };
 
-  /** Insert Markdown blocks: in place of the caret's empty paragraph, or under the block the caret is in. */
+  /** Insert Markdown blocks: in place of the caret's empty paragraph, or under the block the caret is in.
+   *  Inside a choice or steps they stay in that option or step. */
   const insertBlocks = (md: string, pick?: string) => {
     const { $from, empty } = editor.state.selection;
-    const top = $from.depth >= 1 ? $from.node(1) : null;
+    let d = 1;
+    while (d < $from.depth && $from.node(d).type.name === 'blockquote' && /^\[!(TABS|STEPS|WHEN|COLUMNS)\]/i.test($from.node(d).firstChild?.textContent ?? '')) d++;
+    const top = $from.depth >= d ? $from.node(d) : null;
     const replaceEmpty = !!top && empty && top.type.name === 'paragraph' && top.content.size === 0;
-    const at = $from.depth >= 1 ? (replaceEmpty ? $from.before(1) : $from.after(1)) : editor.state.doc.content.size;
+    const at = top ? (replaceEmpty ? $from.before(d) : $from.after(d)) : editor.state.doc.content.size;
     // Parse the way a loaded article is parsed (soft line breaks stay "\n" in the text, as Lenote's tags need).
     // insertContent would turn those "\n" into hard breaks, so the nodes go in through a plain transaction.
     const nodes = (editor.markdown?.parse(md).content ?? []).map(b => editor.schema.nodeFromJSON(b));
     const tr = editor.state.tr;
-    if (replaceEmpty) tr.replaceWith(at, $from.after(1), nodes);
+    if (replaceEmpty) tr.replaceWith(at, $from.after(d), nodes);
     else tr.insert(at, nodes);
     editor.view.dispatch(tr);
     editor.commands.focus();
@@ -261,7 +286,7 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
       if ($from.node(d).type.name !== 'blockquote') continue;
       const first = $from.node(d).firstChild?.textContent ?? '';
       // A collapsible section or a carousel stays what it is: the callout goes under it.
-      if (/^\[!(DETAILS|CAROUSEL)\]/i.test(first)) break;
+      if (/^\[!(DETAILS|CAROUSEL|TABS|STEPS|LINK|ASK|WHEN|COLUMNS)\]/i.test(first)) break;
       const start = $from.before(d) + 2;
       const m = first.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/i);
       const tr = editor.state.tr;
@@ -298,8 +323,7 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
     setUploading(true);
     try {
       const urls = await Promise.all(images.map(f => uploadImage(f)));
-      const lines = urls.map((u, i) => `> ![${images[i].name.replace(/\.[a-z0-9]+$/i, '').replace(/[[\]|]/g, '') || 'ảnh'}](${u})`);
-      insertBlocks(['> [!CAROUSEL]', ...lines].join('\n'));
+      insertBlocks(imagesBlock(manyAs.current, urls.map((url, i) => ({ name: images[i].name, url }))));
     } catch (err) {
       toast.error(err instanceof Error && err.message ? err.message : 'Lỗi khi tải ảnh lên');
     } finally {
@@ -314,7 +338,7 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
     setPrompt('glossary');
   };
 
-  const promptForm = prompt && (
+  const promptForm = prompt && prompt !== 'card' && (
     <UrlPrompt kind={prompt} value={promptValue} onChange={setPromptValue} onSubmit={applyPrompt}
       onClose={() => { closePrompt(); editor.commands.focus(); }} removeLabel={prompt === 'link' && state.link ? 'Bỏ link' : undefined} />
   );
@@ -336,7 +360,7 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
           }}
           className={BAR}>
           {prompt === 'link' ? promptForm : (
-            <div className="flex items-center gap-0.5 p-1" role="toolbar" aria-label="Định dạng">
+            <div className="flex items-center p-0.5" role="toolbar" aria-label="Định dạng">
               <Tool label="Tiêu đề 1 (H1)" on={state.block === 'h1'} onClick={() => setBlock('h1')}><Heading1 className="h-4 w-4" /></Tool>
               <Tool label="Tiêu đề 2 (H2)" on={state.block === 'h2'} onClick={() => setBlock('h2')}><Heading2 className="h-4 w-4" /></Tool>
               <Tool label="Tiêu đề 3 (H3)" on={state.block === 'h3'} onClick={() => setBlock('h3')}><Heading3 className="h-4 w-4" /></Tool>
@@ -363,7 +387,7 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
           shouldShow={({ editor: ed, view, state: st }) =>
             view.hasFocus() && ed.isActive('table') && (!(st.selection instanceof TextSelection) || st.selection.empty)}
           className={BAR}>
-          <div className="flex items-center gap-0.5 p-1" role="toolbar" aria-label="Bảng">
+          <div className="flex items-center p-0.5" role="toolbar" aria-label="Bảng">
             <Tool label="Thêm hàng bên dưới" onClick={() => editor.chain().focus().addRowAfter().run()}><BetweenHorizontalStart className="h-4 w-4" /></Tool>
             <Tool label="Thêm cột bên phải" onClick={() => editor.chain().focus().addColumnAfter().run()}><BetweenVerticalStart className="h-4 w-4" /></Tool>
             <Sep />
@@ -387,7 +411,7 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
             {insertOpen && (
               <div className={`absolute left-full top-1/2 ml-3 -translate-y-1/2 whitespace-nowrap animate-in fade-in slide-in-from-left-1 duration-150 ${BAR}`}>
                 {prompt === 'video' ? promptForm : (
-                  <div className="flex items-center gap-0.5 p-1" role="toolbar" aria-label="Chèn">
+                  <div className="flex items-center p-0.5" role="toolbar" aria-label="Chèn">
                     <Tool label="Ảnh (hoặc dán, kéo thả ảnh vào bài)" onClick={() => fileRef.current?.click()}><ImageIcon className="h-4 w-4" /></Tool>
                     {uploadVideo && <Tool label="Tải video lên (MP4, MOV, WebM, tối đa 200MB)" onClick={() => videoRef.current?.click()}><Film className="h-4 w-4" /></Tool>}
                     <Tool label="Video YouTube / Vimeo" onClick={() => { setPromptValue(''); setPrompt('video'); }}><Youtube className="h-4 w-4" /></Tool>
@@ -422,16 +446,24 @@ export default function VisualEditor({ value, onChange, uploadImage, toEmbedUrl,
         )}
         <div className="w-full">
           <LenoteBar
-            glossary={prompt === 'glossary' ? {
+            field={prompt === 'glossary' || prompt === 'card' ? {
+              kind: prompt, busy: cardBusy,
               value: promptValue, onChange: setPromptValue, onSubmit: applyPrompt,
               onClose: () => { closePrompt(); editor.commands.focus(); },
-              removable: String(editor.getAttributes('link').href ?? '').startsWith('glossary:'),
+              removable: prompt === 'glossary' && String(editor.getAttributes('link').href ?? '').startsWith('glossary:'),
             } : null}
             onCallout={insertCallout}
             onDetails={() => insertBlocks(DETAILS_TEMPLATE, 'Tiêu đề phần thu gọn')}
-            onCarousel={() => carouselRef.current?.click()}
+            onCarousel={() => { manyAs.current = 'CAROUSEL'; carouselRef.current?.click(); }}
+            onPhotos={() => { manyAs.current = 'COLUMNS'; carouselRef.current?.click(); }}
+            onColumns={() => insertBlocks(COLUMNS_TEMPLATE, 'Nội dung cột 1')}
             onDropCap={toggleDropCap}
             onGlossary={openGlossary}
+            onTabs={() => insertBlocks(TABS_TEMPLATE, 'Bạn muốn dùng AI nào?')}
+            onSteps={() => insertBlocks(STEPS_TEMPLATE, 'Các bước thực hiện')}
+            onAsk={() => insertBlocks(ASK_TEMPLATE, 'Bạn dùng máy gì?')}
+            onWhen={() => insertBlocks(whenTemplate(value), WHEN_BODY)}
+            onCard={() => { setPromptValue(''); setPrompt('card'); }}
           />
         </div>
       </div>

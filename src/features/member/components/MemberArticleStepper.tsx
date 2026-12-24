@@ -8,7 +8,7 @@ import MemberStep2, { countWords } from './MemberStep2';
 import MemberStep3 from './MemberStep3';
 import { createMemberArticleAction, updateMemberArticleAction, submitMemberArticleAction } from '@/features/member/actions/write';
 import type { TopicItem } from '@/features/admin/actions/topic';
-import { Loader2, AlertCircle, Search, ArrowLeft, Check, ChevronLeft, CloudOff, Cloud } from 'lucide-react';
+import { Loader2, AlertCircle, ArrowLeft, Check, ChevronLeft, CloudOff, Cloud } from 'lucide-react';
 import ArticleSeoSheet from './ArticleSeoSheet';
 import { toast } from 'sonner';
 
@@ -60,6 +60,8 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
   // Autosave status
   const [savingStatus, setSavingStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [savedAt, setSavedAt] = useState<Date | null>(null);
+  // Why the last autosave was refused, when the server said so.
+  const [saveError, setSaveError] = useState<string | null>(null);
   // ⌘S asks for a save now instead of after the usual pause.
   const [saveNow, setSaveNow] = useState(0);
   // Changes not saved yet: warn before leaving the page.
@@ -127,15 +129,17 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
         const id = currentIdRef.current;
         if (id) {
           // Update existing draft
-          await updateMemberArticleAction(id, data);
+          const result = await updateMemberArticleAction(id, data);
+          if (!result.success) throw new Error(result.error);
+          setSaveError(null);
         } else {
           // Create new draft
           const result = await createMemberArticleAction(data);
-          if (result.success) {
-            setCurrentId(result.id);
-            // Update URL without reload to reflect the new ID
-            window.history.replaceState(null, '', `/write/${result.id}`);
-          }
+          if (!result.success) throw new Error(result.error);
+          setSaveError(null);
+          setCurrentId(result.id);
+          // Update URL without reload to reflect the new ID
+          window.history.replaceState(null, '', `/write/${result.id}`);
         }
         setSavingStatus('saved');
         setSavedAt(new Date());
@@ -155,6 +159,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
       } catch (err) {
         console.error('Autosave error:', err);
         dirtyRef.current = true;
+        setSaveError(err instanceof Error ? err.message : null);
         setSavingStatus('error');
       }
     }, saveNow && firstSave.current !== saveNow ? 0 : 2000);
@@ -255,7 +260,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
   const canSave = !!title.trim() && !!topicId;
   const saveLabel =
     savingStatus === 'saving' ? 'Đang lưu…'
-    : savingStatus === 'error' ? 'Chưa lưu được'
+    : savingStatus === 'error' ? (saveError ? `Chưa lưu được: ${saveError}` : 'Chưa lưu được')
     : savedAt ? `Đã lưu ${savedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
     : canSave ? (currentId ? 'Đã lưu' : 'Chưa lưu')
     : 'Nhập tiêu đề và chủ đề để tự lưu';
@@ -268,7 +273,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
   return (
     <div className="fixed inset-0 z-[300000] flex flex-col h-screen w-screen overflow-hidden bg-background-light dark:bg-background-dark">
       {/* Header: leave + save status, the steps, the actions. */}
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 md:gap-4 px-4 md:px-6 h-16 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-zinc-200 dark:border-white/5 shrink-0 z-50">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 md:gap-4 px-4 md:px-6 h-16 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-zinc-200 dark:border-white/5 shrink-0 z-50">
         <div className="flex min-w-0 items-center gap-3">
           <button type="button" onClick={leave} title="Thoát trình viết" aria-label="Thoát trình viết"
             className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white transition-colors">
@@ -279,7 +284,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
               {title.trim() || (currentId ? 'Chỉnh sửa bài viết' : 'Bài viết mới')}
             </h1>
             <p className={`flex items-center gap-1 text-xs ${savingStatus === 'error' ? 'text-rose-600' : 'text-zinc-500'}`} aria-live="polite"
-              title={canSave ? 'Bản nháp tự lưu sau mỗi lần sửa. Nhấn ⌘S / Ctrl+S để lưu ngay.' : undefined}>
+              title={savingStatus === 'error' ? saveLabel : canSave ? 'Bản nháp tự lưu sau mỗi lần sửa. Nhấn ⌘S / Ctrl+S để lưu ngay.' : undefined}>
               {savingStatus === 'saving' ? <Loader2 className="h-3 w-3 animate-spin" />
                 : savingStatus === 'error' ? <CloudOff className="h-3 w-3" />
                 : savedAt ? <Check className="h-3 w-3 text-emerald-500" />
@@ -314,15 +319,14 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
         </nav>
 
         <div className="flex items-center justify-end gap-2">
-          {/* SEO is set by admins only. It lives on the saved article, so it needs the draft to exist first (autosave creates it). */}
+          {/* SEO is set by admins only. The preview works right away; saving waits for the draft (autosave creates it). */}
           {isAdmin && <button
             type="button"
             onClick={() => setSeoOpen(true)}
-            disabled={!currentId}
-            title={currentId ? 'Tiêu đề, mô tả và ảnh chia sẻ cho Google và mạng xã hội' : 'Nhập tiêu đề để lưu nháp trước'}
-            className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full border border-zinc-200 px-3.5 text-[13px] font-medium text-zinc-600 transition-colors hover:border-primary/40 hover:text-primary disabled:pointer-events-none disabled:opacity-40 dark:border-white/10 dark:text-slate-300"
+            title="Tiêu đề, mô tả và ảnh chia sẻ cho Google và mạng xã hội"
+            className={`${step === 3 ? 'hidden lg:inline-flex' : 'inline-flex'} h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-primary/10 px-4 sm:px-5 text-[13px] font-semibold text-[color-mix(in_oklab,var(--color-primary)_80%,black)] transition-colors hover:bg-primary/15 dark:bg-primary/20 dark:text-[color-mix(in_oklab,var(--color-primary)_60%,white)] dark:hover:bg-primary/30`}
           >
-            <Search className="h-3.5 w-3.5" /> SEO
+            Sửa SEO
           </button>}
 
           {step > 1 && (
@@ -446,7 +450,7 @@ export default function MemberArticleStepper({ topics, editArticle }: Props) {
         </div>
       </div>
 
-      {isAdmin && currentId && (
+      {isAdmin && (
         <ArticleSeoSheet
           open={seoOpen}
           onClose={() => setSeoOpen(false)}
