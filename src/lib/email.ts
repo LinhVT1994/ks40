@@ -44,9 +44,15 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
 export type EmailItem = { title: string; url: string; meta?: string; summary?: string; image?: string };
 
 export type ConsultationEmail = {
-  to: string; subject: string; heading: string; ctaUrl: string; ctaLabel: string;
+  to: string; subject: string; heading: string;
+  /** The button; without an address there is none. */
+  ctaUrl?: string; ctaLabel?: string;
   /** Paragraphs; wrap the key parts in `**…**` to show them in bold. */
   lines: string[];
+  /** Ready HTML under the paragraphs, already safe and styled inline (broadcastEmail). */
+  bodyHtml?: string;
+  /** Shown after the subject in the inbox list; defaults to the first paragraph. */
+  preheader?: string;
   /** Small boxed note under the button, e.g. when a link expires. Supports `**…**`. */
   note?: string;
   /** Optional list, e.g. the articles in a digest. */
@@ -83,6 +89,8 @@ function emailItemsHtml(items: EmailItem[]): string {
 }
 
 const FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+/** On a phone a link card is only its picture and title, so the two stay the same height (link-cards.ts). */
+const PHONE_CSS = '@media (max-width:480px){td.card-pic{width:108px!important}img.card-pic{width:108px!important;height:57px!important}.card-text{display:none!important}}';
 const plain = (s: string) => s.replace(/\*\*/g, '');
 
 /** HTML for every transactional email, in the site's style. Pure, so it can be previewed (/dev/emails) and tested. */
@@ -94,8 +102,8 @@ export function consultationEmailHtml(opts: Omit<ConsultationEmail, 'to' | 'subj
   const link = (label: string, url: string) => `<a href="${encodeURI(url)}" style="color:#6e6e73;text-decoration:none;">${escapeHtml(label)}</a>`;
   const links = [link('Trang chủ', `${SITE_URL}/`), opts.footerLink ? link(opts.footerLink.label, opts.footerLink.url) : link('Cài đặt thông báo', `${SITE_URL}/settings?tab=notifications`)].join('<span style="color:#c7c7cc;">&nbsp;&nbsp;·&nbsp;&nbsp;</span>');
   // Shown after the subject in the inbox list.
-  const preheader = escapeHtml(plain(opts.lines[0] ?? opts.heading)).slice(0, 140);
-  return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="color-scheme" content="light"><title>${escapeHtml(opts.heading)}</title></head>
+  const preheader = escapeHtml(plain(opts.preheader || opts.lines[0] || opts.heading).slice(0, 140));
+  return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="color-scheme" content="light"><title>${escapeHtml(opts.heading)}</title><style>${PHONE_CSS}</style></head>
         <body style="margin:0;padding:0;background:#f5f5f7;font-family:${FONT};-webkit-font-smoothing:antialiased;">
           <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${preheader}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
           <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#f5f5f7;"><tr><td align="center" style="padding:40px 16px 32px;">
@@ -104,10 +112,10 @@ export function consultationEmailHtml(opts: Omit<ConsultationEmail, 'to' | 'subj
               <tr><td style="padding:28px 32px 22px;border-bottom:1px dashed #d2d2d7;">${brandHeader()}</td></tr>
               <tr><td style="padding:28px 32px 36px;">
                 <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;color:#1d1d1f;">${escapeHtml(opts.heading)}</h1>
-                ${body}${items}
-                <table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:20px;"><tr><td style="border-radius:999px;background:#0071e3;box-shadow:0 6px 16px rgba(0,113,227,0.25);">
-                  <a href="${encodeURI(opts.ctaUrl)}" style="display:inline-block;padding:13px 26px;border-radius:999px;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;line-height:1;">${escapeHtml(opts.ctaLabel)}&nbsp;&nbsp;→</a>
-                </td></tr></table>
+                ${body}${opts.bodyHtml ?? ''}${items}
+                ${opts.ctaUrl ? `<table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:20px;"><tr><td style="border-radius:999px;background:#0071e3;box-shadow:0 6px 16px rgba(0,113,227,0.25);">
+                  <a href="${encodeURI(opts.ctaUrl)}" style="display:inline-block;padding:13px 26px;border-radius:999px;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;line-height:1;">${escapeHtml(opts.ctaLabel || 'Xem chi tiết')}&nbsp;&nbsp;→</a>
+                </td></tr></table>` : ''}
                 ${note}
               </td></tr>
             </table>
@@ -133,4 +141,39 @@ export async function sendConsultationEmail(opts: ConsultationEmail) {
   } catch (err) {
     console.error('[sendConsultationEmail] failed', { subject: opts.subject, err });
   }
+}
+
+/** Resend takes up to 100 emails a call, and only a few calls a second. */
+const BATCH_SIZE = 100;
+const BATCH_PAUSE_MS = 600;
+
+/** One of the people a broadcast goes to, with the page and the one-click address that stop these emails for them. */
+export type BroadcastRecipient = { address: string; unsubscribeUrl: string; oneClickUrl: string };
+
+/**
+ * The same email to many people, one each (nobody sees another's address). Never throws: a batch that fails is
+ * logged and counted, and the others still go out.
+ */
+export async function sendBroadcast(to: BroadcastRecipient[], email: Omit<ConsultationEmail, 'to' | 'footerLink'>): Promise<{ sent: number; failed: number }> {
+  if (!process.env.RESEND_API_KEY) return { sent: 0, failed: to.length };
+  let sent = 0;
+  for (let i = 0; i < to.length; i += BATCH_SIZE) {
+    if (i > 0) await new Promise(r => setTimeout(r, BATCH_PAUSE_MS));
+    const chunk = to.slice(i, i + BATCH_SIZE);
+    try {
+      const { error } = await resend.batch.send(chunk.map(r => ({
+        from: 'Lenote <no-reply@lenote.dev>',
+        to: r.address,
+        subject: email.subject,
+        html: consultationEmailHtml({ ...email, footerLink: { label: 'Hủy nhận email này', url: r.unsubscribeUrl } }),
+        // Gmail and others show their own "unsubscribe" beside the sender with these.
+        headers: { 'List-Unsubscribe': `<${r.oneClickUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+      })));
+      if (error) throw new Error(error.message);
+      sent += chunk.length;
+    } catch (err) {
+      console.error('[sendBroadcast] batch failed', { subject: email.subject, from: i, size: chunk.length, err });
+    }
+  }
+  return { sent, failed: to.length - sent };
 }

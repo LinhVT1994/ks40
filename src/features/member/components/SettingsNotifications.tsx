@@ -47,7 +47,7 @@ export default function SettingsNotifications({ initial }: { initial: EmailPrefs
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary"><Mail className="h-[18px] w-[18px]" /></span>
           <div>
             <h3 className="text-[17px] font-semibold text-ink">Gửi qua email</h3>
-            <p className="text-sm text-muted">Thông báo trong chuông luôn hiện; ở đây bạn chọn loại nào gửi thêm qua email.</p>
+            <p className="text-sm text-muted">Thông báo trong chuông luôn hiện; ở đây bạn chọn loại nào gửi qua email.</p>
           </div>
         </div>
         <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
@@ -57,6 +57,8 @@ export default function SettingsNotifications({ initial }: { initial: EmailPrefs
             checked={prefs.emailReviews} onChange={v => set({ emailReviews: v })} />
           <Toggle label="Lượt thích" desc="Khi ai đó thích bài viết của bạn. Có thể nhiều nếu bài được chú ý."
             checked={prefs.emailLikes} onChange={v => set({ emailLikes: v })} />
+          <Toggle label="Tin từ Lenote" desc="Tính năng mới và thông báo chung từ Lenote."
+            checked={prefs.emailNews} onChange={v => set({ emailNews: v })} />
         </div>
       </section>
 

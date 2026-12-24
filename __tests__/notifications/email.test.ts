@@ -114,9 +114,9 @@ describe('email preferences', () => {
   it('returns defaults for users who never saved and validates what is saved', async () => {
     vi.mocked(auth).mockResolvedValue({ user: { id: 'u1' } } as never);
     m.notificationPrefs.findUnique.mockResolvedValue(null);
-    expect(await getEmailPrefsAction()).toEqual({ emailLikes: false, emailReplies: true, emailReviews: true, digest: 'WEEKLY' });
-    expect((await saveEmailPrefsAction({ emailLikes: true, emailReplies: true, emailReviews: true, digest: 'HOURLY' as never })).success).toBe(false);
-    expect(await saveEmailPrefsAction({ emailLikes: true, emailReplies: false, emailReviews: true, digest: 'DAILY' })).toEqual({ success: true });
-    expect(m.notificationPrefs.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: { emailLikes: true, emailReplies: false, emailReviews: true, digest: 'DAILY' } }));
+    expect(await getEmailPrefsAction()).toEqual({ emailLikes: false, emailReplies: true, emailReviews: true, emailNews: true, digest: 'WEEKLY' });
+    expect((await saveEmailPrefsAction({ emailLikes: true, emailReplies: true, emailReviews: true, emailNews: true, digest: 'HOURLY' as never })).success).toBe(false);
+    expect(await saveEmailPrefsAction({ emailLikes: true, emailReplies: false, emailReviews: true, emailNews: false, digest: 'DAILY' })).toEqual({ success: true });
+    expect(m.notificationPrefs.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: { emailLikes: true, emailReplies: false, emailReviews: true, emailNews: false, digest: 'DAILY' } }));
   });
 });

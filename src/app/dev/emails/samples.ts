@@ -1,7 +1,7 @@
 import { SITE_URL } from '@/lib/seo';
 import type { ConsultationEmail } from '@/lib/email';
 import { completedEmail } from '@/features/consultations/lib/emails';
-import { digestEmail, notificationEmail } from '@/features/notifications/lib/emails';
+import { broadcastEmail, digestEmail, notificationEmail } from '@/features/notifications/lib/emails';
 
 /**
  * Sample data for every email the app sends, written like the real call sites (grep `sendConsultationEmail`).
@@ -81,6 +81,11 @@ export const CONSULTATION_SAMPLES: Sample[] = [
       { title: 'RAG cho tài liệu kỹ thuật tiếng Việt', slug: 'rag-tieng-viet', authorName: 'Ks 4.0', readTime: 12,
         summary: 'Bài không có ảnh bìa sẽ dùng ảnh chia sẻ tự sinh của bài viết.' },
     ] }) },
+  { id: 'broadcast', group: 'Tin từ Lenote', sentWhen: 'Admin gửi email cho nhiều người (Studio → Thông báo → Gửi email)',
+    ...broadcastEmail({ subject: 'Lenote có cửa hàng sản phẩm', ctaLabel: 'Vào cửa hàng', ctaUrl: '/shop',
+      content: 'Chào bạn,\n\nTừ hôm nay bạn mua được **công cụ, mẫu và tài liệu** của các tác giả ngay trên Lenote.\n\n## Có gì trong cửa hàng\n\n- Công cụ cho Revit và AutoCAD\n- Mẫu trang tính, bản vẽ\n- Nhiều sản phẩm có [bản dùng thử miễn phí](/shop)\n\n> Tác giả có thể đăng bán sản phẩm của mình.\n\n/shop/revit-mcp' },
+      { '/shop/revit-mcp': { url: `${SITE_URL}/shop/revit-mcp`, title: 'Revit MCP', description: 'Điều khiển Revit bằng AI ngay trong Claude.', image: `${SITE_URL}/og/product/revit-mcp`, site: 'TZ ui · 499.000₫' } }),
+    footerLink: { label: 'Hủy nhận email này', url: `${SITE_URL}/unsubscribe` } },
   { id: 'reply', group: 'Thông báo', sentWhen: 'Có người bình luận bài viết hoặc trả lời bình luận (nếu bật)',
     ...notificationEmail({ to: '', kind: 'replies', title: 'TZ ui đã trả lời bình luận của bạn', message: '"Mình cũng gặp lỗi này, bạn thử tắt cache xem sao nhé."', link: '/article/revit-family' }) },
   { id: 'review', group: 'Thông báo', sentWhen: 'Bài viết, buổi tư vấn hoặc sản phẩm được đánh giá (nếu bật)',

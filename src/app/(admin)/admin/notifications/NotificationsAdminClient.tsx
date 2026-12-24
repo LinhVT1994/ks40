@@ -7,12 +7,13 @@ import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import {
   AtSign, Bell, FileText, MessageSquare, Heart, Zap, Star,
-  Trash2, Search, X, Pin, Send, List, CheckCircle2, ClipboardList } from 'lucide-react';
+  Trash2, Search, X, Pin, Send, List, Mail, CheckCircle2, ClipboardList } from 'lucide-react';
 import type { Notification } from '@prisma/client';
 import { deleteNotificationAction, deleteReadNotificationsAction } from '@/features/admin/actions/notifications';
 import type { SiteAnnouncement } from '@/features/admin/actions/config';
 import AnnouncementEditor from '@/features/admin/components/AnnouncementEditor';
 import NotificationSendForm from '@/features/admin/components/NotificationSendForm';
+import EmailBroadcastForm from '@/features/admin/components/EmailBroadcastForm';
 import AdminPagination from '@/features/admin/components/AdminPagination';
 
 type NotifWithUser = Notification & {
@@ -41,10 +42,11 @@ const READ_FILTERS = [
   { key: 'true',  label: 'Đã đọc'   },
 ];
 
-type Tab = 'list' | 'send' | 'banner';
+type Tab = 'list' | 'send' | 'email' | 'banner';
 const TABS: { key: Tab; label: string; icon: React.ElementType }[] = [
   { key: 'list',   label: 'Danh sách',      icon: List  },
   { key: 'send',   label: 'Gửi thông báo',  icon: Send  },
+  { key: 'email',  label: 'Gửi email',      icon: Mail  },
   { key: 'banner', label: 'Banner ghim',     icon: Pin   },
 ];
 
@@ -101,8 +103,8 @@ export default function NotificationsAdminClient({
     <div className="space-y-5">
 
       {/* Tabs */}
-      <div className="border-b border-zinc-200 dark:border-white/5">
-        <div className="flex items-center gap-1">
+      <div className="overflow-x-auto border-b border-zinc-200 [scrollbar-width:none] dark:border-white/5">
+        <div className="flex items-center gap-1 whitespace-nowrap">
           {TABS.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -127,6 +129,8 @@ export default function NotificationsAdminClient({
       {/* Tab content */}
       {tab === 'banner' && <AnnouncementEditor initial={announcement} />}
 
+      {tab === 'email' && <EmailBroadcastForm users={users} />}
+
       {tab === 'send' && (
         <NotificationSendForm users={users} onSent={() => { router.refresh(); setTab('list'); }} alwaysOpen />
       )}
@@ -139,14 +143,14 @@ export default function NotificationsAdminClient({
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <input value={q} onChange={e => { setQ(e.target.value); navigate({ q: e.target.value, page: '1' }); }} placeholder="Tìm tên, tiêu đề..."
-                className="w-full pl-9 pr-7 py-2.5 text-sm bg-white dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-2xl outline-none focus:ring-2 focus:ring-primary/20 dark:text-white placeholder:text-zinc-500" />
+                className="ui-control ui-control-search" />
               {q && <button type="button" onClick={() => { setQ(''); navigate({ q: '', page: '1' }); }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-600"><X className="w-3.5 h-3.5" /></button>}
+                className="absolute right-1 top-1/2 -translate-y-1/2 ui-icon-btn"><X className="w-3.5 h-3.5" /></button>}
             </div>
 
             <div className="flex items-center gap-1 flex-wrap">
               <button onClick={() => navigate({ type: 'all' })}
-                className={`px-3 py-2 rounded-full text-xs font-semibold border transition-all ${currentType === 'all' ? 'bg-zinc-800 dark:bg-white text-white dark:text-slate-900 border-transparent' : 'bg-white dark:bg-white/5 border-zinc-300 dark:border-white/10 text-zinc-500 hover:border-zinc-300'}`}>
+                className={`ui-chip ${currentType === 'all' ? 'is-active' : ''}`}>
                 Tất cả
               </button>
               {NOTIF_TYPES.map(t => {
@@ -155,17 +159,17 @@ export default function NotificationsAdminClient({
                 const isActive = currentType === t.key;
                 return (
                   <button key={t.key} onClick={() => navigate({ type: t.key })}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border transition-all ${isActive ? `${cfg.bg} ${cfg.color} border-current` : 'bg-white dark:bg-white/5 border-zinc-300 dark:border-white/10 text-zinc-500 hover:border-zinc-300'}`}>
+                    className={`ui-chip ${isActive ? 'is-active' : ''}`}>
                     <Icon className="w-3 h-3" />{t.label}
                   </button>
                 );
               })}
             </div>
 
-            <div className="flex items-center gap-1 bg-zinc-100 dark:bg-white/5 p-0.5 rounded-2xl sm:ml-auto">
+            <div className="ui-segmented ui-segmented-sm ui-segmented-solid sm:ml-auto">
               {READ_FILTERS.map(f => (
                 <button key={f.key} onClick={() => navigate({ read: f.key })}
-                  className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all ${currentRead === f.key ? 'bg-white dark:bg-white/10 text-zinc-800 dark:text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-700'}`}>
+                  className={currentRead === f.key ? 'is-active' : ''}>
                   {f.label}
                 </button>
               ))}
@@ -173,7 +177,7 @@ export default function NotificationsAdminClient({
 
             {stats.total - stats.unread > 0 && (
               <button onClick={handleDeleteRead} disabled={isPending}
-                className="flex items-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-semibold text-zinc-500 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 border border-transparent hover:border-rose-200 dark:hover:border-rose-500/20 transition-all">
+                className="ui-btn ui-btn-danger ui-btn-sm">
                 <Trash2 className="w-3.5 h-3.5" /> Xóa đã đọc
               </button>
             )}
@@ -233,7 +237,7 @@ export default function NotificationsAdminClient({
                           {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true, locale: vi })}
                         </p>
                         <button onClick={() => handleDelete(n.id)}
-                          className="p-1.5 rounded-lg text-zinc-300 dark:text-white/20 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
+                          className="ui-icon-btn is-danger">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>

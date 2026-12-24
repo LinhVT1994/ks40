@@ -1597,6 +1597,8 @@ model NotificationPrefs {
   emailLikes   Boolean         @default(false)
   emailReplies Boolean         @default(true)
   emailReviews Boolean         @default(true)
+  /// News from Lenote: the emails an admin sends to everyone (Studio → Thông báo → Gửi email).
+  emailNews    Boolean         @default(true)
   /// Summary email of new articles from authors the user follows.
   digest       DigestFrequency @default(WEEKLY)
   /// When the last digest went out (or was skipped for having nothing new); the next covers what came after.
