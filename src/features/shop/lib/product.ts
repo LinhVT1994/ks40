@@ -130,6 +130,20 @@ export function parseProductInput(input: unknown): { ok: true; product: ParsedPr
 }
 
 /** What a product still needs before it can be published, or null when it's ready. */
+/** "20:15 31/12/2026", Vietnam time. */
+export const trialEnd = (iso: string) => new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
+
+/** login: sign in first. ready: may download, not run yet (the days start on the first run). */
+export type TrialState = 'login' | 'ready' | 'active' | 'ended';
+
+/** Where a viewer who has not bought the product stands with its trial; null = it has none right now. */
+export function trialState(p: { trialDays: number | null; onSale: boolean }, signedIn: boolean, endsAt: Date | null, now = Date.now()): TrialState | null {
+  if (!p.trialDays || !p.onSale) return null;
+  if (!signedIn) return 'login';
+  if (!endsAt) return 'ready';
+  return endsAt.getTime() > now ? 'active' : 'ended';
+}
+
 export function publishBlocker(p: { description: string; price: number; fullPrice?: number | null; files: number; installGuide: string | null; privateLink: string | null }, paymentReady: boolean) {
   if (p.description.trim().length < 30) return 'Hãy viết mô tả chi tiết (ít nhất 30 ký tự).';
   if (p.files === 0 && !p.installGuide && !p.privateLink) return 'Hãy thêm file, hướng dẫn cài đặt hoặc link riêng để người mua nhận được sản phẩm.';

@@ -23,7 +23,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
     }
     file = shared;
   } else if (kind === 'product') {
-    // Buyers (paid, not refunded), the seller and admins.
+    // Buyers (paid, not refunded), the seller, and members trying a product that offers a trial.
     file = await authorizeProductFile(id);
     if (!file) return new Response(null, { status: 404 });
   } else {

@@ -361,6 +361,7 @@ Python: dùng `cryptography` (`Ed25519PublicKey`, `load_pem_public_key(...).veri
 
 - Trang sửa sản phẩm trên lenote.dev → mục Giá → tick **Cho dùng thử** → số ngày (1–90). Chỉ có với sản phẩm có phí.
 - Qua MCP của Lenote: `create_product_draft` với `trial_days`.
+- Trang sản phẩm có nút **Tải bản dùng thử**: ai đăng nhập cũng tải được các file hiện tại và xem hướng dẫn cài, chưa cần mua (link riêng vẫn chỉ cho người mua). Vì vậy sản phẩm **phải tự khoá** theo mục 3 khi hết hạn. Hết ngày thử thì không tải được nữa.
 - Thời gian thử của mỗi người bắt đầu ở lần đầu sản phẩm gọi API, lưu trên server. Đổi số ngày không ảnh hưởng ai đang thử.
 - Sản phẩm bị ẩn hoặc chuyển về nháp không mở lượt thử mới. Người đã mua vẫn dùng được sản phẩm bị ẩn.
 

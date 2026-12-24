@@ -4,12 +4,13 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { ArrowUpCircle, Check, Clock, Download, FileArchive, Link2, Loader2, Minus, Pencil, RefreshCw, ShieldCheck, ShoppingCart, Zap } from 'lucide-react';
+import { ArrowUpCircle, Check, Clock, Download, FileArchive, FlaskConical, Link2, Loader2, Minus, Pencil, RefreshCw, ShieldCheck, ShoppingCart, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { addToCartAction, claimFreeProductAction } from '../actions/cart';
 import type { ProductDetail } from '../actions/products';
 import { announceCart } from './CartButton';
 import { priceText } from './ProductCard';
+import { trialEnd } from '../lib/product';
 import { formatVnd } from '@/features/consultations/lib/payment';
 import type { Tier } from '../lib/product';
 import { cn } from '@/lib/utils';
@@ -25,6 +26,10 @@ export default function BuyBox({ p }: { p: ProductDetail }) {
   const price = tiered && tier === 'FULL' ? p.fullPrice! : p.price;
   const [isPending, startTransition] = useTransition();
   const loginHref = `/login?callbackUrl=${encodeURIComponent(`/shop/${p.slug}`)}`;
+
+  const canTry = p.trial && price > 0 && (p.files.length > 0 || p.hasGuide);
+  const tryClass = 'ui-button ui-button-secondary w-full justify-center';
+  const tryLabel = <><FlaskConical className="w-4 h-4" /> Tải bản dùng thử {p.trialDays} ngày</>;
 
   const add = (thenCheckout: boolean, as: Tier = tier) => startTransition(async () => {
     const res = await addToCartAction(p.id, as);
@@ -133,9 +138,23 @@ export default function BuyBox({ p }: { p: ProductDetail }) {
         </div>
       ))}
 
+      {canTry && (p.trial!.state === 'ended' ? (
+        <p className="text-center text-xs text-zinc-500">Bạn đã dùng hết {p.trialDays} ngày thử. Mua để dùng tiếp.</p>
+      ) : (
+        <div className="space-y-2 border-t border-zinc-100 dark:border-white/5 pt-3.5">
+          {p.trial!.state === 'login' ? <Link href={`${loginHref}${encodeURIComponent('#trial')}`} className={tryClass}>{tryLabel}</Link>
+            // One file downloads at once and the page moves to the setup steps; several are picked there.
+            : p.files.length === 1 ? <a href={`/api/download/product/${p.files[0].id}`} onClick={() => document.getElementById('trial')?.scrollIntoView({ behavior: 'smooth' })} className={tryClass}>{tryLabel}</a>
+            : <a href="#trial" className={tryClass}>{tryLabel}</a>}
+          <p className="text-center text-xs text-zinc-500">
+            {p.trial!.state === 'active' ? `Bạn đang dùng thử, đến ${trialEnd(p.trial!.endsAt!)}.` : p.trial!.state === 'login' ? 'Cần đăng nhập. Chưa phải thanh toán.' : 'Chưa phải thanh toán. Tính ngày từ lần chạy đầu tiên.'}
+          </p>
+        </div>
+      ))}
+
       <ul className="space-y-2 border-t border-zinc-100 dark:border-white/5 pt-3.5 text-xs text-zinc-500">
         <li className="flex items-start gap-2"><ShieldCheck className="w-3.5 h-3.5 mt-px shrink-0 text-emerald-600 dark:text-emerald-400" /> Thanh toán một lần bằng chuyển khoản, mở khóa ngay khi xác nhận.</li>
-        {p.access === 'none' && p.onSale && price > 0 && (
+        {p.access === 'none' && p.onSale && price > 0 && !canTry && (
           <li className="flex items-start gap-2"><Clock className={cn('w-3.5 h-3.5 mt-px shrink-0', p.trialDays ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400')} /> {p.trialDays ? <strong className="font-semibold text-emerald-700 dark:text-emerald-400">Dùng thử miễn phí {p.trialDays} ngày.</strong> : 'Không có bản dùng thử.'}</li>
         )}
         {p.files.length > 0 && <li className="flex items-start gap-2"><FileArchive className="w-3.5 h-3.5 mt-px shrink-0 text-zinc-400" /> {p.files.length} file tải về{p.hasGuide ? ', kèm hướng dẫn cài đặt' : ''}.</li>}

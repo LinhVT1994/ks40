@@ -2,9 +2,9 @@ import 'server-only';
 
 import type { Prisma, ProductStatus } from '@prisma/client';
 import { db } from '@/lib/db';
-import { upgradePrice } from '../lib/product';
+import { upgradePrice, type TrialState } from '../lib/product';
 import { getCategoryLookup } from './categories';
-import { entitlements, inStandardSnapshot } from './core';
+import { entitlements, inStandardSnapshot, isOnSale, trialUnlocks, viewerTrial } from './core';
 
 /* Product cards and the product page's data for a given viewer, shared by the shop actions (signed in by
    session) and the MCP connector (signed in by key or OAuth). */
@@ -46,11 +46,13 @@ export type ProductDetail = ProductCard & {
   upgradePrice: number | null;
   /** Standard buyer and the latest files or releases are newer than their purchase. */
   hasNewerForFull: boolean;
+  /** For a viewer without access, when the product offers a trial. `ready` and `active` may download the current files. */
+  trial: { state: TrialState; endsAt: string | null } | null;
   inCart: boolean;
   inCartTier: 'STANDARD' | 'FULL' | null;
   hasGuide: boolean;
   hasPrivateLink: boolean;
-  /** Present only with access. */
+  /** Present only with access; the guide also while trying. */
   installGuide: string | null;
   privateLink: string | null;
   files: { id: string; name: string; size: number }[];
@@ -76,12 +78,14 @@ export async function getProductDetail(slug: string, viewerId?: string | null): 
   const isOwner = !!viewer?.id && viewer.id === p.sellerId;
   const ent = isOwner ? undefined : (await entitlements(viewer?.id, [p.id])).get(p.id);
   // Unpublished products stay visible to their seller and past buyers only.
-  const onSale = p.status === 'PUBLISHED' && p.seller.status === 'ACTIVE' && p.seller.canSell;
+  const onSale = isOnSale(p);
   if (!onSale && !isOwner && !ent) return null;
   const access = isOwner ? 'owner' : ent ? 'buyer' : 'none';
   const full = isOwner || ent?.tier === 'FULL';
   const since = ent?.tier === 'STANDARD' ? ent.since : null;
   const cartItem = viewer?.id ? await db.cartItem.findUnique({ where: { userId_productId: { userId: viewer.id, productId: p.id } }, select: { tier: true } }) : null;
+
+  const trial = access === 'none' ? await viewerTrial(viewer?.id, p) : null;
 
   const latest = p.files.filter(f => !f.removedAt);
   const mine = since ? p.files.filter(f => inStandardSnapshot(since, f)) : latest;
@@ -94,9 +98,10 @@ export async function getProductDetail(slug: string, viewerId?: string | null): 
     tier: isOwner ? null : ent?.tier ?? null,
     upgradePrice: since && p.fullPrice ? upgradePrice(p.fullPrice, (ent as { paid: number }).paid) : null,
     hasNewerForFull: !!since && (latest.some(f => f.createdAt > since) || releases.some(r => r.createdAt > since)),
+    trial: trial && { state: trial.state, endsAt: trial.endsAt?.toISOString() ?? null },
     inCart: !!cartItem, inCartTier: cartItem?.tier ?? null,
     hasGuide: !!installGuide, hasPrivateLink: !!privateLink,
-    installGuide: access === 'none' ? null : installGuide,
+    installGuide: access === 'none' && !trialUnlocks(trial) ? null : installGuide,
     // The link always points at the newest material, so on a two-tier product it is part of Full.
     privateLink: full || (ent && !p.fullPrice) ? privateLink : null,
     // Buyers see the set they own; everyone else sees the latest names and sizes so they know what they get.

@@ -40,7 +40,7 @@ export default function ProductPreview({ draft, category, files, slug }: Props) 
   const hasPrivateLink = !!draft.privateLink.trim();
   const p: ProductDetail = {
     id: 'preview', slug, sellerId: '', status: 'PUBLISHED', onSale: true, access: 'none', tier: null, upgradePrice: null, hasNewerForFull: false,
-    inCart: false, inCartTier: null, sales: 0, isNew: true, updatedAt: '', releases: [], installGuide: null, privateLink: null,
+    trial: draft.trialDays ? { state: 'ready', endsAt: null } : null, inCart: false, inCartTier: null, sales: 0, isNew: true, updatedAt: '', releases: [], installGuide: null, privateLink: null,
     title: draft.title.trim() || 'Tên sản phẩm', summary: draft.summary.trim() || 'Mô tả ngắn sẽ hiện ở đây.',
     description: draft.description, version: draft.version.trim() || null, category: draft.category,
     categoryLabel: category?.label ?? FALLBACK_CATEGORY_LABEL, categoryColor: category?.color ?? 'zinc',

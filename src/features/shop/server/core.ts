@@ -6,7 +6,7 @@ import { createNotificationAction } from '@/lib/notifications';
 import { formatVnd } from '@/features/consultations/lib/payment';
 import { sendConsultationEmail } from '@/lib/email';
 import { SITE_URL } from '@/lib/seo';
-import { ORDER_HOLD_HOURS } from '../lib/product';
+import { ORDER_HOLD_HOURS, trialState } from '../lib/product';
 
 /* Server-only helpers shared by the shop actions and routes (not callable from the client). */
 
@@ -55,19 +55,39 @@ export const coversFile = (e: Entitlement, f: { createdAt: Date }) => e.tier ===
 export const inStandardSnapshot = (since: Date, f: { createdAt: Date; removedAt: Date | null }) =>
   f.createdAt <= since && (!f.removedAt || f.removedAt > since);
 
-/** Whether this user may see a product's private parts (files, guide, link): a buyer, its seller or an admin. */
-export async function canDownloadFile(user: { id?: string } | null | undefined, file: { createdAt: Date; product: { id: string; sellerId: string } }) {
+type Sellable = { status: string; seller: { status: string; canSell: boolean } };
+/** Listed and buyable right now. */
+export const isOnSale = (p: Sellable) => p.status === 'PUBLISHED' && p.seller.status === 'ACTIVE' && p.seller.canSell;
+
+/** A viewer's trial of a product they have not bought. The product itself locks when it ends (see /api/shop/license). */
+export async function viewerTrial(userId: string | undefined, p: Sellable & { id: string; trialDays: number | null }) {
+  const onSale = isOnSale(p);
+  const row = userId && p.trialDays && onSale
+    ? await db.productTrial.findUnique({ where: { productId_userId: { productId: p.id, userId } }, select: { endsAt: true } })
+    : null;
+  const state = trialState({ trialDays: p.trialDays, onSale }, !!userId, row?.endsAt ?? null);
+  return state && { state, endsAt: row?.endsAt ?? null };
+}
+
+/** Whether a trial lets its viewer download: before the first run and until the days are over. */
+export const trialUnlocks = (t: Awaited<ReturnType<typeof viewerTrial>>) => t?.state === 'ready' || t?.state === 'active';
+
+type DownloadableFile = { createdAt: Date; removedAt: Date | null; product: Sellable & { id: string; sellerId: string; trialDays: number | null } };
+
+/** Whether this user may download a product's file: its seller, a buyer, or a member trying it (current files only). */
+export async function canDownloadFile(user: { id?: string } | null | undefined, file: DownloadableFile) {
   if (!user?.id) return false;
   // Admins buy like everyone else; moderation (hide) does not need the files.
   if (user.id === file.product.sellerId) return true;
   const e = (await entitlements(user.id, [file.product.id])).get(file.product.id);
-  return !!e && coversFile(e, file);
+  if (e) return coversFile(e, file);
+  return !file.removedAt && trialUnlocks(await viewerTrial(user.id, file.product));
 }
 
 /** For the download route: the file when the current user may download it. */
 export async function authorizeProductFile(fileId: string) {
   const session = await auth();
-  const file = await db.productFile.findUnique({ where: { id: fileId }, include: { product: { select: { id: true, sellerId: true } } } });
+  const file = await db.productFile.findUnique({ where: { id: fileId }, include: { product: { select: { id: true, sellerId: true, status: true, trialDays: true, seller: { select: { status: true, canSell: true } } } } } });
   if (!file || !(await canDownloadFile(session?.user, file))) return null;
   return file;
 }

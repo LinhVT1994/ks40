@@ -95,12 +95,13 @@ async function productResult(viewer: Viewer | null, p: ProductDetail, lead = '')
     canBuy: viewer ? viewer.keyCanWrite : null,
   };
   const own = p.access === 'owner' ? 'Đây là sản phẩm của bạn.' : p.access === 'buyer' ? `Bạn đã mua (${p.tier === 'STANDARD' ? 'gói Thường' : 'đầy đủ'}); tải file và xem hướng dẫn tại ${productUrl(p.slug)}.` : p.inCart ? 'Đang có trong giỏ hàng.' : '';
+  const trial = p.trial && p.trial.state !== 'ended' ? `Dùng thử ${p.trialDays} ngày, chưa cần mua: đăng nhập và tải tại ${productUrl(p.slug)}.` : '';
   const body = [
     `${lead}# ${p.title}`, '',
     `- URL: ${productUrl(p.slug)}`,
     `- Người bán: ${p.seller.name} · Danh mục: ${p.categoryLabel}${p.version ? ` · Phiên bản: ${p.version}` : ''} · ${p.sales} lượt mua`,
     `- Giá: ${priceLine(p)}`,
-    `- id: ${p.id}${own ? `\n- ${own}` : ''}`, '',
+    `- id: ${p.id}${own ? `\n- ${own}` : ''}${trial ? `\n- ${trial}` : ''}`, '',
     p.summary, '', '## Mô tả', '', clip(p.description, 60_000),
     p.releases.length ? `\n## Lịch sử phiên bản\n\n${p.releases.slice(0, 10).map(r => `### ${r.version} · ${day(new Date(r.createdAt))}\n\n${clip(r.notes, 2000)}`).join('\n\n')}` : '',
   ].join('\n').trimEnd();

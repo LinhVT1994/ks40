@@ -431,7 +431,7 @@ export default function ProductEditor({ initial, initialStep = 1, paymentReady, 
                   <>
                     <label className="mt-5 flex items-start gap-2.5 text-[13px] text-zinc-600 dark:text-slate-300 cursor-pointer">
                       <input type="checkbox" checked={draft.trialDays !== null} onChange={e => set('trialDays', e.target.checked ? 7 : null)} className="mt-0.5 accent-[var(--color-brand)]" />
-                      <span><strong className="font-semibold">Cho dùng thử</strong><span className="block text-zinc-500">Cần kiểm tra bản quyền qua Lenote (<a href="/docs/product-license.md" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">hướng dẫn</a>)</span></span>
+                      <span><strong className="font-semibold">Cho dùng thử</strong><span className="block text-zinc-500">Cần kiểm tra bản quyền qua Lenote (<a href="/docs/product-license.md" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">hướng dẫn</a>). Ai đăng nhập cũng tải được file và xem hướng dẫn cài trước khi mua, nên sản phẩm phải tự khóa khi hết hạn.</span></span>
                     </label>
                     {draft.trialDays !== null && (
                       <div className="mt-3 flex items-center gap-2">

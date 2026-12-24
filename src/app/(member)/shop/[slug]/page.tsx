@@ -10,7 +10,7 @@ import JsonLd from '@/components/shared/JsonLd';
 import { getProductBySlugAction } from '@/features/shop/actions/products';
 import BuyBox from '@/features/shop/components/BuyBox';
 import { ProductCover } from '@/features/shop/components/ProductCard';
-import { formatBytes, searchDescription } from '@/features/shop/lib/product';
+import { formatBytes, searchDescription, trialEnd } from '@/features/shop/lib/product';
 import { formatVnd } from '@/features/consultations/lib/payment';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -44,6 +44,7 @@ export default async function ProductPage({ params }: Params) {
   const p = await loadProduct((await params).slug);
   if (!p) notFound();
   const unlocked = p.access !== 'none';
+  const trying = (p.trial?.state === 'ready' || p.trial?.state === 'active') && (p.files.length > 0 || p.hasGuide);
   const url = `${SITE_URL}/shop/${p.slug}`;
   const tiers: [string | null, number][] = p.fullPrice !== null ? [['Gói Thường', p.price], ['Gói Full', p.fullPrice]] : [[null, p.price]];
   const seller = { '@type': 'Person', name: p.seller.name, ...(p.seller.username && { url: `${SITE_URL}/@${p.seller.username}` }) };
@@ -76,6 +77,24 @@ export default async function ProductPage({ params }: Params) {
       ],
     },
   ];
+
+  // The same downloads and setup steps for buyers and for members trying the product.
+  const fileList = p.files.length > 0 && (
+    <ul className="divide-y divide-zinc-100 dark:divide-white/5 rounded-xl border border-zinc-200 dark:border-white/10">
+      {p.files.map(f => (
+        <li key={f.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+          <span className="flex min-w-0 items-center gap-2 text-sm"><FileArchive className="w-4 h-4 text-zinc-400 shrink-0" /> <span className="truncate font-medium">{f.name}</span> <span className="text-xs text-zinc-500 shrink-0">{formatBytes(f.size)}</span></span>
+          <a href={`/api/download/product/${f.id}`} className="shrink-0 inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-brand text-white text-xs font-semibold"><Download className="w-3.5 h-3.5" /> Tải về</a>
+        </li>
+      ))}
+    </ul>
+  );
+  const guide = p.installGuide && (
+    <div>
+      <h3 className="mb-2 text-sm font-semibold text-zinc-800 dark:text-white">Hướng dẫn cài đặt</h3>
+      <MarkdownViewer content={p.installGuide} compact leftAlign variant="note" className="article-flow flow-small" underTitle />
+    </div>
+  );
 
   return (
     <div className="mx-auto px-4 md:px-8 pt-8 pb-16 w-full max-w-[1100px] animate-in fade-in duration-500">
@@ -112,16 +131,7 @@ export default async function ProductPage({ params }: Params) {
                   Đây là các file có lúc bạn mua. Bản cập nhật sau đó dành cho gói Full{p.upgradePrice !== null && <> — nâng cấp chỉ {p.upgradePrice > 0 ? formatVnd(p.upgradePrice) : 'miễn phí'} ở khung bên phải</>}.
                 </p>
               )}
-              {p.files.length > 0 && (
-                <ul className="divide-y divide-zinc-100 dark:divide-white/5 rounded-xl border border-zinc-200 dark:border-white/10">
-                  {p.files.map(f => (
-                    <li key={f.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                      <span className="flex min-w-0 items-center gap-2 text-sm"><FileArchive className="w-4 h-4 text-zinc-400 shrink-0" /> <span className="truncate font-medium">{f.name}</span> <span className="text-xs text-zinc-500 shrink-0">{formatBytes(f.size)}</span></span>
-                      <a href={`/api/download/product/${f.id}`} className="shrink-0 inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-brand text-white text-xs font-semibold"><Download className="w-3.5 h-3.5" /> Tải về</a>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {fileList}
               {p.privateLink && (
                 <a href={p.privateLink} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-white/10 px-3.5 py-2.5 text-sm hover:border-primary/40">
                   <span className="min-w-0"><span className="block text-[11px] text-zinc-500">Link riêng</span><span className="block truncate font-medium text-primary">{p.privateLink}</span></span>
@@ -129,12 +139,21 @@ export default async function ProductPage({ params }: Params) {
                 </a>
               )}
               {!p.privateLink && p.hasPrivateLink && <p className="flex items-center gap-2 text-xs text-zinc-500"><Lock className="w-3.5 h-3.5" /> Link riêng dành cho gói Full.</p>}
-              {p.installGuide && (
-                <div>
-                  <h3 className="mb-2 text-sm font-semibold text-zinc-800 dark:text-white">Hướng dẫn cài đặt</h3>
-                  <MarkdownViewer content={p.installGuide} compact leftAlign variant="note" className="article-flow flow-small" underTitle />
-                </div>
-              )}
+              {guide}
+            </section>
+          )}
+
+          {trying && (
+            <section id="trial" className="ui-panel p-5 space-y-4 scroll-mt-24">
+              <div>
+                <h2 className="text-base font-semibold text-zinc-800 dark:text-white">Dùng thử {p.trialDays} ngày</h2>
+                <p className="mt-1 text-sm text-zinc-500">
+                  {p.trial!.endsAt ? <>Bạn đang dùng thử, đến {trialEnd(p.trial!.endsAt)}.</> : <>Tải về, cài đặt rồi đăng nhập Lenote trong sản phẩm. Thời gian thử tính từ lần chạy đầu tiên.</>}
+                </p>
+              </div>
+              {fileList}
+              {guide}
+              {p.hasPrivateLink && <p className="flex items-center gap-2 text-xs text-zinc-500"><Lock className="w-3.5 h-3.5" /> Link riêng dành cho người mua{p.fullPrice ? ' gói Full' : ''}.</p>}
             </section>
           )}
 
@@ -144,7 +163,7 @@ export default async function ProductPage({ params }: Params) {
             </section>
           )}
 
-          {!unlocked && (p.files.length > 0 || p.hasGuide || p.hasPrivateLink) && (
+          {!unlocked && !trying && (p.files.length > 0 || p.hasGuide || p.hasPrivateLink) && (
             <section className="ui-panel p-5">
               <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-white"><Lock className="w-4 h-4 text-zinc-400" /> Bạn sẽ nhận được</h2>
               <ul className="mt-3 space-y-1.5 text-sm text-zinc-600 dark:text-slate-300">
@@ -152,7 +171,7 @@ export default async function ProductPage({ params }: Params) {
                 {p.hasGuide && <li>• Hướng dẫn cài đặt chi tiết</li>}
                 {p.hasPrivateLink && <li>• Link riêng cho người mua{p.fullPrice ? ' gói Full' : ''}</li>}
               </ul>
-              {p.trialDays && <p className="mt-3 text-xs text-zinc-500">Dùng thử miễn phí {p.trialDays} ngày: cài đặt rồi đăng nhập Lenote trong sản phẩm, thời gian thử bắt đầu từ lần chạy đầu tiên.</p>}
+              {p.trialDays && p.trial?.state !== 'ended' && <p className="mt-3 text-xs text-zinc-500">Dùng thử miễn phí {p.trialDays} ngày: cài đặt rồi đăng nhập Lenote trong sản phẩm, thời gian thử bắt đầu từ lần chạy đầu tiên.</p>}
             </section>
           )}
 
