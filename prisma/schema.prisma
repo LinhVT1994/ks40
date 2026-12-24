@@ -75,6 +75,10 @@ model User {
   orders                 Order[]
   productTrials          ProductTrial[]
   notificationPrefs      NotificationPrefs?
+  emailCampaigns         EmailCampaign[]
+  emailDeliveries        EmailDelivery[]
+  notificationCampaigns  NotificationCampaign[]
+  notificationDeliveries NotificationDelivery[]
   reviewsWritten         MemberReview[]          @relation("ReviewAuthor")
   reviewsReceived        MemberReview[]          @relation("ReviewSubject")
   apiKeys                ApiKey[]
@@ -512,8 +516,43 @@ model Notification {
   userId    String
   createdAt DateTime         @default(now())
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  delivery  NotificationDelivery?
 
   @@index([userId, read])
+}
+
+/// A notification an admin sent to many people at once (Studio → Thông báo → Gửi thông báo).
+model NotificationCampaign {
+  id         String                 @id @default(cuid())
+  type       NotificationType
+  title      String
+  message    String?
+  link       String?
+  /// Sent to everyone, rather than to people chosen one by one.
+  everyone   Boolean                @default(true)
+  sentById   String?
+  createdAt  DateTime               @default(now())
+  sentBy     User?                  @relation(fields: [sentById], references: [id], onDelete: SetNull)
+  deliveries NotificationDelivery[]
+
+  @@index([createdAt])
+}
+
+/// One person's copy of a sent notification.
+model NotificationDelivery {
+  id             String               @id @default(cuid())
+  campaignId     String
+  userId         String
+  /// Null once an admin deleted it.
+  notificationId String?              @unique
+  /// It had been read when it was deleted; until then Notification.read tells.
+  readBefore     Boolean              @default(false)
+  campaign       NotificationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notification   Notification?        @relation(fields: [notificationId], references: [id], onDelete: SetNull)
+
+  @@unique([campaignId, userId])
+  @@index([userId])
 }
 
 model Activity {
@@ -1615,6 +1654,59 @@ model NotificationPrefs {
   lastDigestAt DateTime?
   updatedAt    DateTime        @updatedAt
   user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// An email an admin sent to many people (Studio → Thông báo → Gửi email), as written: `{Name}` is still in it.
+model EmailCampaign {
+  id         String          @id @default(cuid())
+  subject    String
+  /// Markdown.
+  content    String
+  ctaLabel   String?
+  ctaUrl     String?
+  /// Sent to everyone, rather than to people chosen one by one.
+  everyone   Boolean         @default(true)
+  sentById   String?
+  createdAt  DateTime        @default(now())
+  sentBy     User?           @relation(fields: [sentById], references: [id], onDelete: SetNull)
+  deliveries EmailDelivery[]
+
+  @@index([createdAt])
+}
+
+enum EmailDeliveryStatus {
+  /// Written down before sending; still so later = the server stopped midway.
+  PENDING
+  /// Accepted by the mail service (not a promise that it reached the inbox).
+  SENT
+  FAILED
+}
+
+/// One person's copy of a campaign.
+model EmailDelivery {
+  id         String              @id @default(cuid())
+  campaignId String
+  userId     String
+  status     EmailDeliveryStatus @default(PENDING)
+  campaign   EmailCampaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clicks     EmailClick[]
+
+  @@unique([campaignId, userId])
+  @@index([userId])
+}
+
+/// A link of the email that this person opened, and how many times.
+model EmailClick {
+  id         String        @id @default(cuid())
+  deliveryId String
+  url        String
+  count      Int           @default(1)
+  firstAt    DateTime      @default(now())
+  lastAt     DateTime      @default(now())
+  delivery   EmailDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@unique([deliveryId, url])
 }
 
 /// One page view on the public site, sent by the browser (PageViewTracker). Anonymous: no IP or

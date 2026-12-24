@@ -35,11 +35,12 @@ function timeAgo(date: Date | string) {
   return formatDistanceToNow(new Date(date), { addSuffix: true, locale: vi });
 }
 
-function NotifItem({
+/** One notification as the bell lists it; also the preview where an admin writes one. */
+export function NotifItem({
   notif,
   onRead,
 }: {
-  notif: Notification;
+  notif: Pick<Notification, 'id' | 'type' | 'title' | 'message' | 'link' | 'read' | 'createdAt'>;
   onRead: (id: string) => void;
 }) {
   const cfg = TYPE_CFG[notif.type] ?? TYPE_CFG.SYSTEM;

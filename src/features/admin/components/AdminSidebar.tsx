@@ -11,7 +11,8 @@ import {
   Settings, PanelLeftClose, PanelLeftOpen, ArrowUpRight,
   Activity, Bell, Share2, BarChart3, BookMarked, Wallet, Store, Brain, Clapperboard, Sparkles, Rss, Library, UsersRound } from 'lucide-react';
 
-type NavItem = { href: string; icon: React.ElementType; label: string };
+/** `tabs`: the parts of a page, listed under it while it is open; '' is the one shown without `?tab=`. */
+type NavItem = { href: string; icon: React.ElementType; label: string; tabs?: { tab: string; label: string }[] };
 
 const navGroups: { label: string; items: NavItem[] }[] = [
   { label: 'Tổng quan', items: [
@@ -31,7 +32,12 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   ] },
   { label: 'Cộng đồng', items: [
     { href: '/admin/users',         icon: Users,           label: 'Người dùng' },
-    { href: '/admin/notifications', icon: Bell,            label: 'Thông báo' },
+    { href: '/admin/notifications', icon: Bell,            label: 'Thông báo', tabs: [
+      { tab: '', label: 'Danh sách' },
+      { tab: 'send', label: 'Gửi thông báo' },
+      { tab: 'email', label: 'Gửi email' },
+      { tab: 'banner', label: 'Banner ghim' },
+    ] },
     { href: '/admin/brain',         icon: Brain,           label: 'Brain' },
   ] },
   { label: 'Kinh doanh', items: [
@@ -87,15 +93,35 @@ export default function AdminSidebar() {
               {group.items.map(item => {
                 const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
                 const Icon = item.icon;
+                // With its parts listed below, the one that is open carries the mark; collapsed, there is no room for them.
+                const tabs = isActive ? item.tabs : undefined;
+                const marked = isActive && !(tabs && !collapsed);
                 return (
-                  <Link key={item.href} href={item.href}
-                    aria-current={isActive ? 'page' : undefined}
+                  <React.Fragment key={item.href}>
+                  <Link href={item.href}
+                    aria-current={isActive && !tabs ? 'page' : undefined}
                     title={collapsed ? item.label : undefined}
                     onClick={() => mobileOpen && closeMenu()}
-                    className={`ui-admin-nav-link ${isActive ? 'is-active' : ''} ${collapsed ? 'lg:justify-center' : ''}`}>
+                    className={`ui-admin-nav-link ${marked ? 'is-active' : tabs ? 'font-medium' : ''} ${collapsed ? 'lg:justify-center' : ''}`}>
                     <Icon strokeWidth={1.8} />
                     <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>{item.label}</span>
                   </Link>
+                  {tabs && (
+                    <ul className={`ml-[1.15rem] space-y-0.5 border-l border-card-line pl-2.5 ${collapsed ? 'lg:hidden' : ''}`}>
+                      {tabs.map(({ tab, label }) => {
+                        const open = (searchParams.get('tab') ?? '') === tab;
+                        return (
+                          <li key={tab}>
+                            {/* The address has no `menu=open`, so on a phone the menu closes by itself. */}
+                            <Link href={tab ? `${item.href}?tab=${tab}` : item.href} aria-current={open ? 'page' : undefined} className={`ui-admin-nav-link ${open ? 'is-active' : ''}`}>
+                              <span className="truncate">{label}</span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  </React.Fragment>
                 );
               })}
             </div>

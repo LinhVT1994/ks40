@@ -150,30 +150,44 @@ const BATCH_PAUSE_MS = 600;
 /** One of the people a broadcast goes to, with the page and the one-click address that stop these emails for them. */
 export type BroadcastRecipient = { address: string; unsubscribeUrl: string; oneClickUrl: string };
 
+/** A broadcast as one person gets it. */
+export type BroadcastEmail = Omit<ConsultationEmail, 'to' | 'footerLink'>;
+
 /**
- * The same email to many people, one each (nobody sees another's address). Never throws: a batch that fails is
- * logged and counted, and the others still go out.
+ * An email to many people, one each (nobody sees another's address), written for each by `emailFor`. Never throws:
+ * a batch that fails is logged and counted, and the others still go out. `onBatch` hears how each batch went.
  */
-export async function sendBroadcast(to: BroadcastRecipient[], email: Omit<ConsultationEmail, 'to' | 'footerLink'>): Promise<{ sent: number; failed: number }> {
-  if (!process.env.RESEND_API_KEY) return { sent: 0, failed: to.length };
+export async function sendBroadcast<R extends BroadcastRecipient>(
+  to: R[], emailFor: (r: R) => BroadcastEmail, onBatch?: (batch: R[], ok: boolean) => Promise<unknown>,
+): Promise<{ sent: number; failed: number }> {
+  const report = async (batch: R[], ok: boolean) => {
+    try { await onBatch?.(batch, ok); } catch (err) { console.error('[sendBroadcast] result not recorded', { size: batch.length, ok, err }); }
+  };
+  if (!process.env.RESEND_API_KEY) { await report(to, false); return { sent: 0, failed: to.length }; }
   let sent = 0;
   for (let i = 0; i < to.length; i += BATCH_SIZE) {
     if (i > 0) await new Promise(r => setTimeout(r, BATCH_PAUSE_MS));
     const chunk = to.slice(i, i + BATCH_SIZE);
+    let ok = false;
     try {
-      const { error } = await resend.batch.send(chunk.map(r => ({
-        from: 'Lenote <no-reply@lenote.dev>',
-        to: r.address,
-        subject: email.subject,
-        html: consultationEmailHtml({ ...email, footerLink: { label: 'Hủy nhận email này', url: r.unsubscribeUrl } }),
-        // Gmail and others show their own "unsubscribe" beside the sender with these.
-        headers: { 'List-Unsubscribe': `<${r.oneClickUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
-      })));
+      const { error } = await resend.batch.send(chunk.map(r => {
+        const email = emailFor(r);
+        return {
+          from: 'Lenote <no-reply@lenote.dev>',
+          to: r.address,
+          subject: email.subject,
+          html: consultationEmailHtml({ ...email, footerLink: { label: 'Hủy nhận email này', url: r.unsubscribeUrl } }),
+          // Gmail and others show their own "unsubscribe" beside the sender with these.
+          headers: { 'List-Unsubscribe': `<${r.oneClickUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+        };
+      }));
       if (error) throw new Error(error.message);
+      ok = true;
       sent += chunk.length;
     } catch (err) {
-      console.error('[sendBroadcast] batch failed', { subject: email.subject, from: i, size: chunk.length, err });
+      console.error('[sendBroadcast] batch failed', { from: i, size: chunk.length, err });
     }
+    await report(chunk, ok);
   }
   return { sent, failed: to.length - sent };
 }

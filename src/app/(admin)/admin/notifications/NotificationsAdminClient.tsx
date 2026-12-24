@@ -6,14 +6,14 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import {
-  AtSign, Bell, FileText, MessageSquare, Heart, Zap, Star,
-  Trash2, Search, X, Pin, Send, List, Mail, CheckCircle2, ClipboardList } from 'lucide-react';
+  AtSign, Bell, FileText, MessageSquare, Heart, Zap, Star, Trash2, Search, X, CheckCircle2, ClipboardList,
+} from 'lucide-react';
 import type { Notification } from '@prisma/client';
 import { deleteNotificationAction, deleteReadNotificationsAction } from '@/features/admin/actions/notifications';
 import type { SiteAnnouncement } from '@/features/admin/actions/config';
 import AnnouncementEditor from '@/features/admin/components/AnnouncementEditor';
-import NotificationSendForm from '@/features/admin/components/NotificationSendForm';
-import EmailBroadcastForm from '@/features/admin/components/EmailBroadcastForm';
+import EmailCenter from '@/features/admin/components/EmailCenter';
+import NotificationCenter from '@/features/admin/components/NotificationCenter';
 import AdminPagination from '@/features/admin/components/AdminPagination';
 
 type NotifWithUser = Notification & {
@@ -43,13 +43,6 @@ const READ_FILTERS = [
 ];
 
 type Tab = 'list' | 'send' | 'email' | 'banner';
-const TABS: { key: Tab; label: string; icon: React.ElementType }[] = [
-  { key: 'list',   label: 'Danh sách',      icon: List  },
-  { key: 'send',   label: 'Gửi thông báo',  icon: Send  },
-  { key: 'email',  label: 'Gửi email',      icon: Mail  },
-  { key: 'banner', label: 'Banner ghim',     icon: Pin   },
-];
-
 export default function NotificationsAdminClient({
   notifications: initialNotifications, stats, users, announcement,
   total, pages, currentPage, currentType, currentRead, currentQ,
@@ -69,11 +62,6 @@ export default function NotificationsAdminClient({
   const [q, setQ] = useState(currentQ);
 
   const tab = (searchParams.get('tab') as Tab | null) ?? 'list';
-  const setTab = (t: Tab) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (t === 'list') params.delete('tab'); else params.set('tab', t);
-    router.push(`${pathname}?${params.toString()}`, { scroll: false });
-  };
 
   React.useEffect(() => { setQ(currentQ); }, [currentQ]);
   React.useEffect(() => { setDeletedIds(new Set()); }, [currentType, currentRead, currentQ, currentPage]);
@@ -102,38 +90,12 @@ export default function NotificationsAdminClient({
   return (
     <div className="space-y-5">
 
-      {/* Tabs */}
-      <div className="overflow-x-auto border-b border-zinc-200 [scrollbar-width:none] dark:border-white/5">
-        <div className="flex items-center gap-1 whitespace-nowrap">
-          {TABS.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              onClick={() => setTab(key)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold relative transition-colors ${
-                tab === key ? 'text-primary' : 'text-zinc-500 hover:text-zinc-700 dark:hover:text-slate-300'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {label}
-              {key === 'list' && stats.unread > 0 && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
-                  {stats.unread}
-                </span>
-              )}
-              {tab === key && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-full" />}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Tab content */}
+      {/* The parts of this page are listed in the sidebar (AdminSidebar) */}
       {tab === 'banner' && <AnnouncementEditor initial={announcement} />}
 
-      {tab === 'email' && <EmailBroadcastForm users={users} />}
+      {tab === 'email' && <EmailCenter users={users} />}
 
-      {tab === 'send' && (
-        <NotificationSendForm users={users} onSent={() => { router.refresh(); setTab('list'); }} alwaysOpen />
-      )}
+      {tab === 'send' && <NotificationCenter users={users} onSent={() => router.refresh()} />}
 
       {tab === 'list' && (
         <div className="space-y-4">

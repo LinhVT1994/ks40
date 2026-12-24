@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import AdminHeader from '@/features/admin/components/AdminHeader';
 import { getAdminNotificationsAction, getNotificationStatsAction } from '@/features/admin/actions/notifications';
 import { getSiteConfigAction } from '@/features/admin/actions/config';
@@ -8,9 +9,12 @@ import NotificationsAdminClient from './NotificationsAdminClient';
 export default async function AdminNotificationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; read?: string; q?: string; page?: string }>;
+  searchParams: Promise<{ tab?: string; type?: string; read?: string; q?: string; page?: string }>;
 }) {
   const params = await searchParams;
+  // The histories are on the pages of what they are about now.
+  if (params.tab === 'history') redirect('/admin/notifications?tab=email');
+  if (params.tab === 'sent') redirect('/admin/notifications?tab=send');
   const page = Math.max(1, parseInt(params.page ?? '1') || 1);
 
   const [{ notifications, total, pages }, stats, users, announcementRaw] = await Promise.all([

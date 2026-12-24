@@ -2,11 +2,15 @@
 
 import React, { useState, useTransition, useRef, useEffect } from 'react';
 import { Send, X, Users, User, Loader2, CheckCheck, Plus, FileText, MessageSquare, Heart, Zap } from 'lucide-react';
+import type { NotificationType } from '@prisma/client';
+import { NotifItem } from '@/features/notifications/components/NotificationBell';
 import { sendNotificationAction } from '@/features/admin/actions/notifications';
 
 type UserOption = { id: string; name: string; email: string };
 
-const TYPE_CFG: Record<string, { icon: React.ElementType; color: string; bg: string; label: string }> = {
+export type NotificationDraft = { type: string; title: string; message: string; link: string };
+
+export const TYPE_CFG: Record<string, { icon: React.ElementType; color: string; bg: string; label: string }> = {
   SYSTEM:        { icon: Zap,           color: 'text-rose-500',   bg: 'bg-rose-500/10',   label: 'Hệ thống'  },
   NEW_ARTICLE:   { icon: FileText,      color: 'text-blue-500',   bg: 'bg-blue-500/10',   label: 'Bài viết'  },
   COMMENT_REPLY: { icon: MessageSquare, color: 'text-violet-500', bg: 'bg-violet-500/10', label: 'Bình luận' },
@@ -14,11 +18,13 @@ const TYPE_CFG: Record<string, { icon: React.ElementType; color: string; bg: str
 };
 
 export default function NotificationSendForm({
-  users, onSent, alwaysOpen,
+  users, onSent, alwaysOpen, initial,
 }: {
   users: UserOption[];
   onSent: () => void;
   alwaysOpen?: boolean;
+  /** An earlier notification to start from. */
+  initial?: NotificationDraft | null;
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -30,7 +36,9 @@ export default function NotificationSendForm({
     title: '',
     message: '',
     link: '',
+    ...initial,
   });
+  const [now] = useState(() => new Date());
   const [mention, setMention] = useState('');       // text after @
   const [showMention, setShowMention] = useState(false);
   const [highlightIdx, setHighlightIdx] = useState(0);
@@ -97,7 +105,7 @@ export default function NotificationSendForm({
       await sendNotificationAction({
         broadcast: form.target === 'broadcast',
         userIds: form.target === 'users' ? form.userIds : undefined,
-        type: form.type as any,
+        type: form.type as NotificationType,
         title: form.title.trim(),
         message: form.message.trim() || undefined,
         link: form.link.trim() || undefined,
@@ -126,7 +134,8 @@ export default function NotificationSendForm({
   const inputCls = 'ui-control';
 
   return (
-    <div className="bg-white dark:bg-white/[0.02] border border-zinc-300 dark:border-white/10 rounded-2xl p-6 space-y-5">
+    <div className="grid items-start gap-5 xl:grid-cols-2">
+    <div className="min-w-0 bg-white dark:bg-white/[0.02] border border-zinc-300 dark:border-white/10 rounded-2xl p-6 space-y-5">
 
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -263,6 +272,22 @@ export default function NotificationSendForm({
           {isPending ? 'Đang gửi...' : done ? 'Đã gửi!' : 'Gửi ngay'}
         </button>
       </div>
+    </div>
+
+    <section aria-label="Xem trước thông báo" className="min-w-0 rounded-2xl border border-zinc-300 bg-white p-6 dark:border-white/10 dark:bg-white/[0.02] xl:sticky xl:top-6">
+      <p className="text-sm font-semibold text-zinc-800 dark:text-white">Xem trước</p>
+      <p className="mt-0.5 text-xs text-zinc-500">Như người nhận thấy khi bấm chuông thông báo. Nội dung phụ chỉ hiện 2 dòng.</p>
+      <div inert className="mt-4 w-full max-w-96 overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-lg dark:border-white/10 dark:bg-slate-900">
+        <p className="border-b border-black/[0.06] px-4 py-3.5 text-sm font-bold text-zinc-800 dark:border-white/[0.07] dark:text-white">Thông báo</p>
+        <div className="break-words">
+          <NotifItem onRead={() => {}} notif={{
+            id: 'preview', type: form.type as NotificationType, title: form.title.trim() || 'Tiêu đề thông báo', message: form.message.trim() || null,
+            link: form.link.trim() || null, read: false, createdAt: now,
+          }} />
+        </div>
+      </div>
+      <p className="mt-4 break-all text-xs text-zinc-500">{form.link.trim() ? `Bấm vào sẽ mở: ${form.link.trim()}` : 'Chưa có link: bấm vào chỉ đánh dấu đã đọc.'}</p>
+    </section>
     </div>
   );
 }

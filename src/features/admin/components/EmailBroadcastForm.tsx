@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useTransition } from 'react';
 import { AlertCircle, Bold, CheckCheck, Heading2, Image as ImageIcon, Link2, List, Loader2, Search, Send, User, Users, X } from 'lucide-react';
 import { countBroadcastAction, previewBroadcastAction, sendBroadcastAction, testBroadcastAction } from '@/features/admin/actions/email-broadcast';
+import { EMAIL_VARIABLES, unknownVariables } from '@/features/notifications/lib/personalize';
 import { uploadImage } from '@/lib/compress-image';
 import { cn } from '@/lib/utils';
 
@@ -14,8 +15,13 @@ const field = 'ui-control';
 const label = 'mb-2 block text-sm font-semibold text-zinc-700 dark:text-slate-300';
 
 /** Writes one email and sends it to every member, or to the ones chosen, with the real email shown beside it. */
-export default function EmailBroadcastForm({ users }: { users: UserOption[] }) {
-  const [mail, setMail] = useState(EMPTY);
+export default function EmailBroadcastForm({ users, initial, onSent }: {
+  users: UserOption[];
+  /** An earlier email to start from. */
+  initial?: typeof EMPTY | null;
+  onSent: () => void;
+}) {
+  const [mail, setMail] = useState(initial ?? EMPTY);
   const [everyone, setEveryone] = useState(true);
   const [chosen, setChosen] = useState<string[]>([]);
   const [q, setQ] = useState('');
@@ -30,6 +36,9 @@ export default function EmailBroadcastForm({ users }: { users: UserOption[] }) {
   const [sending, startSend] = useTransition();
   const text = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const subject = useRef<HTMLInputElement>(null);
+  /** Where a variable goes: the subject or the text, whichever was typed in last. */
+  const [into, setInto] = useState<'subject' | 'content'>('content');
 
   // Any change takes back the "are you sure": it was asked about another email.
   const touched = () => { setConfirming(false); setNote(null); };
@@ -60,6 +69,15 @@ export default function EmailBroadcastForm({ users }: { users: UserOption[] }) {
     const inner = value.slice(from, b) || sample;
     set({ content: value.slice(0, from) + before + inner + after + value.slice(b) });
     requestAnimationFrame(() => { ta.focus(); ta.setSelectionRange(from + before.length, from + before.length + inner.length); });
+  };
+
+  const addVariable = (key: string) => {
+    const el = into === 'subject' ? subject.current : text.current;
+    if (!el) return;
+    const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a;
+    const at = a + key.length + 2;
+    set({ [into]: `${el.value.slice(0, a)}{${key}}${el.value.slice(b)}` });
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(at, at); });
   };
 
   // Selected words are there to carry the link; otherwise the page's card is what is wanted.
@@ -112,11 +130,13 @@ export default function EmailBroadcastForm({ users }: { users: UserOption[] }) {
       const r = await sendBroadcastAction(mail, everyone ? { all: true } : { userIds: chosen }).catch(() => null);
       if (!r?.success) { setNote({ ok: false, text: r?.error ?? 'Có lỗi khi gửi. Một số email có thể đã đi, bạn kiểm tra trước khi gửi lại.' }); return; }
       setNote({ ok: !r.failed, text: `Đã gửi ${r.sent} email.${r.failed ? ` ${r.failed} email không gửi được.` : ''}` });
+      onSent();
       if (r.sent) { setMail(EMPTY); setChosen([]); }
     });
   };
 
   const busy = testing || sending || uploading;
+  const unknown = unknownVariables(mail.subject, mail.content, mail.ctaLabel);
   const written = !!mail.subject.trim() && !!mail.content.trim();
   const needle = q.trim().toLowerCase();
   const found = needle ? users.filter(u => !chosen.includes(u.id) && `${u.name} ${u.email}`.toLowerCase().includes(needle)).slice(0, 6) : [];
@@ -172,7 +192,7 @@ export default function EmailBroadcastForm({ users }: { users: UserOption[] }) {
 
         <div>
           <label htmlFor="mail-subject" className={label}>Tiêu đề</label>
-          <input id="mail-subject" value={mail.subject} maxLength={150} onChange={e => set({ subject: e.target.value })} placeholder="Ví dụ: Lenote có cửa hàng sản phẩm" className={field} />
+          <input id="mail-subject" ref={subject} onFocus={() => setInto('subject')} value={mail.subject} maxLength={150} onChange={e => set({ subject: e.target.value })} placeholder="Ví dụ: Lenote có cửa hàng sản phẩm" className={field} />
         </div>
 
         <div>
@@ -203,8 +223,16 @@ export default function EmailBroadcastForm({ users }: { users: UserOption[] }) {
               </div>
             </div>
           )}
-          <textarea id="mail-content" ref={text} rows={12} value={mail.content} onChange={e => set({ content: e.target.value })} placeholder="Viết nội dung email, dùng được Markdown" aria-describedby="mail-content-hint" className={cn(field, 'resize-y leading-relaxed')} />
+          <textarea id="mail-content" ref={text} onFocus={() => setInto('content')} rows={12} value={mail.content} onChange={e => set({ content: e.target.value })} placeholder="Viết nội dung email, dùng được Markdown" aria-describedby="mail-content-hint" className={cn(field, 'resize-y leading-relaxed')} />
           <p id="mail-content-hint" className="mt-2 text-xs text-zinc-500">Link nằm riêng một dòng sẽ hiện thành thẻ có ảnh và tiêu đề trong email. Trang nào không đọc được thì vẫn là link thường.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+            <span>Chèn vào {into === 'subject' ? 'tiêu đề' : 'nội dung'}:</span>
+            {EMAIL_VARIABLES.map(v => (
+              // The field keeps its cursor: the press does not take the focus.
+              <button key={v.key} type="button" title={v.about} onMouseDown={e => e.preventDefault()} onClick={() => addVariable(v.key)} className="ui-chip">{v.label} <code>{`{${v.key}}`}</code></button>
+            ))}
+          </div>
+          {unknown.length > 0 && <p role="status" className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-400">Không có biến {unknown.join(', ')}: người nhận sẽ thấy nguyên chữ này.</p>}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -241,7 +269,7 @@ export default function EmailBroadcastForm({ users }: { users: UserOption[] }) {
       <section aria-label="Xem trước email" className="overflow-hidden rounded-2xl border border-zinc-300 bg-white dark:border-white/10 dark:bg-white/[0.02] xl:sticky xl:top-6">
         <div className="border-b border-zinc-200 px-5 py-3.5 dark:border-white/5">
           <p className="truncate text-sm font-semibold text-zinc-800 dark:text-white">{mail.subject.trim() || 'Tiêu đề email'}</p>
-          <p className="mt-0.5 text-xs text-zinc-500">Từ Lenote &lt;no-reply@lenote.dev&gt;</p>
+          <p className="mt-0.5 text-xs text-zinc-500">Từ Lenote &lt;no-reply@lenote.dev&gt; · xem thử với tên của bạn</p>
         </div>
         {preview
           ? <iframe title="Xem trước email" srcDoc={preview} sandbox="" className="block h-[680px] w-full bg-[#f5f5f7]" />

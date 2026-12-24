@@ -23,7 +23,9 @@ export const cardLinks = (content: string) => [...new Set([...eachLine(content)]
 export function placeCards(content: string, cards: Record<string, EmailCard>): { content: string; placed: EmailCard[] } {
   const placed: EmailCard[] = [];
   const lines = [...eachLine(content.replace(/\uE000/g, ''))].map(({ line, url }) => {
-    if (!url || !Object.hasOwn(cards, url)) return line;
+    if (!url) return line;
+    // A page of Lenote is not a web address yet: written out as a link, or it would arrive as plain words.
+    if (!Object.hasOwn(cards, url)) return url.startsWith('/') ? `[${url}](${url})` : line;
     return `\n\uE000${placed.push(cards[url]) - 1}\uE000\n`;
   });
   return { content: lines.join('\n'), placed };

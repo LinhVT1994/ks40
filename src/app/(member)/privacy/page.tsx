@@ -62,6 +62,10 @@ export default function PrivacyPage() {
               Tôi sử dụng Cookie tối thiểu để ghi nhớ phiên làm việc của bạn. 
               Chúng tôi <strong>không</strong> sử dụng các tracker theo dõi hành vi xuyên suốt các website khác (cross-site tracking).
             </p>
+            <p>
+              Với email tin tức từ Lenote, tôi ghi nhận bạn đã bấm vào link nào trong email để biết nội dung nào hữu ích.
+              Bạn có thể hủy nhận loại email này bằng link ở cuối mỗi email.
+            </p>
           </section>
 
           <section className="space-y-4">
