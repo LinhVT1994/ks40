@@ -19,7 +19,7 @@ export default async function AdminBooksPage() {
             </p>
           </div>
           <Link href="/admin/books/create"
-            className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand/90">
+            className="ui-btn ui-btn-primary">
             <Plus className="h-4 w-4" /> Sách mới
           </Link>
         </div>

@@ -41,7 +41,7 @@ export default async function AdminFeedPage() {
             <h1 className="font-display text-2xl font-bold text-zinc-800 dark:text-white">Feed</h1>
             <p className="mt-1 text-sm text-zinc-500">Kênh do admin tạo, ai cũng đọc được. Ẩn hoặc xoá bài ngay trên Feed (menu ⋯ của bài).</p>
           </div>
-          <Link href="/community" className="flex w-fit items-center gap-1.5 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5">
+          <Link href="/community" className="ui-btn w-fit">
             Mở Feed <ArrowUpRight className="h-4 w-4" />
           </Link>
         </div>

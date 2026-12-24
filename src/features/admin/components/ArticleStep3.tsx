@@ -76,11 +76,7 @@ export default function ArticleStep3({ title, articleId, onBack, onPublish, exis
                 const isSelected = selectedAudience === a.id;
                 return (
                   <button key={a.id} onClick={() => setSelectedAudience(a.id)}
-                    className={`flex flex-col items-start gap-4 p-5 rounded-2xl border-2 text-left transition-all relative overflow-hidden ${
-                      isSelected
-                        ? 'border-primary bg-primary/5 dark:bg-primary/10'
-                        : 'border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-white/5 hover:border-primary/30'
-                    }`}>
+                    className={`ui-option flex flex-col items-start gap-4 relative overflow-hidden p-5 ${isSelected ? 'is-active' : ''}`}>
                     <div className="flex w-full items-start justify-between">
                       <div className={`p-3 rounded-xl bg-white dark:bg-white/10 shrink-0 shadow-sm ${a.color}`}>
                         <Icon className="w-5 h-5 relative z-10" />
@@ -115,24 +111,20 @@ export default function ArticleStep3({ title, articleId, onBack, onPublish, exis
                 { id: 'later', label: 'Lên lịch đăng sau' },
               ] as const).map(opt => (
                 <button key={opt.id} onClick={() => setScheduleType(opt.id)}
-                  className={`flex-1 py-4 px-6 rounded-2xl text-sm font-bold border-2 transition-all text-center ${
-                    scheduleType === opt.id
-                      ? 'border-primary bg-primary/5 text-primary dark:bg-primary/10 shadow-sm'
-                      : 'border-zinc-300 dark:border-white/10 text-zinc-500 bg-zinc-50 dark:bg-white/5 hover:border-primary/30'
-                  }`}>
+                  className={`ui-option flex-1 !text-center text-sm font-medium ${scheduleType === opt.id ? 'is-active' : ''}`}>
                   {opt.label}
                 </button>
               ))}
             </div>
 
             {scheduleType === 'later' && (
-              <div className="flex items-center gap-4 bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-5 py-4 transition-all mt-4">
+              <div className="ui-control-box mt-4 max-w-sm">
                 <Calendar className="w-5 h-5 text-zinc-500 shrink-0" />
                 <input
                   type="datetime-local"
                   value={scheduleDate}
                   onChange={(e) => setScheduleDate(e.target.value)}
-                  className="flex-1 bg-transparent text-sm outline-none dark:text-white text-zinc-700 font-medium"
+                  
                 />
               </div>
             )}
@@ -150,7 +142,7 @@ export default function ArticleStep3({ title, articleId, onBack, onPublish, exis
                 <select
                   value={selectedSeriesId ?? ''}
                   onChange={(e) => setSelectedSeriesId(e.target.value || null)}
-                  className="w-full bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-zinc-700 dark:text-white outline-none focus:border-primary transition-colors"
+                  className="ui-control"
                 >
                   <option value="">— Không thuộc series nào —</option>
                   {seriesList.map(s => (
@@ -159,7 +151,7 @@ export default function ArticleStep3({ title, articleId, onBack, onPublish, exis
                 </select>
               </div>
               {selectedSeriesId && (
-                <div className="flex items-center gap-3 bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3 sm:w-48">
+                <div className="ui-control-box sm:w-48">
                   <Hash className="w-4 h-4 text-zinc-500 shrink-0" />
                   <input
                     type="number"
@@ -167,7 +159,7 @@ export default function ArticleStep3({ title, articleId, onBack, onPublish, exis
                     placeholder="Thứ tự"
                     value={seriesOrder}
                     onChange={(e) => setSeriesOrder(e.target.value)}
-                    className="w-full bg-transparent text-sm outline-none dark:text-white text-zinc-700 font-medium"
+                    
                   />
                 </div>
               )}
@@ -191,7 +183,7 @@ export default function ArticleStep3({ title, articleId, onBack, onPublish, exis
                 </div>
                 <button
                   onClick={() => setNextArticleId(null)}
-                  className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-500 hover:text-rose-500 border border-zinc-300 dark:border-white/10 hover:border-rose-300 transition-colors"
+                  className="ui-btn ui-btn-danger ui-btn-sm"
                 >
                   Xoá
                 </button>
@@ -203,7 +195,7 @@ export default function ArticleStep3({ title, articleId, onBack, onPublish, exis
                   placeholder="Tìm bài viết..."
                   value={articleSearch}
                   onChange={e => setArticleSearch(e.target.value)}
-                  className="w-full bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3 text-sm outline-none focus:border-primary transition-colors dark:text-white"
+                  className="ui-control"
                 />
                 {articleSearch && (
                   <div className="max-h-52 overflow-y-auto rounded-xl border border-zinc-300 dark:border-white/10 divide-y divide-zinc-200 dark:divide-white/5 bg-white dark:bg-slate-900 shadow-lg">
@@ -251,9 +243,7 @@ export default function ArticleStep3({ title, articleId, onBack, onPublish, exis
               <Bell className="w-3.5 h-3.5" /> Cài đặt thông báo
             </label>
             <button onClick={() => setSendNotif(!sendNotif)}
-              className={`w-full flex items-center justify-between gap-4 p-5 rounded-2xl border-2 text-left transition-all ${
-                sendNotif ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-white/5'
-              }`}>
+              className={`ui-option flex w-full items-center justify-between gap-4 p-5 ${sendNotif ? 'is-active' : ''}`}>
               <div className="flex items-center gap-5">
                 <div className={`p-3.5 rounded-xl shadow-sm ${sendNotif ? 'bg-white dark:bg-white/10 text-primary' : 'bg-white dark:bg-white/10 text-zinc-500'}`}>
                   <Bell className="w-6 h-6" />
@@ -275,14 +265,14 @@ export default function ArticleStep3({ title, articleId, onBack, onPublish, exis
 
         {/* Footer Navigation */}
         <div className="pt-6 mt-12 border-t border-zinc-200 dark:border-white/5 flex items-center justify-between shrink-0">
-          <button onClick={onBack} className="flex items-center gap-2 px-6 py-3 rounded-xl border border-zinc-300 dark:border-white/10 text-sm font-bold text-zinc-500 hover:text-zinc-800 dark:hover:text-white hover:border-zinc-300 dark:hover:border-white/20 transition-all">
+          <button onClick={onBack} className="ui-btn">
             <ArrowLeft className="w-4 h-4" /> Quay lại
           </button>
           <div className="flex items-center gap-4">
-            <button className="flex items-center gap-2 px-6 py-3 rounded-xl border border-zinc-300 dark:border-white/10 bg-white dark:bg-slate-900 text-sm font-bold text-zinc-700 dark:text-white hover:bg-zinc-50 dark:hover:bg-slate-800 transition-all shadow-sm">
+            <button className="ui-btn">
               <Eye className="w-4 h-4" /> Xem trước
             </button>
-            <button onClick={() => onPublish(selectedAudience, scheduleType, scheduleDate, resources, selectedSeriesId, seriesOrder ? parseInt(seriesOrder, 10) : null, nextArticleId)} className="flex items-center gap-2 px-8 py-3 rounded-xl bg-zinc-800 dark:bg-brand text-white text-sm font-bold hover:opacity-90 transition-all shadow-lg shadow-black/10 dark:shadow-primary/20">
+            <button onClick={() => onPublish(selectedAudience, scheduleType, scheduleDate, resources, selectedSeriesId, seriesOrder ? parseInt(seriesOrder, 10) : null, nextArticleId)} className="ui-btn ui-btn-primary">
               <Send className="w-4 h-4" /> {scheduleType === 'now' ? 'Xuất bản ngay' : 'Lên lịch'}
             </button>
           </div>

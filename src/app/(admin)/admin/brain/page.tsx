@@ -42,11 +42,11 @@ export default async function AdminBrainPage({ searchParams }: { searchParams: P
           </div>
           <div className="flex items-center gap-2">
           <OpenInBrain />
-          <Link href="/admin/brain/map" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-medium text-white"><Network className="h-4 w-4" aria-hidden="true" /> Bản đồ toàn hệ thống</Link>
+          <Link href="/admin/brain/map" className="ui-btn ui-btn-primary"><Network className="h-4 w-4" aria-hidden="true" /> Bản đồ toàn hệ thống</Link>
           <form className="relative" action="/admin/brain">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
             <input name="q" defaultValue={sp.q} placeholder="Tìm theo tên hoặc email" aria-label="Tìm người dùng"
-              className="h-10 w-72 rounded-full border border-card-line bg-panel pl-9 pr-4 text-sm text-ink outline-none focus:border-primary" />
+              className="ui-control ui-control-search w-72" />
           </form>
           </div>
         </div>

@@ -61,11 +61,7 @@ export default function AnnouncementEditor({ initial }: { initial: SiteAnnouncem
               const isActive = form.type === t.key;
               return (
                 <button key={t.key} type="button" onClick={() => set('type', t.key)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 text-sm font-semibold transition-all w-fit ${
-                    isActive
-                      ? `${t.bg} ${t.text} ${t.border}`
-                      : 'border-zinc-300 dark:border-white/10 text-zinc-600 dark:text-slate-400 hover:border-zinc-300 dark:hover:border-white/20 bg-zinc-50 dark:bg-white/5'
-                  }`}>
+                  className={`ui-chip ${isActive ? 'is-active' : ''}`}>
                   <TIcon className="w-4 h-4 shrink-0" />
                   {t.label}
                 </button>
@@ -84,7 +80,7 @@ export default function AnnouncementEditor({ initial }: { initial: SiteAnnouncem
             onChange={e => set('message', e.target.value)}
             rows={3}
             placeholder="Hệ thống sẽ bảo trì vào Chủ nhật 02:00 – 04:00 AM..."
-            className="w-full px-4 py-3 text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary dark:text-white placeholder:text-zinc-500 resize-none transition-all"
+            className="ui-control resize-none"
           />
         </div>
 
@@ -96,11 +92,11 @@ export default function AnnouncementEditor({ initial }: { initial: SiteAnnouncem
               type="datetime-local"
               value={form.expiresAt ?? ''}
               onChange={e => set('expiresAt', e.target.value || undefined)}
-              className="flex-1 px-4 py-2.5 text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 dark:text-white dark:[color-scheme:dark] transition-all"
+              className="ui-control flex-1"
             />
             {form.expiresAt && (
               <button type="button" onClick={() => set('expiresAt', '')}
-                className="p-2.5 rounded-xl text-zinc-500 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 border border-zinc-300 dark:border-white/10 transition-all">
+                className="ui-icon-btn is-danger">
                 <X className="w-4 h-4" />
               </button>
             )}
@@ -111,9 +107,7 @@ export default function AnnouncementEditor({ initial }: { initial: SiteAnnouncem
         <div className="flex items-center justify-between pt-2 border-t border-zinc-200 dark:border-white/5">
           <label className="flex items-center gap-3 cursor-pointer select-none">
             <button type="button" onClick={() => set('active', !form.active)}
-              className={`relative w-11 h-6 rounded-full transition-colors ${form.active ? 'bg-brand' : 'bg-zinc-200 dark:bg-white/10'}`}>
-              <span className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${form.active ? 'translate-x-5' : ''}`} />
-            </button>
+              className="ui-switch" role="switch" aria-checked={form.active} />
             <span className="text-sm font-medium text-zinc-700 dark:text-slate-300">
               {form.active ? 'Đang hiển thị' : 'Đang ẩn'}
             </span>
@@ -122,14 +116,12 @@ export default function AnnouncementEditor({ initial }: { initial: SiteAnnouncem
           <div className="flex items-center gap-2">
             {form.active && (
               <button onClick={deactivate} disabled={isPending}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-500 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 border border-zinc-300 dark:border-white/10 hover:border-rose-200 transition-all">
+                className="ui-btn ui-btn-danger ui-btn-sm">
                 <PinOff className="w-3.5 h-3.5" /> Tắt banner
               </button>
             )}
             <button onClick={save} disabled={!form.message.trim() || isPending}
-              className={`flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold transition-all disabled:opacity-40 ${
-                saved ? 'bg-emerald-500 text-white' : 'bg-brand text-white hover:opacity-90 shadow-sm shadow-primary/20'
-              }`}>
+              className={`ui-btn ui-btn-primary ${saved ? 'is-done' : ''}`}>
               {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <CheckCheck className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
               {saved ? 'Đã lưu' : 'Lưu & áp dụng'}
             </button>

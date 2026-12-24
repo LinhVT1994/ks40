@@ -83,13 +83,13 @@ export default function BookEditorClient({ book }: { book: Book }) {
           <Link
             href={`/books/${book.slug}`}
             target="_blank"
-            className="flex items-center gap-2 px-6 py-3 bg-white dark:bg-white/5 text-zinc-600 dark:text-slate-300 rounded-2xl text-xs font-bold uppercase tracking-wider hover:bg-zinc-50 dark:hover:bg-white/10 transition-all border border-zinc-200 dark:border-white/5 shadow-sm shrink-0"
+            className="ui-btn"
           >
             <Play className="w-3.5 h-3.5 fill-current" /> Xem Landing page
           </Link>
           <Link 
             href={`/admin/books/${book.id}/chapters/new`}
-            className="flex items-center gap-2 px-6 py-3 bg-brand text-white text-sm font-bold rounded-2xl hover:bg-brand/90 hover:shadow-lg hover:shadow-primary/20 transition-all shrink-0"
+            className="ui-btn ui-btn-primary"
           >
             <Plus className="w-4 h-4" /> Thêm chương mới
           </Link>
@@ -150,7 +150,7 @@ export default function BookEditorClient({ book }: { book: Book }) {
               <div className="w-40 shrink-0 flex items-center justify-end gap-1 pr-2">
                 <Link
                   href={editHref(chapter.id)}
-                  className="p-2 rounded-xl text-zinc-500 hover:text-primary hover:bg-primary/5 transition-all"
+                  className="ui-icon-btn"
                   title={book.format === 'DESIGN' ? 'Thiết kế trong Studio sách' : book.format === 'LATEX' ? 'Viết bằng LaTeX' : 'Viết nội dung (Markdown)'}
                 >
                   {book.format === 'DESIGN' ? <Palette className="w-4 h-4" /> : book.format === 'LATEX' ? <Sigma className="w-4 h-4" /> : <Edit2 className="w-4 h-4" />}
@@ -158,7 +158,7 @@ export default function BookEditorClient({ book }: { book: Book }) {
                 {book.format !== 'MARKDOWN' && (
                   <Link
                     href={`/admin/books/${book.id}/chapters/${chapter.id}`}
-                    className="p-2 rounded-xl text-zinc-500 hover:text-primary hover:bg-primary/5 transition-all"
+                    className="ui-icon-btn"
                     title="Tên chương"
                   >
                     <Settings2 className="w-4 h-4" />
@@ -166,7 +166,7 @@ export default function BookEditorClient({ book }: { book: Book }) {
                 )}
                 <button
                   onClick={(e) => handleDelete(chapter.id, e)}
-                  className="p-2 rounded-xl text-zinc-500 hover:text-rose-500 hover:bg-rose-500/5 transition-all"
+                  className="ui-icon-btn is-danger"
                   title="Xóa chương này"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -182,7 +182,7 @@ export default function BookEditorClient({ book }: { book: Book }) {
               </div>
               <h3 className="text-xl font-semibold text-zinc-800 dark:text-white tracking-tight">Lộ trình chương đang trống</h3>
               <p className="text-sm font-medium text-zinc-500 mt-3 mb-10 max-w-sm mx-auto leading-relaxed">Cuốn sách này chưa có chương nào. Hãy bắt đầu xây dựng cấu trúc nội dung để giúp học viên dễ dàng theo dõi nhé.</p>
-              <Link href={`/admin/books/${book.id}/chapters/new`} className="inline-flex items-center gap-3 px-10 py-4 rounded-3xl bg-brand text-white hover:bg-brand/95 transition-all font-semibold text-xs uppercase tracking-widest shadow-2xl shadow-primary/30 hover:-translate-y-1">
+              <Link href={`/admin/books/${book.id}/chapters/new`} className="ui-btn ui-btn-primary">
                 <Plus className="w-5 h-5" /> Bắt đầu tạo ngay
               </Link>
             </div>

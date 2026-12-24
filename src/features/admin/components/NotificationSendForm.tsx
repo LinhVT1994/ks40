@@ -115,7 +115,7 @@ export default function NotificationSendForm({
   if (!open && !alwaysOpen) {
     return (
       <button onClick={() => setOpen(true)}
-        className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-brand text-white text-sm font-bold hover:opacity-90 transition-opacity shadow-sm shadow-primary/20">
+        className="ui-btn ui-btn-primary">
         <Plus className="w-4 h-4" /> Gửi thông báo
       </button>
     );
@@ -123,7 +123,7 @@ export default function NotificationSendForm({
 
   const selectedUsers = users.filter(u => form.userIds.includes(u.id));
 
-  const inputCls = 'w-full px-4 py-3 text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary dark:text-white placeholder:text-zinc-500 transition-all';
+  const inputCls = 'ui-control';
 
   return (
     <div className="bg-white dark:bg-white/[0.02] border border-zinc-300 dark:border-white/10 rounded-2xl p-6 space-y-5">
@@ -132,7 +132,7 @@ export default function NotificationSendForm({
       <div className="flex items-center justify-between">
         <h3 className="text-base font-bold text-zinc-800 dark:text-white">Soạn thông báo</h3>
         {!alwaysOpen && (
-          <button onClick={() => setOpen(false)} className="p-1 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors">
+          <button onClick={() => setOpen(false)} className="ui-icon-btn">
             <X className="w-4 h-4" />
           </button>
         )}
@@ -148,11 +148,7 @@ export default function NotificationSendForm({
             { key: 'users',     label: 'Người dùng cụ thể', icon: User  },
           ] as const).map(t => (
             <button key={t.key} type="button" onClick={() => set('target', t.key)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 text-sm font-semibold transition-all w-fit ${
-                form.target === t.key
-                  ? 'border-primary bg-primary/5 text-primary'
-                  : 'border-zinc-300 dark:border-white/10 text-zinc-500 bg-zinc-50 dark:bg-white/5 hover:border-zinc-300'
-              }`}>
+              className={`ui-chip ${form.target === t.key ? 'is-active' : ''}`}>
               <t.icon className="w-4 h-4 shrink-0" />{t.label}
             </button>
           ))}
@@ -168,9 +164,7 @@ export default function NotificationSendForm({
             const isActive = form.type === key;
             return (
               <button key={key} type="button" onClick={() => set('type', key)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 text-sm font-semibold transition-all w-fit ${
-                  isActive ? `${c.bg} ${c.color} border-transparent` : 'border-zinc-300 dark:border-white/10 text-zinc-500 bg-zinc-50 dark:bg-white/5 hover:border-zinc-300'
-                }`}>
+                className={`ui-chip ${isActive ? 'is-active' : ''}`}>
                 <TIcon className="w-4 h-4 shrink-0" />{c.label}
               </button>
             );
@@ -187,7 +181,7 @@ export default function NotificationSendForm({
           <div ref={mentionRef} className="relative">
             <div
               onClick={() => inputRef.current?.focus()}
-              className="min-h-[44px] flex flex-wrap gap-1.5 items-center px-3 py-2 bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl cursor-text focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-all">
+              className="ui-control-box flex-wrap cursor-text">
               {selectedUsers.map(u => (
                 <span key={u.id} className="flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-semibold shrink-0">
                   @{u.name}
@@ -203,7 +197,7 @@ export default function NotificationSendForm({
                 onChange={handleMentionInput}
                 onKeyDown={handleMentionKey}
                 placeholder={selectedUsers.length === 0 ? 'Gõ @ để tìm người dùng...' : '@'}
-                className="flex-1 min-w-[140px] bg-transparent outline-none text-sm text-zinc-700 dark:text-white placeholder:text-zinc-500"
+                className="!min-w-[140px]"
               />
             </div>
 
@@ -264,9 +258,7 @@ export default function NotificationSendForm({
         </p>
         <button onClick={handleSend}
           disabled={!form.title.trim() || (form.target === 'users' && !form.userIds.length) || isPending}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-            done ? 'bg-emerald-500 text-white' : 'bg-brand text-white hover:opacity-90'
-          }`}>
+          className={`ui-btn ui-btn-primary ${done ? 'is-done' : ''}`}>
           {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : done ? <CheckCheck className="w-4 h-4" /> : <Send className="w-4 h-4" />}
           {isPending ? 'Đang gửi...' : done ? 'Đã gửi!' : 'Gửi ngay'}
         </button>

@@ -19,7 +19,7 @@ const AUDIENCES: { id: ArticleAudience; label: string; hint: string; icon: typeo
   { id: 'PREMIUM', label: 'Premium', hint: 'Chỉ hội viên trả phí', icon: Lock },
 ];
 
-const field = 'w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-primary/50 focus:ring-2 focus:ring-primary/15 dark:border-white/10 dark:bg-white/5 dark:text-white';
+const field = 'ui-control';
 const label = 'mb-2 block text-sm font-semibold text-zinc-800 dark:text-white';
 
 export default function BookCreateClient() {
@@ -76,7 +76,7 @@ export default function BookCreateClient() {
     <form onSubmit={e => { e.preventDefault(); submit(); }} className="pb-24">
       <div className="mb-8 flex items-center gap-3">
         <Link href="/admin/books" aria-label="Về danh sách sách"
-          className="rounded-xl p-2 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/5 dark:hover:text-white">
+          className="ui-icon-btn">
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <div className="min-w-0 flex-1">
@@ -84,9 +84,9 @@ export default function BookCreateClient() {
           <p className="mt-0.5 text-sm text-zinc-500">Đặt tên, chọn cách viết, rồi thêm chương.</p>
         </div>
         <div className="hidden gap-2 sm:flex">
-          <Link href="/admin/books" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-100 dark:text-slate-300 dark:hover:bg-white/5">Huỷ</Link>
+          <Link href="/admin/books" className="ui-btn ui-btn-ghost">Huỷ</Link>
           <button type="submit" disabled={pending}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand/90 disabled:opacity-60">
+            className="ui-btn ui-btn-primary">
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}{pending ? 'Đang tạo…' : 'Tạo sách'}
           </button>
         </div>
@@ -99,7 +99,7 @@ export default function BookCreateClient() {
           <div>
             <label htmlFor="book-title" className={label}>Tên sách <span className="text-rose-500">*</span></label>
             <input id="book-title" autoFocus value={form.title} onChange={e => set('title', e.target.value)}
-              placeholder="VD: Xác suất qua ví dụ" className={`${field} py-3 text-base`} />
+              placeholder="VD: Xác suất qua ví dụ" className={`${field} text-base`} />
             <p className="mt-1.5 truncate text-xs text-zinc-400">
               Địa chỉ: <span className="font-mono">/books/{form.slug || 'ten-sach'}</span>
             </p>
@@ -124,9 +124,7 @@ export default function BookCreateClient() {
                 const on = form.audience === a.id;
                 return (
                   <button key={a.id} type="button" onClick={() => set('audience', a.id)} aria-pressed={on}
-                    className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition ${on
-                      ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                      : 'border-zinc-200 bg-white hover:border-primary/40 dark:border-white/10 dark:bg-white/5'}`}>
+                    className={`ui-option flex items-center gap-3 ${on ? 'is-active' : ''}`}>
                     <a.icon className={`h-4 w-4 shrink-0 ${on ? 'text-primary' : 'text-zinc-400'}`} />
                     <span className="min-w-0">
                       <span className={`block text-sm font-semibold ${on ? 'text-primary' : 'text-zinc-800 dark:text-white'}`}>{a.label}</span>
@@ -138,17 +136,16 @@ export default function BookCreateClient() {
             </div>
           </fieldset>
 
-          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white px-4 py-3.5 dark:border-white/10 dark:bg-white/5">
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white px-4 py-3.5 dark:border-white/10 dark:bg-white/5">
             <span>
               <span className="block text-sm font-semibold text-zinc-800 dark:text-white">Đăng ngay</span>
               <span className="block text-xs text-zinc-500">Tắt để giữ làm nháp; chỉ quản trị viên thấy cho tới khi đăng.</span>
             </span>
-            <input type="checkbox" checked={form.published} onChange={e => set('published', e.target.checked)} className="peer sr-only" />
-            <span aria-hidden className="relative h-6 w-11 shrink-0 rounded-full bg-zinc-200 transition peer-checked:bg-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 dark:bg-white/10 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
-          </label>
+            <button type="button" role="switch" aria-checked={form.published} aria-label="Đăng ngay" onClick={() => set('published', !form.published)} className="ui-switch" />
+          </div>
 
           <button type="submit" disabled={pending}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand/90 disabled:opacity-60 sm:hidden">
+            className="ui-btn ui-btn-primary w-full sm:hidden">
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}{pending ? 'Đang tạo…' : 'Tạo sách'}
           </button>
         </div>
@@ -173,17 +170,17 @@ export default function BookCreateClient() {
 
             <div className="mx-auto mt-3 flex w-48 gap-2 sm:w-56 lg:w-full">
               <button type="button" onClick={() => coverRef.current?.click()} disabled={uploading}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:border-primary/40 hover:text-primary disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
+                className="ui-btn ui-btn-sm flex-1">
                 <ImagePlus className="h-3.5 w-3.5" /> {form.cover ? 'Đổi ảnh' : 'Tải ảnh lên'}
               </button>
               {form.cover ? (
                 <button type="button" onClick={() => set('cover', '')} disabled={uploading} aria-label="Bỏ ảnh bìa" title="Bỏ ảnh bìa"
-                  className="rounded-lg border border-zinc-200 bg-white px-2.5 text-zinc-500 transition hover:border-rose-300 hover:text-rose-600 dark:border-white/10 dark:bg-white/5">
+                  className="ui-icon-btn is-danger">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               ) : (
                 <button type="button" onClick={() => setLinkOpen(o => !o)} aria-expanded={linkOpen} aria-label="Dán link ảnh" title="Dán link ảnh"
-                  className="rounded-lg border border-zinc-200 bg-white px-2.5 text-zinc-500 transition hover:border-primary/40 hover:text-primary dark:border-white/10 dark:bg-white/5">
+                  className="ui-icon-btn">
                   <LinkIcon className="h-3.5 w-3.5" />
                 </button>
               )}
@@ -192,7 +189,7 @@ export default function BookCreateClient() {
               <input type="url" autoFocus placeholder="https://… (link ảnh)" aria-label="Link ảnh bìa"
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); const v = e.currentTarget.value.trim(); if (/^https:\/\//.test(v)) { set('cover', v); setLinkOpen(false); } } }}
                 onBlur={e => { const v = e.currentTarget.value.trim(); if (/^https:\/\//.test(v)) { set('cover', v); setLinkOpen(false); } }}
-                className={`${field} mx-auto mt-2 block w-48 text-xs sm:w-56 lg:w-full`} />
+                className={`${field} mx-auto mt-2 block w-48 sm:w-56 lg:w-full`} />
             )}
             <p className="mx-auto mt-3 w-48 text-xs leading-relaxed text-zinc-400 sm:w-56 lg:w-full">
               Không có ảnh bìa thì Lenote dùng trang đầu của chương đầu. Ảnh dọc 3:4 là đẹp nhất.

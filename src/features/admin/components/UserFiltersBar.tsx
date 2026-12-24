@@ -18,7 +18,7 @@ interface Props {
   counts: { all: number; Admin: number; Premium: number; Member: number; active: number; locked: number };
 }
 
-const selectClass = 'px-3 py-2.5 text-sm font-semibold bg-white dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-2xl outline-none focus:ring-2 focus:ring-primary/20 dark:text-white text-zinc-700 cursor-pointer';
+const selectClass = 'ui-control w-auto';
 
 export default function UserFiltersBar({
   search, onSearchChange, activeRole, onRoleChange, activeStatus, onStatusChange, sortKey, onSortChange, counts,
@@ -31,10 +31,10 @@ export default function UserFiltersBar({
           value={search}
           onChange={e => onSearchChange(e.target.value)}
           placeholder="Tìm theo tên, email..."
-          className="w-full pl-9 pr-4 py-2.5 text-sm bg-white dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-2xl outline-none focus:ring-2 focus:ring-primary/20 dark:text-white placeholder:text-zinc-500"
+          className="ui-control ui-control-search"
         />
       </div>
-      <div className="md:ml-auto flex items-center gap-3">
+      <div className="md:ml-auto flex flex-wrap items-center gap-3">
         <select value={activeRole} onChange={e => onRoleChange(e.target.value as RoleFilter)} className={selectClass}>
           <option value="all">Tất cả vai trò ({counts.all})</option>
           <option value="Admin">Admin ({counts.Admin})</option>

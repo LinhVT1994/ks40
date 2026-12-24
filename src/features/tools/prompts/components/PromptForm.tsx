@@ -28,7 +28,7 @@ const STATUS_LABEL: Partial<Record<ArticleStatus, string>> = {
   DRAFT: 'Nháp', PENDING: 'Chờ duyệt', PUBLISHED: 'Đã đăng', REJECTED: 'Chưa duyệt',
 };
 
-const FIELD = 'block w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[15px] text-zinc-800 outline-none transition placeholder:text-zinc-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-white/10 dark:bg-white/5 dark:text-white';
+const FIELD = 'ui-control';
 const LABEL = 'mb-1.5 flex items-center justify-between gap-3 text-sm font-medium text-zinc-700 dark:text-slate-200';
 const HINT = 'mt-1.5 text-[13px] text-zinc-500 dark:text-slate-400';
 const NEW_VARIABLE = 'Tên chỗ trống';
@@ -134,7 +134,7 @@ export default function PromptForm({ initial, topics, tasks, admin = false, done
     router.refresh();
   });
 
-  const btn = 'inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm transition disabled:opacity-60';
+  const btn = 'ui-btn';
 
   return (
     <form onSubmit={e => { e.preventDefault(); save(admin ? status : 'PENDING'); }}
@@ -172,7 +172,7 @@ export default function PromptForm({ initial, topics, tasks, admin = false, done
               <span className="flex items-center gap-3">
                 {count(body.length, PROMPT_LIMITS.body)}
                 <button type="button" onClick={insertVariable}
-                  className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/5 px-2 py-1 text-xs font-medium text-primary transition hover:bg-primary/10">
+                  className="ui-btn ui-btn-sm">
                   <Braces className="h-3.5 w-3.5" />Chèn chỗ trống
                 </button>
               </span>
@@ -255,16 +255,16 @@ export default function PromptForm({ initial, topics, tasks, admin = false, done
 
         <div className="sticky bottom-3 z-10 flex flex-row-reverse flex-wrap items-center gap-2 rounded-2xl border border-zinc-200/80 bg-white/90 p-3 shadow-lg shadow-zinc-900/5 backdrop-blur dark:border-white/10 dark:bg-slate-900/90">
           {admin ? (
-            <button type="submit" disabled={pending} className={`${btn} bg-brand font-bold text-white hover:bg-brand/90`}>
+            <button type="submit" disabled={pending} className={`${btn} ui-btn-primary`}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}Lưu
             </button>
           ) : (
             <>
-              <button type="submit" disabled={pending} className={`${btn} bg-brand font-bold text-white hover:bg-brand/90`}>
+              <button type="submit" disabled={pending} className={`${btn} ui-btn-primary`}>
                 {pending && <Loader2 className="h-4 w-4 animate-spin" />}Gửi duyệt
               </button>
               <button type="button" disabled={pending} onClick={() => save('DRAFT')}
-                className={`${btn} border border-zinc-300 font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5`}>
+                className={`${btn}`}>
                 Lưu nháp
               </button>
             </>
@@ -277,7 +277,7 @@ export default function PromptForm({ initial, topics, tasks, admin = false, done
                 <button type="button" onClick={() => setConfirmDelete(false)} className="text-zinc-500 hover:underline">Thôi</button>
               </span>
             ) : (
-              <button type="button" onClick={() => setConfirmDelete(true)} className="mr-auto inline-flex items-center gap-1.5 px-2 text-sm text-zinc-500 hover:text-rose-600">
+              <button type="button" onClick={() => setConfirmDelete(true)} className="ui-btn ui-btn-danger mr-auto">
                 <Trash2 className="h-4 w-4" />Xoá
               </button>
             )
@@ -291,7 +291,7 @@ export default function PromptForm({ initial, topics, tasks, admin = false, done
             <textarea value={note} onChange={e => setNote(e.target.value)} rows={3} maxLength={500}
               placeholder="Lý do và gợi ý sửa, người viết sẽ thấy ghi chú này" className={FIELD} />
             <button type="button" onClick={reject} disabled={pending || !note.trim()}
-              className="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:opacity-50">
+              className="ui-btn ui-btn-danger-solid">
               Từ chối và báo cho người viết
             </button>
           </div>

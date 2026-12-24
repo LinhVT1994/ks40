@@ -59,7 +59,7 @@ export default function CommentDetailModal({ comment, onClose, onToggleStatus, o
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-zinc-500 hover:text-zinc-600 dark:hover:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+            className="ui-icon-btn"
           >
             <X className="w-4 h-4" />
           </button>
@@ -106,21 +106,21 @@ export default function CommentDetailModal({ comment, onClose, onToggleStatus, o
         <div className="flex items-center gap-2 px-6 py-4 border-t border-zinc-200 dark:border-white/5 bg-zinc-50/50 dark:bg-white/[0.01] rounded-b-2xl">
           <button
             onClick={() => { onToggleStatus(comment.id, comment.status); onClose(); }}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl border border-zinc-300 dark:border-white/10 text-zinc-600 dark:text-slate-400 hover:bg-white dark:hover:bg-white/5 transition-colors"
+            className="ui-btn"
           >
             {comment.status === 'visible' ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             {comment.status === 'visible' ? 'Ẩn bình luận' : 'Hiện bình luận'}
           </button>
           <button
             onClick={() => { onMarkSpam(comment.id); onClose(); }}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl border border-amber-200 dark:border-amber-500/20 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-colors"
+            className="ui-btn"
           >
             <ShieldAlert className="w-4 h-4" />
             Đánh dấu spam
           </button>
           <button
             onClick={handleDelete}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors ml-auto"
+            className="ui-btn ui-btn-danger ml-auto"
           >
             <Trash2 className="w-4 h-4" />
             Xóa

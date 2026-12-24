@@ -186,12 +186,12 @@ export default function DocumentsClient({
               defaultValue={searchParams.get('search') ?? ''}
               placeholder="Tìm kiếm bài viết..."
               onKeyDown={e => { if (e.key === 'Enter') updateParam('search', (e.target as HTMLInputElement).value); }}
-              className="w-full pl-9 pr-4 py-2.5 text-sm bg-white dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-2xl outline-none focus:ring-2 focus:ring-primary/20 dark:text-white placeholder:text-zinc-500"
+              className="ui-control ui-control-search"
             />
           </div>
           <button 
             onClick={() => setShowFilters(!showFilters)}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-bold transition-all cursor-pointer rounded-xl border ${showFilters ? 'bg-primary/10 text-primary border-primary/20' : 'text-zinc-500 bg-white dark:bg-white/5 border-zinc-300 dark:border-white/10 hover:border-zinc-300'}`}
+            className={`ui-btn ${showFilters ? 'text-primary' : ''}`} aria-expanded={showFilters}
           >
             <Filter className="w-4 h-4" /> Lọc nâng cao
             <ChevronDown className={`w-4 h-4 ml-1 transition-transform duration-200 ${showFilters ? 'rotate-180' : ''}`} />
@@ -206,7 +206,7 @@ export default function DocumentsClient({
                 <select
                   defaultValue={searchParams.get('topicId') ?? ''}
                   onChange={e => updateParam('topicId', e.target.value)}
-                  className="w-full px-4 py-2.5 text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 dark:text-white"
+                  className="ui-control"
                 >
                   <option value="">Tất cả chủ đề</option>
                   {topics.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
@@ -217,7 +217,7 @@ export default function DocumentsClient({
                 <select
                   defaultValue={searchParams.get('status') ?? ''}
                   onChange={e => updateParam('status', e.target.value)}
-                  className="w-full px-4 py-2.5 text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 dark:text-white"
+                  className="ui-control"
                 >
                   <option value="">Tất cả trạng thái</option>
                   <option value="PUBLISHED">Đã đăng</option>
@@ -230,7 +230,7 @@ export default function DocumentsClient({
               <div className="flex items-end">
                 <button
                   onClick={() => { router.push(pathname); setShowFilters(false); }}
-                  className="w-full py-2.5 text-sm font-bold text-zinc-500 hover:text-zinc-800 dark:hover:text-white border border-zinc-300 dark:border-white/10 rounded-xl transition-all"
+                  className="ui-btn w-full"
                 >
                   Xóa lọc
                 </button>
@@ -291,7 +291,7 @@ export default function DocumentsClient({
                     <Tooltip label="Thao tác nhanh">
                       <button 
                         onClick={(e) => handleMoreClick(e, doc)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink transition-colors cursor-pointer"
+                        className="ui-icon-btn"
                       >
                         <MoreVertical className="w-4 h-4" />
                       </button>
@@ -346,9 +346,7 @@ export default function DocumentsClient({
                     <button
                       key={b.value}
                       onClick={() => toggleBadge(b.value)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        approveBadges.includes(b.value) ? `${b.color} text-white` : 'bg-zinc-100 dark:bg-white/5 text-zinc-500 dark:text-slate-400'
-                      }`}
+                      className={`ui-chip ${approveBadges.includes(b.value) ? 'is-active' : ''}`}
                     >
                       {b.label}
                     </button>
@@ -362,7 +360,7 @@ export default function DocumentsClient({
                     <button
                       key={a}
                       onClick={() => setApproveAudience(a)}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${approveAudience === a ? AUDIENCE_CONFIG[a].className + ' ring-2 ring-current ring-offset-1' : 'bg-zinc-100 dark:bg-white/5 text-zinc-500'}`}
+                      className={`ui-chip flex-1 ${approveAudience === a ? 'is-active' : ''}`}
                     >
                       {AUDIENCE_CONFIG[a].label}
                     </button>
@@ -374,12 +372,12 @@ export default function DocumentsClient({
               <button 
                 onClick={handleApprove} 
                 disabled={isPending}
-                className="flex-1 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-sm font-bold shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
+                className="ui-btn ui-btn-primary flex-1"
               >
                 {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                 Xác nhận Duyệt
               </button>
-              <button onClick={() => setApproveDoc(null)} className="px-6 py-3 rounded-2xl text-sm font-bold text-zinc-500 hover:bg-zinc-100 transition-colors">Đóng</button>
+              <button onClick={() => setApproveDoc(null)} className="ui-btn ui-btn-ghost">Đóng</button>
             </div>
           </div>
         </div>
@@ -401,11 +399,11 @@ export default function DocumentsClient({
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
                 placeholder="Ví dụ: Nội dung chưa phù hợp, thiếu hình ảnh minh họa..."
-                className="w-full h-32 px-4 py-3 text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-2xl outline-none focus:ring-2 focus:ring-amber-500/20 dark:text-white resize-none"
+                className="ui-control h-32 resize-none"
               />
             </div>
             <div className="flex gap-3">
-              <button onClick={() => setRejectingDoc(null)} className="flex-1 py-3 rounded-2xl text-sm font-bold text-zinc-500 hover:bg-zinc-100 transition-colors">Hủy bỏ</button>
+              <button onClick={() => setRejectingDoc(null)} className="ui-btn ui-btn-ghost flex-1">Hủy bỏ</button>
               <button
                 disabled={!rejectionReason.trim() || isPending}
                 onClick={async () => {
@@ -414,7 +412,7 @@ export default function DocumentsClient({
                     if (res.success) { toast.success('Đã từ chối bài viết'); setRejectingDoc(null); setRejectionReason(''); } else { toast.error(res.error); }
                   });
                 }}
-                className="flex-1 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl text-sm font-bold shadow-lg shadow-amber-500/20 transition-all disabled:opacity-50"
+                className="ui-btn ui-btn-primary flex-1"
               >
                 Gửi phản hồi
               </button>
@@ -432,17 +430,17 @@ export default function DocumentsClient({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="space-y-0.5">
-            <Link href={`/article/${menu.doc.slug}`} target="_blank" className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-bold text-zinc-600 dark:text-slate-300 hover:bg-primary/10 hover:text-primary transition-colors">
+            <Link href={`/article/${menu.doc.slug}`} target="_blank" className="ui-menu-item">
               <ExternalLink className="w-4 h-4" /> Xem bài viết
             </Link>
-            <Link href={`/admin/articles/${menu.doc.id}/edit`} className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-bold text-zinc-600 dark:text-slate-300 hover:bg-primary/10 hover:text-primary transition-colors">
+            <Link href={`/admin/articles/${menu.doc.id}/edit`} className="ui-menu-item">
               <Edit2 className="w-4 h-4" /> Chỉnh sửa
             </Link>
             <div className="h-px bg-zinc-100 dark:bg-white/5 my-1" />
             
             {/* Quick Edit: Status */}
             <div className="relative group/sub">
-              <button className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-bold text-zinc-600 dark:text-slate-300 hover:bg-primary/10 hover:text-primary transition-colors">
+              <button className="ui-menu-item justify-between">
                 <div className="flex items-center gap-2.5">
                   <CheckCircle className="w-4 h-4" /> Trạng thái
                 </div>
@@ -458,7 +456,7 @@ export default function DocumentsClient({
                       key={s}
                       id={`quick-status-${s}`}
                       onClick={() => { handleQuickUpdate(menu.doc!.id, { status: s }); setMenu({ ...menu, visible: false }); }}
-                      className={`w-full text-left px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider hover:bg-primary/10 hover:text-primary transition-colors ${(menu.doc?.status as any) === s ? 'text-primary bg-primary/5' : 'text-zinc-500'}`}
+                      className={`ui-menu-item ${(menu.doc?.status as any) === s ? 'is-active' : ''}`}
                     >
                       {(s as string) === 'PUBLISHED' ? 'Đã đăng' : (s as string) === 'DRAFT' ? 'Nháp' : (s as string) === 'PENDING' ? 'Chờ duyệt' : 'Từ chối'}
                     </button>
@@ -469,7 +467,7 @@ export default function DocumentsClient({
 
             {/* Quick Edit: Audience */}
             <div className="relative group/sub">
-              <button className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-bold text-zinc-600 dark:text-slate-300 hover:bg-primary/10 hover:text-primary transition-colors">
+              <button className="ui-menu-item justify-between">
                 <div className="flex items-center gap-2.5">
                   <Eye className="w-4 h-4" /> Quyền truy cập
                 </div>
@@ -485,7 +483,7 @@ export default function DocumentsClient({
                       key={a}
                       id={`quick-audience-${a}`}
                       onClick={() => { handleQuickUpdate(menu.doc!.id, { audience: a }); setMenu({ ...menu, visible: false }); }}
-                      className={`w-full text-left px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider hover:bg-primary/10 hover:text-primary transition-colors ${(menu.doc as any)?.audience === a ? 'text-primary bg-primary/5' : 'text-zinc-500'}`}
+                      className={`ui-menu-item ${(menu.doc as any)?.audience === a ? 'is-active' : ''}`}
                     >
                       {AUDIENCE_CONFIG[a]?.label ?? a}
                     </button>
@@ -498,16 +496,16 @@ export default function DocumentsClient({
             {(menu.doc.status as any) === 'PENDING' ? (
               <>
                 <div className="h-px bg-zinc-100 dark:bg-white/5 my-1" />
-                <button onClick={() => { openApproveModal(menu.doc!); setMenu({ ...menu, visible: false }); }} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-bold text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors">
+                <button onClick={() => { openApproveModal(menu.doc!); setMenu({ ...menu, visible: false }); }} className="ui-menu-item text-emerald-600">
                   <CheckCircle className="w-4 h-4" /> Duyệt & Đăng bài
                 </button>
-                <button onClick={() => { setRejectingDoc(menu.doc!); setMenu({ ...menu, visible: false }); }} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-bold text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-colors">
+                <button onClick={() => { setRejectingDoc(menu.doc!); setMenu({ ...menu, visible: false }); }} className="ui-menu-item text-amber-600">
                   <XCircle className="w-4 h-4" /> Từ chối duyệt
                 </button>
               </>
             ) : null}
             <div className="h-px border-t border-dashed border-zinc-300 dark:border-white/10 my-1 ml-3 mr-3" />
-            <button onClick={() => { handleDelete(menu.doc!.id); setMenu({ ...menu, visible: false }); }} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
+            <button onClick={() => { handleDelete(menu.doc!.id); setMenu({ ...menu, visible: false }); }} className="ui-menu-item is-danger">
               <Trash2 className="w-4 h-4" /> Xoá bài viết
             </button>
           </div>

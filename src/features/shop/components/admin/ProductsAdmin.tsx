@@ -7,7 +7,6 @@ import { Eye, EyeOff, FolderTree, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { setProductHiddenAction, type AdminProductRow } from '../../actions/admin';
 import { formatVnd } from '@/features/consultations/lib/payment';
-import { fieldClass } from '@/features/consultations/components/dialog-ui';
 import { cn } from '@/lib/utils';
 
 const STATUS: Record<AdminProductRow['status'], [string, string]> = {
@@ -31,8 +30,7 @@ function Toggle({ p }: { p: AdminProductRow }) {
   };
   if (isPending) return <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />;
   return (
-    <button type="button" onClick={run} className={cn('inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap border',
-      hide ? 'border-zinc-300 text-zinc-600 hover:text-rose-600 hover:border-rose-300 dark:border-white/10' : 'border-primary/30 text-primary')}>
+    <button type="button" onClick={run} className={cn('ui-btn ui-btn-sm', !hide && 'text-primary')}>
       {hide ? <><EyeOff className="w-3.5 h-3.5" /> Ẩn</> : <><Eye className="w-3.5 h-3.5" /> Mở lại</>}
     </button>
   );
@@ -49,10 +47,10 @@ export default function ProductsAdmin({ rows, q }: { rows: AdminProductRow[]; q:
           <p className="text-sm text-zinc-500 mt-1">Sản phẩm do người bán đăng. Ẩn sản phẩm vi phạm; cấp quyền bán trong Người dùng → Chỉnh sửa.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-        <Link href="/admin/products/categories" className="ui-button ui-button-secondary h-9"><FolderTree className="w-4 h-4" /> Danh mục</Link>
+        <Link href="/admin/products/categories" className="ui-btn"><FolderTree className="w-4 h-4" /> Danh mục</Link>
         <form onSubmit={e => { e.preventDefault(); router.replace(`/admin/products${search.trim() ? `?q=${encodeURIComponent(search.trim())}` : ''}`); }} className="relative">
           <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Tên sản phẩm hoặc người bán" aria-label="Tìm sản phẩm" className={cn(fieldClass, 'h-9 w-64 pl-9')} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Tên sản phẩm hoặc người bán" aria-label="Tìm sản phẩm" className={'ui-control ui-control-search w-64'} />
         </form>
         </div>
       </div>

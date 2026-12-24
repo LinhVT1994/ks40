@@ -10,7 +10,7 @@ import {
   type AdminPaymentRow, type PaymentQueue,
 } from '../../actions/payment-admin';
 import { BANKS, bankOf, formatVnd, normalizeAccountName, vietQrUrl, type PaymentAccount } from '../../lib/payment';
-import { Select, fieldClass } from '../dialog-ui';
+import { Select } from '../dialog-ui';
 import type { AdminEarnings } from '../../actions/earnings';
 import EarningsAdmin from './EarningsAdmin';
 import OrdersAdmin from '@/features/shop/components/admin/OrdersAdmin';
@@ -48,7 +48,7 @@ function AccountCard({ account }: { account: PaymentAccount | null }) {
           <p className="text-sm text-zinc-500 mt-0.5">Người đặt lịch tư vấn có phí chuyển khoản vào tài khoản này, kèm mã thanh toán.</p>
         </div>
         {account && !editing && (
-          <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-zinc-300 dark:border-white/10 text-xs font-semibold text-zinc-700 dark:text-slate-200 hover:border-primary/50">
+          <button type="button" onClick={() => setEditing(true)} className="ui-btn ui-btn-sm">
             <Pencil className="w-3.5 h-3.5" /> Sửa
           </button>
         )}
@@ -65,16 +65,16 @@ function AccountCard({ account }: { account: PaymentAccount | null }) {
           </div>
           <div>
             <label htmlFor="pa-number" className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-slate-300">Số tài khoản</label>
-            <input id="pa-number" inputMode="numeric" value={draft.accountNumber} onChange={e => setDraft(d => ({ ...d, accountNumber: e.target.value.replace(/\D/g, '') }))} className={cn(fieldClass, 'tabular-nums')} />
+            <input id="pa-number" inputMode="numeric" value={draft.accountNumber} onChange={e => setDraft(d => ({ ...d, accountNumber: e.target.value.replace(/\D/g, '') }))} className={'ui-control tabular-nums'} />
           </div>
           <div>
             <label htmlFor="pa-name" className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-slate-300">Chủ tài khoản</label>
             <input id="pa-name" value={draft.accountName} onChange={e => setDraft(d => ({ ...d, accountName: e.target.value }))} onBlur={() => setDraft(d => ({ ...d, accountName: normalizeAccountName(d.accountName) }))}
-              placeholder="NGUYEN VAN A" className={cn(fieldClass, 'uppercase')} />
+              placeholder="NGUYEN VAN A" className={'ui-control uppercase'} />
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2">
-            {account && <button type="button" onClick={() => { setDraft(account); setEditing(false); }} className="h-9 px-3 rounded-lg text-sm text-zinc-600 hover:bg-zinc-100 dark:hover:bg-white/5">Hủy</button>}
-            <button type="button" onClick={save} disabled={isPending} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-brand text-white text-sm font-semibold disabled:opacity-50">
+            {account && <button type="button" onClick={() => { setDraft(account); setEditing(false); }} className="ui-btn ui-btn-ghost">Hủy</button>}
+            <button type="button" onClick={save} disabled={isPending} className="ui-btn ui-btn-primary">
               {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Lưu tài khoản
             </button>
           </div>
@@ -125,15 +125,15 @@ function Actions({ r }: { r: AdminPaymentRow }) {
       {(r.status === 'AWAITING_PAYMENT' || late) && (
         <>
           <button type="button" onClick={() => { if (confirm(`Xác nhận đã nhận ${formatVnd(r.amount)} với nội dung ${r.code}?`)) run(() => confirmPaymentAction(r.id), late ? 'Đã ghi nhận, chuyển sang cần hoàn tiền' : 'Đã xác nhận, yêu cầu đã gửi tới tác giả'); }}
-            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-brand text-white text-xs font-semibold whitespace-nowrap"><Check className="w-3.5 h-3.5" /> Đã nhận tiền</button>
+            className="ui-btn ui-btn-primary ui-btn-sm"><Check className="w-3.5 h-3.5" /> Đã nhận tiền</button>
           <button type="button" onClick={() => { const reason = prompt('Lý do (gửi cho người đặt):', 'Không tìm thấy giao dịch chuyển khoản'); if (reason !== null) run(() => rejectPaymentAction(r.id, reason), 'Đã hủy giữ chỗ'); }}
             aria-label="Không tìm thấy giao dịch" title="Không tìm thấy giao dịch"
-            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-zinc-500 hover:text-rose-600 hover:bg-rose-50"><X className="w-4 h-4" /></button>
+            className="ui-icon-btn is-danger"><X className="w-4 h-4" /></button>
         </>
       )}
       {needsRefund && (
         <button type="button" onClick={() => { if (confirm(`Đã hoàn ${formatVnd(r.amount)} cho ${r.guest.name}?`)) run(() => markRefundedAction(r.id), 'Đã đánh dấu hoàn tiền'); }}
-          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-zinc-300 text-xs font-semibold text-zinc-700 dark:text-slate-200 dark:border-white/10 whitespace-nowrap"><RotateCcw className="w-3.5 h-3.5" /> Đã hoàn tiền</button>
+          className="ui-btn ui-btn-sm"><RotateCcw className="w-3.5 h-3.5" /> Đã hoàn tiền</button>
       )}
     </div>
   );
@@ -193,7 +193,7 @@ export default function PaymentsClient({ account, queue, q, rows, counts, earnin
           {queue !== 'earnings' && <form onSubmit={e => { e.preventDefault(); router.replace(href(queue, search.trim())); }} className="relative mb-2">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Mã LN/LS/LD/LP…, tên hoặc email" aria-label="Tìm giao dịch"
-              className={cn(fieldClass, 'h-9 w-64 pl-9')} />
+              className={'ui-control ui-control-search w-64'} />
           </form>}
         </div>
 

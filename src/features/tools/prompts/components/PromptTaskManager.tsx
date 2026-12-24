@@ -24,8 +24,8 @@ export default function PromptTaskManager({ tasks }: { tasks: Task[] }) {
     router.refresh();
   });
 
-  const input = 'rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-white/10 dark:bg-white/5 dark:text-white';
-  const iconBtn = 'grid h-8 w-8 place-items-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 disabled:opacity-30 dark:hover:bg-white/10 dark:hover:text-white';
+  const input = 'ui-control';
+  const iconBtn = 'ui-icon-btn';
 
   return (
     <div className="space-y-5">
@@ -33,7 +33,7 @@ export default function PromptTaskManager({ tasks }: { tasks: Task[] }) {
         <input value={label} onChange={e => setLabel(e.target.value)} maxLength={40} placeholder="Tên loại công việc mới, ví dụ: Dịch thuật"
           className={`${input} min-w-[16rem] flex-1`} />
         <button type="submit" disabled={pending || !label.trim()}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand/90 disabled:opacity-50">
+          className="ui-btn ui-btn-primary">
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Thêm
         </button>
       </form>
@@ -47,7 +47,7 @@ export default function PromptTaskManager({ tasks }: { tasks: Task[] }) {
             {editing?.id === t.id ? (
               <form className="flex flex-1 items-center gap-2"
                 onSubmit={e => { e.preventDefault(); run(() => renamePromptTaskAction(t.id, editing.label), () => setEditing(null)); }}>
-                <input autoFocus value={editing.label} maxLength={40} onChange={e => setEditing({ id: t.id, label: e.target.value })} className={`${input} flex-1 py-1.5`} />
+                <input autoFocus value={editing.label} maxLength={40} onChange={e => setEditing({ id: t.id, label: e.target.value })} className={`${input} ui-control-sm flex-1`} />
                 <button type="submit" className={iconBtn} aria-label="Lưu"><Check className="h-4 w-4" /></button>
                 <button type="button" onClick={() => setEditing(null)} className={iconBtn} aria-label="Thôi"><X className="h-4 w-4" /></button>
               </form>
@@ -66,7 +66,7 @@ export default function PromptTaskManager({ tasks }: { tasks: Task[] }) {
                     <button type="button" onClick={() => setConfirm(null)} className="text-zinc-500 hover:underline">Thôi</button>
                   </span>
                 ) : (
-                  <button type="button" onClick={() => setConfirm(t.id)} className={`${iconBtn} hover:!text-rose-600`} aria-label="Xoá"
+                  <button type="button" onClick={() => setConfirm(t.id)} className={`${iconBtn} is-danger`} aria-label="Xoá"
                     title={t._count.prompts ? `${t._count.prompts} prompt sẽ không còn loại công việc` : undefined}>
                     <Trash2 className="h-4 w-4" />
                   </button>

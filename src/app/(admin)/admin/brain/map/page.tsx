@@ -40,8 +40,8 @@ export default async function AdminBrainMapPage({ searchParams }: Props) {
           </div>
           <div className="flex gap-2 text-sm">
             <OpenInBrain user={owner?.id} className="h-auto py-1.5" />
-            {owner && <Link href={`/admin/brain/${owner.id}`} className="rounded-full border border-card-line px-3 py-1.5 font-medium text-ink hover:bg-ink/[0.05]">Dữ liệu của {ownerName}</Link>}
-            {owner && <Link href="/admin/brain/map" className="rounded-full border border-card-line px-3 py-1.5 font-medium text-ink hover:bg-ink/[0.05]">Toàn hệ thống</Link>}
+            {owner && <Link href={`/admin/brain/${owner.id}`} className="ui-btn">Dữ liệu của {ownerName}</Link>}
+            {owner && <Link href="/admin/brain/map" className="ui-btn">Toàn hệ thống</Link>}
           </div>
         </div>
         <PrivacyNote />

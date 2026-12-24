@@ -49,22 +49,16 @@ export default function ArticleEditorSidebar({
             <select
               value={category}
               onChange={(e) => onCategoryChange(e.target.value)}
-              className="text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-primary/20 dark:text-slate-300 cursor-pointer"
+              className="ui-control w-auto"
             >
               <option value="">Chủ đề...</option>
               {categories.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
 
-            <div className="flex items-center bg-zinc-100 dark:bg-white/5 rounded-xl p-1 gap-1">
+            <div className="ui-segmented ui-segmented-sm ui-segmented-solid">
               {(['draft', 'published'] as const).map(s => (
                 <button key={s} onClick={() => onStatusChange(s)}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    status === s
-                      ? s === 'published'
-                        ? 'bg-emerald-500 text-white shadow-sm'
-                        : 'bg-white dark:bg-slate-700 text-zinc-700 dark:text-slate-200 shadow-sm'
-                      : 'text-zinc-500 hover:text-zinc-600 dark:hover:text-slate-300'
-                  }`}>
+                  className={status === s ? 'is-active' : ''}>
                   {s === 'draft' ? 'Nháp' : 'Xuất bản'}
                 </button>
               ))}
@@ -74,16 +68,16 @@ export default function ArticleEditorSidebar({
               value={summary}
               onChange={(e) => onSummaryChange(e.target.value)}
               placeholder="Tóm tắt ngắn..."
-              className="flex-1 min-w-[160px] text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-primary/20 dark:text-white placeholder:text-zinc-500"
+              className="ui-control flex-1 min-w-[160px]"
             />
 
             <div className="flex items-center gap-2 shrink-0 ml-auto">
               <button onClick={onSaveDraft}
-                className="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold border border-zinc-300 dark:border-white/10 text-zinc-500 dark:text-slate-400 hover:border-primary/50 hover:text-primary transition-all">
+                className="ui-btn">
                 <Save className="w-4 h-4" /> Lưu nháp
               </button>
               <button onClick={onPublish}
-                className="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-primary to-accent-purple text-white hover:opacity-90 transition-opacity shadow-lg shadow-primary/20">
+                className="ui-btn ui-btn-primary">
                 <Send className="w-4 h-4" /> Xuất bản
               </button>
             </div>

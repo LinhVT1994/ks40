@@ -199,14 +199,14 @@ export default function ArticleStep1({
                         onChange={e => setCoverUrl(e.target.value)}
                         onBlur={handleCoverUrlBlur}
                         placeholder="https://images.unsplash.com/..."
-                        className="w-full pl-9 pr-4 py-2.5 text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-zinc-800 dark:text-white placeholder:text-zinc-500"
+                        className="ui-control pl-10"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={() => coverRef.current?.click()}
                       disabled={uploadingCover}
-                      className="shrink-0 p-2.5 rounded-xl border border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-500 hover:text-primary hover:border-primary/40 transition-colors disabled:opacity-50"
+                      className="ui-icon-btn is-field"
                       title="Upload ảnh"
                     >
                       {uploadingCover ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />}
@@ -249,14 +249,14 @@ export default function ArticleStep1({
                         onChange={e => setThumbUrl(e.target.value)}
                         onBlur={handleThumbUrlBlur}
                         placeholder="https://..."
-                        className="w-full pl-8 pr-3 py-2 text-xs bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-zinc-800 dark:text-white placeholder:text-zinc-500"
+                        className="ui-control pl-10"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={() => thumbRef.current?.click()}
                       disabled={uploadingThumb}
-                      className="shrink-0 p-2 rounded-xl border border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-500 hover:text-primary hover:border-primary/40 transition-colors disabled:opacity-50"
+                      className="ui-icon-btn is-field"
                       title="Upload ảnh"
                     >
                       {uploadingThumb ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />}
@@ -290,7 +290,7 @@ export default function ArticleStep1({
                 value={title}
                 onChange={(e) => onTitleChange(e.target.value)}
                 placeholder="Nhập tiêu đề hấp dẫn cho bài viết..."
-                className="w-full max-w-[500px] text-base font-normal bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-zinc-800 dark:text-white placeholder:text-zinc-500"
+                className="ui-control max-w-[500px]"
               />
             </div>
 
@@ -322,11 +322,7 @@ export default function ArticleStep1({
                         onBadgesChange([b]);
                       }
                     }}
-                    className={`px-4 py-2 rounded-lg text-xs font-bold transition-all border ${
-                      badges.includes(b)
-                        ? 'bg-amber-500 border-amber-500 text-white shadow-sm'
-                        : 'bg-white dark:bg-white/5 border-zinc-300 dark:border-white/10 text-zinc-500 hover:border-amber-500/50 hover:text-amber-500'
-                    }`}
+                    className={`ui-chip ${badges.includes(b) ? 'is-active' : ''}`}
                   >
                     {b}
                   </button>
@@ -341,7 +337,7 @@ export default function ArticleStep1({
               </label>
               <div className="relative">
                 <div
-                  className="flex flex-wrap gap-2 p-2 bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl min-h-[52px] items-center focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-all cursor-text"
+                  className="ui-control-box flex-wrap cursor-text"
                   onClick={() => tagInputRef.current?.focus()}
                 >
                   {tags.map(tag => (
@@ -365,7 +361,7 @@ export default function ArticleStep1({
                     onFocus={() => setShowSuggest(true)}
                     onBlur={() => setTimeout(() => setShowSuggest(false), 150)}
                     onKeyDown={handleTagKeyDown}
-                    className="flex-1 bg-transparent border-none outline-none text-sm text-zinc-800 dark:text-white px-2 placeholder:text-zinc-500 min-w-[160px]"
+                    className="!min-w-[160px]"
                   />
                 </div>
 
@@ -382,11 +378,7 @@ export default function ArticleStep1({
                             key={t}
                             type="button"
                             onMouseDown={() => addTag(t)}
-                            className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors flex items-center gap-2 ${
-                              i === activeIndex
-                                ? 'bg-brand text-white'
-                                : 'text-zinc-700 dark:text-slate-200 hover:bg-zinc-100 dark:hover:bg-white/5'
-                            }`}
+                            className={`ui-menu-item ${i === activeIndex ? 'is-active' : ''}`}
                           >
                             <Hash className="w-3.5 h-3.5 opacity-50 shrink-0" />
                             {t}
@@ -401,7 +393,7 @@ export default function ArticleStep1({
                         <button
                           type="button"
                           onMouseDown={() => addTag(tagInput)}
-                          className="w-full text-left px-3 py-2 text-sm rounded-lg text-primary hover:bg-primary/5 transition-colors flex items-center gap-2"
+                          className="ui-menu-item text-primary"
                         >
                           <Plus className="w-3.5 h-3.5 shrink-0" />
                           Tạo tag &ldquo;<span className="font-semibold">{tagInput.trim()}</span>&rdquo;
@@ -427,7 +419,7 @@ export default function ArticleStep1({
                 onChange={e => onSummaryChange(e.target.value)}
                 rows={3}
                 placeholder="Mô tả ngắn hiển thị trên card và kết quả tìm kiếm..."
-                className="w-full text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-zinc-800 dark:text-white placeholder:text-zinc-500"
+                className="ui-control resize-none"
               />
             </div>
 
@@ -435,7 +427,7 @@ export default function ArticleStep1({
             <div className="pt-6 border-t border-zinc-200 dark:border-white/5 flex items-center justify-between">
               <button
                 onClick={onCancel}
-                className="flex items-center gap-2 px-6 py-3 rounded-xl border border-zinc-300 dark:border-white/10 text-sm font-bold text-zinc-500 hover:text-zinc-800 dark:hover:text-white hover:border-zinc-300 dark:hover:border-white/20 transition-all"
+                className="ui-btn"
               >
                 Hủy bỏ
               </button>
@@ -444,7 +436,7 @@ export default function ArticleStep1({
                 <button
                   onClick={onNext}
                   disabled={!title.trim() || !category}
-                  className="flex items-center gap-2 px-8 py-3 rounded-xl bg-zinc-800 dark:bg-brand text-white text-sm font-bold hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="ui-btn ui-btn-primary"
                 >
                   Tiếp thao: Viết nội dung
                   <ArrowRight className="w-4 h-4" />

@@ -22,7 +22,7 @@ export default function DocumentsTabs({ activeTab, pendingCount }: { activeTab: 
   };
 
   return (
-    <div className="flex gap-1 p-1 bg-zinc-100 dark:bg-white/5 rounded-2xl w-fit">
+    <div className="ui-segmented ui-segmented-sm ui-segmented-solid w-fit">
       {tabs.map(t => {
         const Icon = t.icon;
         const active = activeTab === t.id;
@@ -30,11 +30,7 @@ export default function DocumentsTabs({ activeTab, pendingCount }: { activeTab: 
           <button
             key={t.id}
             onClick={() => go(t.id)}
-            className={`flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold transition-all ${
-              active
-                ? 'bg-white dark:bg-slate-800 text-zinc-800 dark:text-white shadow-sm'
-                : 'text-zinc-500 dark:text-slate-400 hover:text-zinc-700 dark:hover:text-slate-200'
-            }`}
+            className={active ? 'is-active' : ''}
           >
             <Icon className="w-4 h-4" />
             {t.label}

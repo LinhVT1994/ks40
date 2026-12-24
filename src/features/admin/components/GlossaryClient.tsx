@@ -146,19 +146,19 @@ export default function GlossaryClient({ terms, total, totalPages, currentPage, 
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               placeholder="Tìm thuật ngữ theo tên hoặc định nghĩa..."
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-zinc-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+              className="ui-control ui-control-search"
             />
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-zinc-200 dark:hover:bg-white/10 text-zinc-400 transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2 ui-icon-btn"
               >
                 <X className="w-3 h-3" />
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-2 p-1 bg-zinc-100 dark:bg-white/5 rounded-xl md:ml-auto w-fit">
+          <div className="ui-segmented ui-segmented-sm ui-segmented-solid w-fit md:ml-auto">
             <button
               onClick={() => {
                 const params = new URLSearchParams(searchParams.toString());
@@ -166,11 +166,7 @@ export default function GlossaryClient({ terms, total, totalPages, currentPage, 
                 params.delete('page');
                 router.push(`${pathname}?${params.toString()}`);
               }}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all ${
-                (searchParams.get('sort') || 'term') === 'term'
-                  ? 'bg-white dark:bg-white/10 text-primary shadow-sm'
-                  : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-white'
-              }`}
+              className={(searchParams.get('sort') || 'term') === 'term' ? 'is-active' : ''}
             >
               Tên A-Z
             </button>
@@ -181,11 +177,7 @@ export default function GlossaryClient({ terms, total, totalPages, currentPage, 
                 params.delete('page');
                 router.push(`${pathname}?${params.toString()}`);
               }}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all ${
-                searchParams.get('sort') === 'date'
-                  ? 'bg-white dark:bg-white/10 text-primary shadow-sm'
-                  : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-white'
-              }`}
+              className={searchParams.get('sort') === 'date' ? 'is-active' : ''}
             >
               Mới nhất
             </button>
@@ -246,14 +238,14 @@ export default function GlossaryClient({ terms, total, totalPages, currentPage, 
                     <div className="flex items-center justify-end gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity">
                       <Link
                         href={`/admin/glossary/${t.id}/edit`}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink transition-colors"
+                        className="ui-icon-btn"
                       >
                         <Edit2 className="w-4 h-4" />
                       </Link>
                       <button
                         onClick={() => handleDelete(t)}
                         disabled={isPending}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-rose-500/10 hover:text-rose-500 transition-colors"
+                        className="ui-icon-btn is-danger"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -275,7 +267,7 @@ export default function GlossaryClient({ terms, total, totalPages, currentPage, 
               <button
                 key={p}
                 onClick={() => { const params = new URLSearchParams(searchParams.toString()); params.set('page', String(p)); router.push(`${pathname}?${params.toString()}`); }}
-                className={`w-8 h-8 rounded-lg text-xs font-semibold transition-colors ${p === currentPage ? 'bg-brand text-white' : 'hover:bg-zinc-100 dark:hover:bg-white/10'}`}
+                className={`ui-icon-btn ${p === currentPage ? 'is-active' : ''}`}
               >
                 {p}
               </button>

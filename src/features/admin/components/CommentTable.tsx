@@ -70,7 +70,7 @@ function QuickReplyBox({ commentId, onClose }: { commentId: string; onClose: () 
           rows={2}
           autoFocus
           disabled={isPending || sent}
-          className="w-full text-sm bg-white dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-primary/25 resize-none placeholder:text-zinc-500 dark:text-white disabled:opacity-50 transition-all"
+          className="ui-control resize-none"
           onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSend(); }}
         />
         <div className="flex items-center justify-between">
@@ -78,7 +78,7 @@ function QuickReplyBox({ commentId, onClose }: { commentId: string; onClose: () 
           <button
             onClick={handleSend}
             disabled={!text.trim() || isPending || sent}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-bold hover:bg-brand/90 disabled:opacity-40 transition-all"
+            className="ui-btn ui-btn-primary ui-btn-sm"
           >
             {sent
               ? <><Check className="w-3.5 h-3.5" />Đã gửi!</>
@@ -154,7 +154,7 @@ export default function CommentTable({
                     <Tooltip label="Thao tác nhanh">
                       <button 
                         onClick={(e) => onMoreClick(e, comment)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink transition-colors cursor-pointer"
+                        className="ui-icon-btn"
                       >
                         <MoreVertical className="w-4 h-4" />
                       </button>

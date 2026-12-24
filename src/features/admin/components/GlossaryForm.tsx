@@ -116,7 +116,7 @@ export default function GlossaryForm({ initial, topics }: GlossaryFormProps) {
                   value={term}
                   onChange={(e) => setTerm(e.target.value)}
                   placeholder="Nhập tên thuật ngữ (VD: P/E Ratio)..."
-                  className="w-full max-w-xl text-base font-medium bg-white dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-zinc-800 dark:text-white placeholder:text-zinc-400"
+                  className="ui-control max-w-xl"
                 />
               </div>
 
@@ -145,7 +145,7 @@ export default function GlossaryForm({ initial, topics }: GlossaryFormProps) {
                   onChange={e => setShortDef(e.target.value)}
                   rows={4}
                   placeholder="Viết định nghĩa ngắn gọn hiển thị khi di chuột qua thuật ngữ này..."
-                  className="w-full max-w-2xl text-sm bg-white dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-zinc-800 dark:text-white placeholder:text-zinc-400 leading-relaxed"
+                  className="ui-control max-w-2xl resize-none"
                 />
               </div>
 
@@ -165,11 +165,7 @@ export default function GlossaryForm({ initial, topics }: GlossaryFormProps) {
                       key={s.id}
                       onClick={() => setStatus(s.id)}
                       type="button"
-                      className={`flex flex-col items-start gap-1 p-4 rounded-xl border transition-all text-left w-[180px] ${
-                        status === s.id
-                          ? 'bg-primary/5 border-primary ring-2 ring-primary/20'
-                          : 'bg-white dark:bg-white/5 border-zinc-200 dark:border-white/10 hover:border-zinc-300 dark:hover:border-white/20 text-zinc-500'
-                      }`}
+                      className={`ui-option flex w-[180px] flex-col items-start gap-1 p-4 ${status === s.id ? 'is-active' : ''}`}
                     >
                       <div className="flex items-center gap-2 font-bold text-xs">
                         <s.icon className={`w-3.5 h-3.5 ${status === s.id ? 'text-primary' : 'text-zinc-400'}`} />
@@ -185,7 +181,7 @@ export default function GlossaryForm({ initial, topics }: GlossaryFormProps) {
               <div className="pt-8 border-t border-zinc-200 dark:border-white/5 flex items-center justify-between">
                 <button
                   onClick={() => router.push('/admin/glossary')}
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl border border-zinc-300 dark:border-white/10 text-sm font-bold text-zinc-500 hover:text-zinc-800 dark:hover:text-white hover:border-zinc-300 dark:hover:border-white/20 transition-all"
+                  className="ui-btn"
                 >
                   Hủy bỏ
                 </button>
@@ -194,7 +190,7 @@ export default function GlossaryForm({ initial, topics }: GlossaryFormProps) {
                   <button
                     onClick={handleNext}
                     disabled={!term.trim() || !topicId || !shortDef.trim()}
-                    className="flex items-center gap-2 px-8 py-3 rounded-xl bg-zinc-800 dark:bg-brand text-white text-sm font-bold hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-lg shadow-primary/10"
+                    className="ui-btn ui-btn-primary"
                   >
                     Tiếp theo: Viết nội dung
                     <ArrowRight className="w-4 h-4" />
@@ -249,15 +245,15 @@ export default function GlossaryForm({ initial, topics }: GlossaryFormProps) {
           <div className="px-6 py-4 shrink-0 border-t border-zinc-200 dark:border-white/10 flex items-center justify-between z-[40]">
             <button
               onClick={() => setStep(1)}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold text-zinc-500 hover:text-zinc-800 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/5 transition-all"
+              className="ui-btn ui-btn-ghost"
             >
               <ChevronLeft className="w-4 h-4" />
-              QUAY LẠI BƯỚC 1
+              Quay lại bước 1
             </button>
             <button
               onClick={() => handleSubmit()}
               disabled={isPending}
-              className="flex items-center gap-2 px-8 py-2.5 rounded-xl bg-zinc-800 dark:bg-brand text-white text-xs font-semibold tracking-widest hover:opacity-90 disabled:opacity-50 transition-all shadow-xl shadow-zinc-800/10 dark:shadow-primary/20 active:scale-95"
+              className="ui-btn ui-btn-primary"
             >
               {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {initial ? 'CẬP NHẬT THUẬT NGỮ' : 'HOÀN TẤT & LƯU'}

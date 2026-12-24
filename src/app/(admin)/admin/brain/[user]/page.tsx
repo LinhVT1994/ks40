@@ -55,7 +55,7 @@ export default async function AdminBrainUserPage({ params, searchParams }: Props
             <p className="text-sm text-muted">{owner.email} · {owner.role}{owner.status === 'LOCKED' ? ' · đã khoá' : ''}</p>
           </div>
           <OpenInBrain user={userId} className="ml-auto h-9" />
-          <Link href={`/admin/brain/map?user=${userId}`} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-card-line px-4 text-sm font-medium text-ink hover:bg-ink/[0.05]"><Network className="h-4 w-4" aria-hidden="true" /> Bản đồ</Link>
+          <Link href={`/admin/brain/map?user=${userId}`} className="ui-btn"><Network className="h-4 w-4" aria-hidden="true" /> Bản đồ</Link>
         </div>
 
         <PrivacyNote />
@@ -75,7 +75,7 @@ export default async function AdminBrainUserPage({ params, searchParams }: Props
             {tab !== 'projects' && <input type="hidden" name="tab" value={tab} />}
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
             <input name="q" defaultValue={sp.q} placeholder="Tìm…" aria-label="Tìm trong mục này"
-              className="h-9 w-60 rounded-full border border-card-line bg-panel pl-9 pr-4 text-sm text-ink outline-none focus:border-primary" />
+              className="ui-control ui-control-search w-60" />
           </form>
         </div>
 
@@ -162,7 +162,7 @@ async function Files({ userId, query, next }: { userId: string; query: Q; next: 
                 </span>
               </span>
               <a href={`/api/admin/brain/${userId}/${f.project.id}/files/${f.id}`} title="Tải về" aria-label={`Tải ${f.name}`}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink">
+                className="ui-icon-btn">
                 <Download className="h-4 w-4" />
               </a>
               <ConfirmButton title="Xoá file" className={DELETE_ICON} done="Đã xoá file"

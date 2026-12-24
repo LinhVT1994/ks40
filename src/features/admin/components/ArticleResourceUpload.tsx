@@ -108,7 +108,7 @@ export default function ArticleResourceUpload({ resources, onChange, existingRes
               {onDeleteExisting && (
                 <button
                   onClick={() => onDeleteExisting(r.id)}
-                  className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+                  className="ui-icon-btn is-danger"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -131,7 +131,7 @@ export default function ArticleResourceUpload({ resources, onChange, existingRes
               </div>
               <button
                 onClick={() => remove(i)}
-                className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+                className="ui-icon-btn is-danger"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

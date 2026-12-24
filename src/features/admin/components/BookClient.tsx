@@ -58,14 +58,12 @@ export default function BookClient({ books }: { books: BookSummary[] }) {
         <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Tìm sách…" aria-label="Tìm sách"
-            className="w-full rounded-xl border border-zinc-200 bg-white py-2 pl-9 pr-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-primary/40 focus:ring-2 focus:ring-primary/15 dark:border-white/10 dark:bg-white/5 dark:text-white" />
+            className="ui-control ui-control-search" />
         </div>
-        <div role="tablist" aria-label="Lọc sách" className="flex gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-white/5">
+        <div role="tablist" aria-label="Lọc sách" className="ui-segmented ui-segmented-sm ui-segmented-solid">
           {FILTERS.map(f => (
             <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${filter === f.id
-                ? 'bg-white text-zinc-900 shadow-sm dark:bg-white/10 dark:text-white'
-                : 'text-zinc-500 hover:text-zinc-800 dark:text-slate-400 dark:hover:text-white'}`}>
+              className={filter === f.id ? 'is-active' : ''}>
               {f.label} <span className="ml-0.5 font-normal tabular-nums text-zinc-400">{count(f.id)}</span>
             </button>
           ))}

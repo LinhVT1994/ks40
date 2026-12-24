@@ -190,20 +190,20 @@ export default function CommentsClient({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="space-y-0.5">
-            <Link href={`/article/${menu.comment.article.slug}`} target="_blank" className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-bold text-zinc-600 dark:text-slate-300 hover:bg-primary/10 hover:text-primary transition-colors">
+            <Link href={`/article/${menu.comment.article.slug}`} target="_blank" className="ui-menu-item">
               <ExternalLink className="w-4 h-4" /> Xem bài viết
             </Link>
-            <button onClick={() => { setSelectedComment(menu.comment); setMenu({ ...menu, visible: false }); }} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-bold text-zinc-600 dark:text-slate-300 hover:bg-primary/10 hover:text-primary transition-colors">
+            <button onClick={() => { setSelectedComment(menu.comment); setMenu({ ...menu, visible: false }); }} className="ui-menu-item">
               <Eye className="w-4 h-4" /> Xem chi tiết
             </button>
-            <button onClick={() => { setReplyingId(menu.comment!.id); setMenu({ ...menu, visible: false }); }} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-bold text-zinc-600 dark:text-slate-300 hover:bg-primary/10 hover:text-primary transition-colors">
+            <button onClick={() => { setReplyingId(menu.comment!.id); setMenu({ ...menu, visible: false }); }} className="ui-menu-item">
               <MessageSquarePlus className="w-4 h-4" /> Phản hồi nhanh
             </button>
             
             <div className="h-px bg-zinc-100 dark:bg-white/5 my-1" />
             
             <div className="relative group/sub">
-              <button className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-bold text-zinc-600 dark:text-slate-300 hover:bg-primary/10 hover:text-primary transition-colors">
+              <button className="ui-menu-item justify-between">
                 <div className="flex items-center gap-2.5">
                   {menu.comment.status === 'visible' ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   Trạng thái
@@ -215,13 +215,13 @@ export default function CommentsClient({
                 <div className="w-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-zinc-300 dark:border-white/10 rounded-2xl shadow-2xl p-1">
                   <button
                     onClick={() => { handleToggleStatus(menu.comment!.id, menu.comment!.status); setMenu({ ...menu, visible: false }); }}
-                    className={`w-full text-left px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider hover:bg-primary/10 hover:text-primary transition-colors`}
+                    className="ui-menu-item"
                   >
                     {menu.comment.status === 'visible' ? 'Ẩn bình luận' : 'Hiện bình luận'}
                   </button>
                   <button
                     onClick={() => { handleMarkSpam(menu.comment!.id); setMenu({ ...menu, visible: false }); }}
-                    className={`w-full text-left px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider hover:bg-amber-500/10 hover:text-amber-500 transition-colors ${menu.comment.status === 'spam' ? 'text-amber-500 bg-amber-500/5' : 'text-zinc-500'}`}
+                    className={`ui-menu-item ${menu.comment.status === 'spam' ? 'is-active' : ''}`}
                   >
                     Đánh dấu Spam
                   </button>
@@ -232,7 +232,7 @@ export default function CommentsClient({
             <div className="h-px border-t border-dashed border-zinc-300 dark:border-white/10 my-1 ml-3 mr-3" />
             <button
               onClick={() => { handleDelete(menu.comment!.id); setMenu({ ...menu, visible: false }); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+              className="ui-menu-item is-danger"
             >
               <Trash2 className="w-4 h-4" /> Xóa bình luận
             </button>

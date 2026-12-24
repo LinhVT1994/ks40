@@ -15,7 +15,7 @@ export type AdminMemory = {
   updatedAt: Date | string;
 };
 
-const FIELD = 'w-full rounded-xl border border-card-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-primary';
+const FIELD = 'ui-control';
 
 /** One memory in Studio → Brain: read it, edit it in place, or delete it. Both changes are logged. */
 export default function AdminMemoryItem({ userId, m }: { userId: string; m: AdminMemory }) {
@@ -46,8 +46,8 @@ export default function AdminMemoryItem({ userId, m }: { userId: string; m: Admi
           </label>
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" className="rounded-full px-4 py-1.5 text-sm text-muted hover:bg-ink/[0.06]" onClick={() => setEditing(false)}>Huỷ</button>
-          <button type="submit" disabled={pending} className="rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50">Lưu</button>
+          <button type="button" className="ui-btn ui-btn-ghost" onClick={() => setEditing(false)}>Huỷ</button>
+          <button type="submit" disabled={pending} className="ui-btn ui-btn-primary">Lưu</button>
         </div>
       </form>
     );

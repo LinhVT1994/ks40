@@ -21,7 +21,7 @@ export default async function AdminShortsPage() {
             </p>
           </div>
           <Link href="/admin/shorts/new"
-            className="flex w-fit items-center gap-2 whitespace-nowrap rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary/20 transition-all hover:bg-brand/90 active:scale-95">
+            className="ui-btn ui-btn-primary w-fit">
             <Plus className="h-4 w-4" /> Thêm Short
           </Link>
         </div>

@@ -11,7 +11,7 @@ import { archiveSpaceAction, createChannelAction, updateSpaceAction } from '../a
 /** The admin's list of channels: add one, rename it or change its icon and description, archive or bring it back. */
 
 type Channel = { id: string; slug: string; name: string; description: string | null; icon: string | null; archived: boolean; posts: number };
-const INPUT = 'rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-white/10 dark:bg-white/5 dark:text-white';
+const INPUT = 'ui-control';
 
 function ChannelForm({ initial, onSave, onCancel, pending }: {
   initial?: Channel; pending: boolean; onCancel?: () => void;
@@ -25,10 +25,10 @@ function ChannelForm({ initial, onSave, onCancel, pending }: {
       <input value={icon} onChange={e => setIcon(e.target.value)} maxLength={8} aria-label="Biểu tượng (emoji)" className={`${INPUT} w-14 text-center`} />
       <input value={name} onChange={e => setName(e.target.value)} maxLength={FEED_LIMITS.spaceName} required placeholder="Tên kênh" aria-label="Tên kênh" className={`${INPUT} w-44`} />
       <input value={description} onChange={e => setDescription(e.target.value)} maxLength={FEED_LIMITS.spaceDescription} placeholder="Mô tả ngắn" aria-label="Mô tả" className={`${INPUT} min-w-0 flex-1`} />
-      <button type="submit" disabled={pending || !name.trim()} className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+      <button type="submit" disabled={pending || !name.trim()} className="ui-btn ui-btn-primary">
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : initial ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{initial ? 'Lưu' : 'Thêm kênh'}
       </button>
-      {onCancel && <button type="button" onClick={onCancel} aria-label="Huỷ" className="rounded-xl p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5"><X className="h-4 w-4" /></button>}
+      {onCancel && <button type="button" onClick={onCancel} aria-label="Huỷ" className="ui-icon-btn"><X className="h-4 w-4" /></button>}
     </form>
   );
 }
@@ -66,10 +66,10 @@ export default function FeedChannelManager({ channels }: { channels: Channel[] }
                   </p>
                   <p className="truncate text-xs text-zinc-500">/community/{c.slug} · {c.posts} bài{c.description ? ` · ${c.description}` : ''}</p>
                 </div>
-                <button type="button" onClick={() => setEditing(c.id)} aria-label={`Sửa ${c.name}`} className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5"><Pencil className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setEditing(c.id)} aria-label={`Sửa ${c.name}`} className="ui-icon-btn"><Pencil className="h-4 w-4" /></button>
                 <button type="button" onClick={() => run(() => archiveSpaceAction(c.id, !c.archived))} disabled={pending}
                   aria-label={c.archived ? `Mở lại ${c.name}` : `Lưu trữ ${c.name}`} title={c.archived ? 'Mở lại' : 'Lưu trữ'}
-                  className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5">
+                  className="ui-icon-btn">
                   {c.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
                 </button>
               </div>

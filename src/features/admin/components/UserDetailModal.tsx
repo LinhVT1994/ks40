@@ -83,7 +83,7 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
           <h2 className="text-base font-bold text-zinc-800 dark:text-white">{mode === 'edit' ? 'Chỉnh sửa người dùng' : 'Chi tiết người dùng'}</h2>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-zinc-500 hover:text-zinc-600 dark:hover:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+            className="ui-icon-btn"
           >
             <X className="w-4 h-4" />
           </button>
@@ -140,7 +140,7 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
                 <div className="relative">
                   <button
                     onClick={() => setRoleDropdownOpen(v => !v)}
-                    className="w-full flex items-center justify-between px-4 py-2.5 text-sm font-semibold bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl hover:bg-white dark:hover:bg-white/10 transition-colors dark:text-white"
+                    className="ui-option flex w-full items-center justify-between text-sm font-medium"
                   >
                     <span className="flex items-center gap-2">
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${role.className}`}>{role.label}</span>
@@ -181,11 +181,7 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
                 <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-3">Quyền viết bài</p>
                 <button
                   onClick={() => setDraftCanWrite(prev => !(prev ?? user.canWrite))}
-                  className={`w-full flex items-center justify-between px-4 py-2.5 text-sm font-semibold rounded-xl border transition-colors ${
-                    currentCanWrite
-                      ? 'border-primary/30 bg-primary/5 text-primary'
-                      : 'border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-500 dark:text-slate-400'
-                  }`}
+                  className={`ui-option flex w-full items-center justify-between text-sm font-medium ${currentCanWrite ? 'is-active' : ''}`}
                 >
                   <span className="flex items-center gap-2">
                     <PenLine className="w-4 h-4" />
@@ -209,11 +205,7 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
                 <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-3">Quyền nhận tư vấn</p>
                 <button
                   onClick={() => setDraftCanConsult(prev => !(prev ?? user.canConsult))}
-                  className={`w-full flex items-center justify-between px-4 py-2.5 text-sm font-semibold rounded-xl border transition-colors ${
-                    currentCanConsult
-                      ? 'border-primary/30 bg-primary/5 text-primary'
-                      : 'border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-500 dark:text-slate-400'
-                  }`}
+                  className={`ui-option flex w-full items-center justify-between text-sm font-medium ${currentCanConsult ? 'is-active' : ''}`}
                 >
                   <span className="flex items-center gap-2">
                     <CalendarClock className="w-4 h-4" />
@@ -235,11 +227,7 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
                 <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-3">Quyền bán sản phẩm</p>
                 <button
                   onClick={() => setDraftCanSell(prev => !(prev ?? user.canSell))}
-                  className={`w-full flex items-center justify-between px-4 py-2.5 text-sm font-semibold rounded-xl border transition-colors ${
-                    currentCanSell
-                      ? 'border-primary/30 bg-primary/5 text-primary'
-                      : 'border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-500 dark:text-slate-400'
-                  }`}
+                  className={`ui-option flex w-full items-center justify-between text-sm font-medium ${currentCanSell ? 'is-active' : ''}`}
                 >
                   <span className="flex items-center gap-2">
                     <Store className="w-4 h-4" />
@@ -261,11 +249,7 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
                 <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-3">Trạng thái</p>
                 <button
                   onClick={() => setDraftStatus(prev => (prev ?? user.status) === 'active' ? 'locked' : 'active')}
-                  className={`w-full flex items-center justify-between px-4 py-2.5 text-sm font-semibold rounded-xl border transition-colors ${
-                    currentStatus === 'active'
-                      ? 'border-emerald-200 dark:border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-500/5 text-emerald-600 dark:text-emerald-400'
-                      : 'border-rose-200 dark:border-rose-500/20 bg-rose-50/50 dark:bg-rose-500/5 text-rose-600 dark:text-rose-400'
-                  }`}
+                  className={`ui-option flex w-full items-center justify-between text-sm font-medium ${currentStatus === 'active' ? '!text-emerald-600 dark:!text-emerald-400' : '!border-rose-500/40 !text-rose-600 dark:!text-rose-400'}`}
                 >
                   <span className="flex items-center gap-2">
                     {currentStatus === 'active' ? <UserCheck className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
@@ -282,14 +266,14 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
             <div className="flex items-center gap-2 px-6 py-4 border-t border-zinc-200 dark:border-white/5 bg-zinc-50/50 dark:bg-white/[0.01] rounded-b-2xl">
               <button
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-semibold rounded-xl border border-zinc-300 dark:border-white/10 text-zinc-600 dark:text-slate-400 hover:bg-white dark:hover:bg-white/5 transition-colors"
+                className="ui-btn"
               >
                 Huỷ
               </button>
               <button
                 onClick={handleSave}
                 disabled={!hasChanges || isPending}
-                className="ml-auto flex items-center gap-2 px-5 py-2 text-sm font-bold rounded-xl bg-brand text-white hover:bg-brand/90 disabled:opacity-40 transition-all shadow-sm"
+                className="ui-btn ui-btn-primary ml-auto"
               >
                 {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 Lưu thay đổi
@@ -300,7 +284,7 @@ export default function UserDetailModal({ user, mode, isPending, onClose, onSave
           <div className="flex items-center justify-end px-6 py-4 border-t border-zinc-200 dark:border-white/5 bg-zinc-50/50 dark:bg-white/[0.01] rounded-b-2xl">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-sm font-semibold rounded-xl border border-zinc-300 dark:border-white/10 text-zinc-600 dark:text-slate-400 hover:bg-white dark:hover:bg-white/5 transition-colors"
+              className="ui-btn"
             >
               Đóng
             </button>

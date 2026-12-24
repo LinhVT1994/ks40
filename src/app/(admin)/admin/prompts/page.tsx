@@ -22,11 +22,11 @@ export default async function AdminPromptsPage() {
           </div>
           <div className="flex flex-wrap gap-2">
           <Link href="/admin/prompts/tasks"
-            className="flex w-fit items-center gap-2 whitespace-nowrap rounded-xl border border-zinc-300 px-5 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5">
+            className="ui-btn w-fit">
             <ListOrdered className="h-4 w-4" /> Loại công việc
           </Link>
           <Link href="/admin/prompts/new"
-            className="flex w-fit items-center gap-2 whitespace-nowrap rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary/20 transition-all hover:bg-brand/90 active:scale-95">
+            className="ui-btn ui-btn-primary w-fit">
             <Plus className="h-4 w-4" /> Thêm prompt
           </Link>
           </div>

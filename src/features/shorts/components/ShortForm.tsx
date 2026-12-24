@@ -29,7 +29,7 @@ export type ShortFormInitial = {
 /** `admin`: Studio, publishes any short. `writer`: a writer's own shorts, which go to an admin for review. */
 export type ShortFormMode = 'admin' | 'writer';
 
-const INPUT = 'w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-800 outline-none transition-all placeholder:text-zinc-400 focus:border-primary/60 focus:ring-4 focus:ring-primary/10 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-100';
+const INPUT = 'ui-control';
 
 /** A JPEG of the frame at 1s (or mid-video for a very short clip), at most 720px wide: the poster. */
 function capturePoster(src: string): Promise<Blob> {
@@ -191,10 +191,10 @@ export default function ShortForm({ initial, topics, mode = 'admin' }: { initial
         <section className="ui-admin-card space-y-3 p-5 md:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-zinc-800 dark:text-white">Video</h2>
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 text-[13px] dark:bg-white/5" role="tablist" aria-label="Nguồn video">
+            <div className="ui-segmented ui-segmented-sm ui-segmented-solid ui-segmented-fill" role="tablist" aria-label="Nguồn video">
               {([['upload', 'Tải video lên', Upload], ['youtube', 'Link YouTube', Youtube]] as const).map(([v, label, Icon]) => (
                 <button key={v} type="button" role="tab" aria-selected={source === v} onClick={() => { setSource(v); setPreview(false); }} disabled={uploading}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-all ${source === v ? 'bg-white text-zinc-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-white'}`}>
+                  className={source === v ? 'is-active' : ''}>
                   <Icon className="h-3.5 w-3.5" /> {label}
                 </button>
               ))}
@@ -212,7 +212,7 @@ export default function ShortForm({ initial, topics, mode = 'admin' }: { initial
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-800 dark:text-slate-100">{file?.name ?? 'Video đã tải lên'}</span>
                     {file && <span className="shrink-0 text-xs tabular-nums text-zinc-400">{mb(file.size)}</span>}
                     <button type="button" onClick={() => fileInput.current?.click()} disabled={uploading}
-                      className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-200/70 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-white/10">
+                      className="ui-btn ui-btn-ghost ui-btn-sm">
                       Đổi video
                     </button>
                   </div>
@@ -243,7 +243,7 @@ export default function ShortForm({ initial, topics, mode = 'admin' }: { initial
                 <Youtube className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-rose-500" />
                 <input value={link} onChange={e => { setLink(e.target.value); setPreview(false); }}
                   placeholder="https://youtube.com/shorts/…" aria-label="Link YouTube Short"
-                  className={`${INPUT} pl-10 ${link && !youtubeId ? 'border-rose-400 focus:border-rose-400 focus:ring-rose-500/10' : ''}`} />
+                  className={`${INPUT} pl-10`} aria-invalid={!!link && !youtubeId} />
               </div>
               {link && !youtubeId && <p className="text-xs text-rose-500">Không đọc được link này. Dán link dạng youtube.com/shorts/… hoặc youtu.be/…</p>}
             </>
@@ -259,7 +259,7 @@ export default function ShortForm({ initial, topics, mode = 'admin' }: { initial
               <FileText className="h-4 w-4 shrink-0 text-primary" />
               <a href={`/article/${article.slug}`} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-800 hover:text-primary dark:text-slate-100">{article.title}</a>
               <button type="button" onClick={() => { setArticle(null); setQuery(''); }} aria-label="Bỏ chọn bài viết"
-                className="grid h-7 w-7 place-items-center rounded-lg text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-700 dark:hover:bg-white/10">
+                className="ui-icon-btn">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -268,7 +268,7 @@ export default function ShortForm({ initial, topics, mode = 'admin' }: { initial
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <input value={query} onChange={e => setQuery(e.target.value)} placeholder={writer ? 'Tìm bài đã đăng của bạn…' : 'Tìm bài đã đăng theo tiêu đề…'}
-                  aria-label="Tìm bài viết" className={`${INPUT} pl-10`} />
+                  aria-label="Tìm bài viết" className={`${INPUT} ui-control-search`} />
                 {searching && <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-zinc-400" />}
               </div>
               <ul className="mt-2 divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 dark:divide-white/5 dark:border-white/10">
@@ -339,19 +339,19 @@ export default function ShortForm({ initial, topics, mode = 'admin' }: { initial
 
         <div className="ui-admin-card space-y-3 p-4">
           <ReviewNote writer={writer} initial={initial} />
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-white/5" role="radiogroup" aria-label="Trạng thái">
+          <div className="ui-segmented ui-segmented-sm ui-segmented-solid ui-segmented-fill" role="radiogroup" aria-label="Trạng thái">
             {(writer
               ? [[ArticleStatus.PENDING, 'Gửi duyệt'], [ArticleStatus.DRAFT, 'Nháp']] as const
               : [[ArticleStatus.PUBLISHED, 'Đăng'], [ArticleStatus.DRAFT, 'Nháp']] as const
             ).map(([v, label]) => (
               <button key={v} type="button" role="radio" aria-checked={status === v} onClick={() => setStatus(v)}
-                className={`rounded-lg py-2 text-sm font-medium transition-all ${status === v ? 'bg-white text-zinc-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-white'}`}>
+                className={status === v ? 'is-active' : ''}>
                 {label}
               </button>
             ))}
           </div>
           <button type="button" onClick={save} disabled={pending || uploading || !hasVideo || !title.trim()}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40 dark:bg-white dark:text-zinc-900">
+            className="ui-btn ui-btn-primary w-full">
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
             {status === ArticleStatus.DRAFT ? 'Lưu nháp'
               : status === ArticleStatus.PENDING ? 'Gửi duyệt'
@@ -359,13 +359,13 @@ export default function ShortForm({ initial, topics, mode = 'admin' }: { initial
           </button>
           {reviewing && initial?.status === ArticleStatus.PENDING && (
             <button type="button" onClick={reject} disabled={pending}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm font-medium text-amber-700 ring-1 ring-amber-500/30 transition-colors hover:bg-amber-500/10 dark:text-amber-400">
+              className="ui-btn w-full">
               <Ban className="h-4 w-4" /> Từ chối
             </button>
           )}
           {initial && (
             <button type="button" onClick={remove} disabled={pending}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm font-medium text-rose-600 transition-colors hover:bg-rose-500/10">
+              className="ui-btn ui-btn-ghost ui-btn-danger w-full">
               <Trash2 className="h-4 w-4" /> Xoá Short
             </button>
           )}

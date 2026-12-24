@@ -19,9 +19,7 @@ export default function BookFormatPicker({ value, onChange, changing }: { value:
           const on = value === f.id;
           return (
             <button key={f.id} type="button" onClick={() => onChange(f.id)}
-              className={`rounded-xl border p-4 text-left transition-colors ${on
-                ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                : 'border-zinc-300 bg-white hover:border-primary/50 dark:border-white/10 dark:bg-white/5'}`}>
+              className={`ui-option p-4 ${on ? 'is-active' : ''}`}>
               <span className={`flex items-center gap-2 text-sm font-bold ${on ? 'text-primary' : 'text-zinc-800 dark:text-white'}`}><Icon className="h-4 w-4" />{f.label}</span>
               <span className="mt-1 block text-xs leading-snug text-zinc-500">{f.hint}</span>
             </button>

@@ -32,7 +32,7 @@ function CopyBtn({ path }: { path: string }) {
   const [ok, setOk] = useState(false);
   return (
     <button onClick={() => { navigator.clipboard.writeText(window.location.origin + path); setOk(true); setTimeout(() => setOk(false), 2000); }}
-      className="p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/5 text-zinc-500 hover:text-primary transition-colors">
+      className="ui-icon-btn">
       {ok ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
     </button>
   );
@@ -67,7 +67,7 @@ function ExtendMenu({ pkg, onExtended }: { pkg: SharedPackage; onExtended: (expi
   return (
     <div className="relative">
       <button onClick={() => setOpen(o => !o)} disabled={pending}
-        className="flex items-center gap-1 text-xs font-medium px-2.5 h-7 rounded-full text-muted hover:text-ink hover:bg-ink/[0.06] transition-colors disabled:opacity-50">
+        className="ui-btn ui-btn-ghost ui-btn-sm">
         {pending ? <Loader2 className="w-3 h-3 animate-spin" /> : <CalendarPlus className="w-3 h-3" />}
         {pkg.expiresAt ? 'Gia hạn' : 'Đặt hạn'}
       </button>
@@ -77,7 +77,7 @@ function ExtendMenu({ pkg, onExtended }: { pkg: SharedPackage; onExtended: (expi
           <div className="absolute right-1/2 translate-x-1/2 top-full mt-1 z-40 w-36 py-1 bg-white dark:bg-slate-900 border border-zinc-200 dark:border-white/10 rounded-xl shadow-lg">
             {EXPIRES.filter(e => e.value !== 'never' || pkg.expiresAt).map(e => (
               <button key={e.value} onClick={() => extend(e.value)}
-                className="w-full text-left px-3 py-1.5 text-xs text-zinc-700 dark:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/5">
+                className="ui-menu-item">
                 {e.value === 'never' ? 'Không giới hạn' : active ? `+ ${e.label}` : `${e.label} từ hôm nay`}
               </button>
             ))}
@@ -119,11 +119,11 @@ export default function SharesClient({ initialPackages }: { initialPackages: Sha
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Tìm kiếm gói tài liệu..."
-            className="w-full pl-9 pr-4 py-2.5 text-sm bg-white dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-2xl outline-none focus:ring-2 focus:ring-primary/20 dark:text-white placeholder:text-zinc-500"
+            className="ui-control ui-control-search"
           />
         </div>
         <Link href="/admin/shares/new"
-          className="flex items-center gap-2 px-4 py-2.5 text-sm font-bold bg-zinc-800 dark:bg-brand text-white rounded-2xl hover:opacity-90 transition-all shrink-0">
+          className="ui-btn ui-btn-primary">
           <Plus className="w-4 h-4" /> Tạo gói mới
         </Link>
       </div>
@@ -163,11 +163,11 @@ export default function SharesClient({ initialPackages }: { initialPackages: Sha
                         <div className="flex items-center gap-0.5 shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
                           <CopyBtn path={sharePath} />
                           <a href={sharePath} target="_blank" rel="noopener noreferrer"
-                            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-ink hover:bg-ink/[0.06] transition-colors">
+                            className="ui-icon-btn">
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>
                           <button onClick={() => del(pkg.id)} disabled={deletingId === pkg.id || isPending}
-                            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-rose-500 hover:bg-rose-500/10 transition-colors disabled:opacity-50">
+                            className="ui-icon-btn is-danger">
                             {deletingId === pkg.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                           </button>
                         </div>

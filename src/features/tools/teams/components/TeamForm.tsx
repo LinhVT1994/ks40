@@ -26,7 +26,7 @@ type Initial = {
 
 const STATUS_LABEL: Partial<Record<ArticleStatus, string>> = { DRAFT: 'Nháp', PENDING: 'Chờ duyệt', PUBLISHED: 'Đã đăng', REJECTED: 'Chưa duyệt' };
 
-const FIELD = 'block w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-[15px] text-zinc-800 outline-none transition placeholder:text-zinc-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-white/10 dark:bg-white/5 dark:text-white';
+const FIELD = 'ui-control';
 const LABEL = 'mb-1.5 flex items-center justify-between gap-3 text-sm font-medium text-zinc-700 dark:text-slate-200';
 
 const TIPS = [
@@ -151,8 +151,8 @@ export default function TeamForm({ initial, topics, admin = false, doneHref }: {
     router.refresh();
   });
 
-  const btn = 'inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm transition disabled:opacity-60';
-  const iconBtn = 'flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-white/10 dark:hover:text-white';
+  const btn = 'ui-btn';
+  const iconBtn = 'ui-icon-btn';
 
   return (
     <form onSubmit={e => { e.preventDefault(); save(admin ? status : 'PENDING'); }}
@@ -221,7 +221,7 @@ export default function TeamForm({ initial, topics, admin = false, doneHref }: {
                     <span className="flex shrink-0 items-center">
                       <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className={iconBtn} aria-label="Đưa lên"><ArrowUp className="h-4 w-4" /></button>
                       <button type="button" onClick={() => move(i, 1)} disabled={i === members.length - 1} className={iconBtn} aria-label="Đưa xuống"><ArrowDown className="h-4 w-4" /></button>
-                      <button type="button" onClick={() => remove(i)} disabled={members.length <= L.minMembers} className={`${iconBtn} hover:!text-rose-600`} aria-label="Bỏ bot này"><X className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => remove(i)} disabled={members.length <= L.minMembers} className={`${iconBtn} is-danger`} aria-label="Bỏ bot này"><X className="h-4 w-4" /></button>
                     </span>
                   </div>
                   {isOpen && (
@@ -281,7 +281,7 @@ export default function TeamForm({ initial, topics, admin = false, doneHref }: {
             })}
           </ol>
           <button type="button" onClick={add} disabled={members.length >= L.maxMembers}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-300 py-3 text-sm font-medium text-zinc-600 transition hover:border-primary hover:text-primary disabled:opacity-50 dark:border-white/15 dark:text-slate-300">
+            className="ui-add-row">
             <Plus className="h-4 w-4" />Thêm bot
           </button>
         </Section>
@@ -299,16 +299,16 @@ export default function TeamForm({ initial, topics, admin = false, doneHref }: {
 
         <div className="sticky bottom-3 z-10 flex flex-row-reverse flex-wrap items-center gap-2 rounded-2xl border border-zinc-200/80 bg-white/90 p-3 shadow-lg shadow-zinc-900/5 backdrop-blur dark:border-white/10 dark:bg-slate-900/90">
           {admin ? (
-            <button type="submit" disabled={pending} className={`${btn} bg-brand font-bold text-white hover:bg-brand/90`}>
+            <button type="submit" disabled={pending} className={`${btn} ui-btn-primary`}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}Lưu
             </button>
           ) : (
             <>
-              <button type="submit" disabled={pending} className={`${btn} bg-brand font-bold text-white hover:bg-brand/90`}>
+              <button type="submit" disabled={pending} className={`${btn} ui-btn-primary`}>
                 {pending && <Loader2 className="h-4 w-4 animate-spin" />}Gửi duyệt
               </button>
               <button type="button" disabled={pending} onClick={() => save('DRAFT')}
-                className={`${btn} border border-zinc-300 font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5`}>
+                className={`${btn}`}>
                 Lưu nháp
               </button>
             </>
@@ -321,7 +321,7 @@ export default function TeamForm({ initial, topics, admin = false, doneHref }: {
                 <button type="button" onClick={() => setConfirmDelete(false)} className="text-zinc-500 hover:underline">Thôi</button>
               </span>
             ) : (
-              <button type="button" onClick={() => setConfirmDelete(true)} className="mr-auto inline-flex items-center gap-1.5 px-2 text-sm text-zinc-500 hover:text-rose-600">
+              <button type="button" onClick={() => setConfirmDelete(true)} className="ui-btn ui-btn-danger mr-auto">
                 <Trash2 className="h-4 w-4" />Xoá
               </button>
             )
@@ -335,7 +335,7 @@ export default function TeamForm({ initial, topics, admin = false, doneHref }: {
             <textarea value={note} onChange={e => setNote(e.target.value)} rows={3} maxLength={500}
               placeholder="Lý do và gợi ý sửa, người tạo sẽ thấy ghi chú này" className={FIELD} />
             <button type="button" onClick={reject} disabled={pending || !note.trim()}
-              className="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:opacity-50">
+              className="ui-btn ui-btn-danger-solid">
               Từ chối và báo cho người tạo
             </button>
           </div>

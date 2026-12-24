@@ -61,18 +61,14 @@ export default function TopicSelector({ topics, selectedId, onSelect, error, cla
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-white/5 border rounded-2xl transition-all text-left group ${
-          error 
-            ? 'border-rose-500/50 bg-rose-500/5' 
-            : 'border-zinc-200 dark:border-white/10 hover:border-zinc-300 dark:hover:border-white/20'
-        } ${isOpen ? 'ring-4 ring-primary/10 border-primary shadow-sm' : ''}`}
+        className={`ui-control flex items-center justify-between gap-3 cursor-pointer text-left group ${isOpen ? '!border-primary' : error ? '!border-rose-500' : ''}`}
       >
         <div className="flex items-center gap-3 min-w-0">
           <Tag className={`w-4 h-4 transition-colors ${isOpen ? 'text-primary' : 'text-zinc-400 group-hover:text-primary'}`} />
           <div className="flex items-center truncate">
             {currentTopic ? (
               <div className="flex items-center gap-2 text-sm truncate">
-                <span className="text-lg shrink-0">{currentTopic.emoji || '🔖'}</span>
+                <span className="text-base leading-none shrink-0">{currentTopic.emoji || '🔖'}</span>
                 <div className="flex items-center gap-1.5 truncate">
                   {parentOfCurrent && (
                     <span className="text-zinc-400 dark:text-slate-500 font-medium truncate text-xs">

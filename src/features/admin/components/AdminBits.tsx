@@ -56,6 +56,6 @@ export function TopicLabel({ label, color }: { label?: string | null; color?: st
 export function RowAction({ label, danger, className = '', ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string; danger?: boolean }) {
   return (
     <button type="button" aria-label={label} title={label} {...props}
-      className={`flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors disabled:opacity-50 ${danger ? 'hover:bg-rose-500/10 hover:text-rose-500' : 'hover:bg-ink/[0.06] hover:text-ink'} ${className}`} />
+      className={`ui-icon-btn ${danger ? 'is-danger' : ''} ${className}`} />
   );
 }

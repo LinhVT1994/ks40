@@ -92,7 +92,7 @@ export default function BookEditClient({ book }: BookEditProps) {
           <div className="flex items-center gap-4">
             <Link
               href="/admin/books"
-              className="p-2.5 bg-zinc-100 dark:bg-white/5 text-zinc-500 hover:text-zinc-800 dark:hover:text-white rounded-2xl transition-colors"
+              className="ui-icon-btn"
             >
               <ArrowLeft className="w-5 h-5" />
             </Link>
@@ -104,13 +104,13 @@ export default function BookEditClient({ book }: BookEditProps) {
           <div className="flex items-center gap-3">
             <Link
               href={`/admin/books/${book.id}/chapters`}
-              className="flex items-center gap-2 px-5 py-2.5 bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-slate-300 rounded-xl text-sm font-bold hover:bg-zinc-200 dark:hover:bg-white/10 transition-all"
+              className="ui-btn"
             >
               Quản lý Chapters
             </Link>
             <button
               onClick={submit} disabled={pending}
-              className="flex items-center gap-2 px-8 py-3 bg-zinc-800 dark:bg-brand text-white text-sm font-bold rounded-xl hover:opacity-90 transition-all disabled:opacity-50"
+              className="ui-btn ui-btn-primary"
             >
               {pending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {pending ? 'Đang lưu...' : 'Lưu thay đổi'}
@@ -170,12 +170,12 @@ export default function BookEditClient({ book }: BookEditProps) {
                       <input
                         type="url" value={form.cover} onChange={e => set('cover', e.target.value)}
                         placeholder="Dán link ảnh HTTPS..."
-                        className="w-full pl-9 pr-4 py-2.5 text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-zinc-800 dark:text-white placeholder:text-zinc-500"
+                        className="ui-control pl-10"
                       />
                     </div>
                     <button
                       type="button" onClick={() => coverRef.current?.click()} disabled={uploadingCover}
-                      className="shrink-0 p-2.5 rounded-xl border border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-500 hover:text-primary hover:border-primary/40 transition-colors disabled:opacity-50"
+                      className="ui-icon-btn is-field"
                     >
                       {uploadingCover ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />}
                     </button>
@@ -204,7 +204,7 @@ export default function BookEditClient({ book }: BookEditProps) {
               </label>
               <input
                 value={form.title} onChange={e => set('title', e.target.value)}
-                className="w-full max-w-[500px] text-base bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-zinc-800 dark:text-white"
+                className="ui-control max-w-[500px]"
               />
             </div>
 
@@ -214,7 +214,7 @@ export default function BookEditClient({ book }: BookEditProps) {
               </label>
               <input
                 value={form.slug} onChange={e => set('slug', e.target.value)}
-                className="w-full max-w-[500px] text-sm font-mono bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-zinc-800 dark:text-white"
+                className="ui-control max-w-[500px] font-mono"
               />
             </div>
 
@@ -225,7 +225,7 @@ export default function BookEditClient({ book }: BookEditProps) {
               <textarea
                 value={form.description} onChange={e => set('description', e.target.value)}
                 rows={3}
-                className="w-full text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-zinc-800 dark:text-white"
+                className="ui-control resize-none"
               />
             </div>
 
@@ -248,11 +248,7 @@ export default function BookEditClient({ book }: BookEditProps) {
                   return (
                     <button
                       key={aud.id} onClick={() => set('audience', aud.id)}
-                      className={`flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold border transition-colors ${
-                        form.audience === aud.id
-                          ? 'bg-brand border-primary text-white shadow-sm'
-                          : 'bg-white dark:bg-white/5 border-zinc-300 dark:border-white/10 text-zinc-500 hover:border-primary/50 hover:text-primary'
-                      }`}
+                      className={`ui-chip ${form.audience === aud.id ? 'is-active' : ''}`}
                     >
                       <Icon className="w-4 h-4 opacity-70" /> {aud.label}
                     </button>
@@ -265,10 +261,7 @@ export default function BookEditClient({ book }: BookEditProps) {
                   <div className="text-sm font-bold text-zinc-800 dark:text-white">Hiển thị công khai (Published)</div>
                   <div className="text-xs text-zinc-500 mt-0.5">Sách sẽ kích hoạt và hiển thị trên bảng tin.</div>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" checked={form.published} onChange={e => set('published', e.target.checked)} className="sr-only peer" />
-                  <div className="w-11 h-6 bg-zinc-200 peer-focus:outline-none rounded-full peer dark:bg-white/10 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-500"></div>
-                </label>
+                <button type="button" role="switch" aria-checked={form.published} aria-label="Xuất bản sách" onClick={() => set('published', !form.published)} className="ui-switch" />
               </div>
             </div>
           </div>

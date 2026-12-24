@@ -61,7 +61,7 @@ function SeriesModal({
           <h2 className="text-lg font-bold text-zinc-800 dark:text-white">
             {mode === 'create' ? 'Tạo series mới' : 'Chỉnh sửa series'}
           </h2>
-          <button onClick={onClose} className="p-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors">
+          <button onClick={onClose} className="ui-icon-btn">
             <X className="w-4 h-4 text-zinc-500" />
           </button>
         </div>
@@ -73,7 +73,7 @@ function SeriesModal({
           <div>
             <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Tiêu đề</label>
             <input
-              className="mt-1.5 w-full bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary text-zinc-800 dark:text-white"
+              className="ui-control mt-1.5"
               value={form.title}
               onChange={e => { set('title', e.target.value); set('slug', toSlug(e.target.value)); }}
               placeholder="Ví dụ: System Design từ A–Z"
@@ -82,7 +82,7 @@ function SeriesModal({
           <div>
             <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Slug</label>
             <input
-              className="mt-1.5 w-full bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm font-mono outline-none focus:border-primary text-zinc-800 dark:text-white"
+              className="ui-control mt-1.5 font-mono"
               value={form.slug}
               onChange={e => set('slug', e.target.value)}
             />
@@ -90,7 +90,7 @@ function SeriesModal({
           <div>
             <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Mô tả (tuỳ chọn)</label>
             <textarea
-              className="mt-1.5 w-full bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-primary text-zinc-800 dark:text-white resize-none"
+              className="ui-control mt-1.5 resize-none"
               rows={3}
               value={form.description}
               onChange={e => set('description', e.target.value)}
@@ -103,11 +103,7 @@ function SeriesModal({
                 <button
                   key={k}
                   onClick={() => set('audience', k)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all ${
-                    form.audience === k
-                      ? 'border-primary bg-primary/5 text-primary'
-                      : 'border-zinc-300 dark:border-white/10 text-zinc-500 hover:border-primary/30'
-                  }`}
+                  className={`ui-chip ${form.audience === k ? 'is-active' : ''}`}
                 >
                   {cfg.label}
                 </button>
@@ -117,13 +113,13 @@ function SeriesModal({
         </div>
 
         <div className="px-6 py-4 border-t border-zinc-200 dark:border-white/5 flex justify-end gap-3">
-          <button onClick={onClose} className="px-5 py-2 rounded-xl text-sm font-bold text-zinc-500 hover:text-zinc-700 dark:hover:text-white border border-zinc-300 dark:border-white/10 transition-colors">
+          <button onClick={onClose} className="ui-btn">
             Huỷ
           </button>
           <button
             onClick={() => onSubmit(form)}
             disabled={isPending || !form.title || !form.slug}
-            className="flex items-center gap-2 px-6 py-2 rounded-xl bg-brand text-white text-sm font-bold hover:bg-brand/90 disabled:opacity-50 transition-colors"
+            className="ui-btn ui-btn-primary"
           >
             {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
             {mode === 'create' ? 'Tạo series' : 'Lưu thay đổi'}
@@ -213,7 +209,7 @@ export default function SeriesClient({ series: initial }: { series: SeriesSummar
         {/* Create button */}
         <button
           onClick={() => { setShowCreate(true); setError(null); }}
-          className="flex items-center gap-2 bg-brand text-white px-5 py-2.5 rounded-2xl text-sm font-bold hover:bg-brand/90 transition-colors shadow-lg shadow-primary/20"
+          className="ui-btn ui-btn-primary"
         >
           <Plus className="w-4 h-4" /> Tạo series mới
         </button>
@@ -268,14 +264,14 @@ export default function SeriesClient({ series: initial }: { series: SeriesSummar
                         <div className="flex items-center gap-2 justify-end">
                           <button
                             onClick={() => { setEditItem(s); setError(null); }}
-                            className="p-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/10 text-zinc-500 hover:text-primary transition-colors"
+                            className="ui-icon-btn"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDelete(s.id)}
                             disabled={deletingId === s.id}
-                            className="p-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-500/10 text-zinc-500 hover:text-rose-500 transition-colors disabled:opacity-50"
+                            className="ui-icon-btn is-danger"
                           >
                             {deletingId === s.id
                               ? <Loader2 className="w-4 h-4 animate-spin" />

@@ -179,7 +179,7 @@ export default function ArticleStep2({ title, content, overview, objectives, onC
             return (
               <button key={i} onClick={handleClick} disabled={(isImageBtn && uploadingImage) || (isUploadVideoBtn && videoProgress !== null)}
                 title={isUploadVideoBtn ? (videoProgress !== null ? `Đang tải video lên… ${Math.round(videoProgress * 100)}%` : 'Tải video lên (MP4, MOV, WebM, tối đa 200MB)') : undefined}
-                className={`p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors disabled:opacity-50 ${isVideoBtn && videoPromptOpen ? 'bg-primary/10 text-primary' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-white'}`}>
+                className={`ui-icon-btn ${isVideoBtn && videoPromptOpen ? 'is-active' : ''}`}>
                 {(isImageBtn && uploadingImage) || (isUploadVideoBtn && videoProgress !== null)
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   : <Icon className="w-3.5 h-3.5" />
@@ -190,16 +190,14 @@ export default function ArticleStep2({ title, content, overview, objectives, onC
         </div>
 
         {/* View toggle */}
-        <div className="flex items-center bg-zinc-100 dark:bg-white/5 rounded-xl p-1 gap-0.5 shrink-0">
+        <div className="ui-segmented ui-segmented-sm ui-segmented-solid shrink-0">
           {([
             { mode: 'editor' as ViewMode, icon: Edit3, label: 'Editor' },
             { mode: 'split' as ViewMode, icon: Columns, label: 'Split' },
             { mode: 'preview' as ViewMode, icon: Eye, label: 'Preview' },
           ]).map(({ mode, icon: Icon, label }) => (
             <button key={mode} title={label} onClick={() => setViewMode(mode)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === mode ? 'bg-white dark:bg-slate-700 text-zinc-800 dark:text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-600 dark:hover:text-slate-300'
-              }`}>
+              className={viewMode === mode ? 'is-active' : ''}>
               <Icon className="w-3 h-3" />{label}
             </button>
           ))}
@@ -217,18 +215,18 @@ export default function ArticleStep2({ title, content, overview, objectives, onC
             onKeyDown={e => { if (e.key === 'Enter') handleInsertVideo(); if (e.key === 'Escape') setVideoPromptOpen(false); }}
             placeholder="Dán link YouTube hoặc Vimeo..."
             autoFocus
-            className="flex-1 text-sm bg-white dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-lg px-3 py-1.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-zinc-800 dark:text-slate-200 placeholder:text-zinc-500"
+            className="ui-control flex-1"
           />
           <button
             onClick={handleInsertVideo}
             disabled={!videoUrl.trim()}
-            className="px-3 py-1.5 text-xs font-bold bg-zinc-800 dark:bg-brand text-white rounded-lg hover:opacity-90 transition-all disabled:opacity-40"
+            className="ui-btn ui-btn-primary ui-btn-sm"
           >
             Chèn
           </button>
           <button
             onClick={() => { setVideoPromptOpen(false); setVideoUrl(''); }}
-            className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-600 dark:hover:text-slate-300 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors"
+            className="ui-icon-btn"
           >
             <span className="text-xs">✕</span>
           </button>
@@ -255,7 +253,7 @@ export default function ArticleStep2({ title, content, overview, objectives, onC
               onChange={e => onOverviewChange(e.target.value)}
               rows={3}
               placeholder="Tóm tắt nội dung bài viết, hiển thị trong box nổi bật đầu bài..."
-              className="w-full text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none text-zinc-800 dark:text-slate-200 placeholder:text-zinc-500 transition-all"
+              className="ui-control resize-none"
             />
           </div>
         )}
@@ -281,7 +279,7 @@ export default function ArticleStep2({ title, content, overview, objectives, onC
               onChange={e => onObjectivesChange(e.target.value)}
               rows={4}
               placeholder={`- Hiểu được kiến trúc X\n- Biết cách triển khai Y\n- Áp dụng được Z vào thực tế`}
-              className="w-full text-sm font-mono bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 resize-none text-zinc-800 dark:text-slate-200 placeholder:text-zinc-500 transition-all"
+              className="ui-control font-mono resize-none"
             />
             <p className="text-[11px] text-zinc-500 mt-1">Dùng <code className="bg-zinc-100 dark:bg-white/10 px-1 rounded">-</code> để tạo danh sách. Hiển thị dạng box nổi bật đầu bài.</p>
           </div>
@@ -318,10 +316,10 @@ export default function ArticleStep2({ title, content, overview, objectives, onC
 
       {/* Footer Navigation */}
       <div className="px-6 py-4 bg-transparent border-t border-zinc-300 dark:border-white/5 shrink-0 flex items-center justify-between">
-        <button onClick={onBack} className="flex items-center gap-2 px-6 py-2.5 rounded-xl border border-zinc-300 dark:border-white/10 text-sm font-bold text-zinc-500 hover:text-zinc-800 dark:hover:text-white hover:border-zinc-300 dark:hover:border-white/20 transition-all">
+        <button onClick={onBack} className="ui-btn">
           <ArrowLeft className="w-4 h-4" /> Quay lại
         </button>
-        <button onClick={onNext} className="flex items-center gap-2 px-8 py-2.5 rounded-xl bg-zinc-800 dark:bg-brand text-white text-sm font-bold hover:opacity-90 transition-all">
+        <button onClick={onNext} className="ui-btn ui-btn-primary">
           Tiếp theo <ArrowRight className="w-4 h-4" />
         </button>
       </div>

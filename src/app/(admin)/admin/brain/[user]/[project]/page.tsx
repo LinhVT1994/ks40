@@ -30,7 +30,7 @@ type Search = { tab?: string; cursor?: string; session?: string; q?: string; kin
 type Props = { params: Promise<{ user: string; project: string }>; searchParams: Promise<Search> };
 
 const DELETE_ICON = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-rose-500/10 hover:text-rose-500';
-const INPUT = 'h-9 rounded-full border border-card-line bg-panel px-3 text-sm text-ink outline-none focus:border-primary';
+const INPUT = 'ui-control w-auto';
 const LEVEL_STYLE: Record<string, string> = {
   debug: 'bg-ink/[0.06] text-muted',
   info: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
@@ -161,7 +161,7 @@ async function Records({ userId, projectId, query, sp, base, next }: Part & { sp
         <input type="hidden" name="tab" value="data" />
         {sp.session && <input type="hidden" name="session" value={sp.session} />}
         <input name="kind" defaultValue={sp.kind} placeholder="kind" aria-label="Loại bản ghi" className={cn(INPUT, 'w-40')} />
-        <button className="ui-pill ui-pill-glass h-9">Lọc</button>
+        <button className="ui-btn">Lọc</button>
       </form>
       {items.length === 0 ? <div className={CARD}><p className={EMPTY}>Không có bản ghi nào.</p></div> : (
         <div className="space-y-3">
@@ -194,7 +194,7 @@ async function Logs({ userId, projectId, query, sp, base, total, next }: Part & 
           </select>
           <input name="source" defaultValue={sp.source} placeholder="source" aria-label="Nguồn" className={cn(INPUT, 'w-36')} />
           <input name="q" defaultValue={sp.q} placeholder="Tìm trong message…" aria-label="Tìm trong message" className={cn(INPUT, 'w-56')} />
-          <button className="ui-pill ui-pill-glass h-9">Lọc</button>
+          <button className="ui-btn">Lọc</button>
         </form>
         {total > 0 && (
           <ConfirmButton title="Xoá toàn bộ nhật ký" done="Đã xoá nhật ký" confirmText={`Xoá cả ${fmtCount(total)} dòng nhật ký của dự án này? Không hoàn tác được.`}
@@ -245,7 +245,7 @@ async function Files({ userId, projectId, query, next }: Part) {
                 </span>
               </span>
               <a href={`/api/admin/brain/${userId}/${projectId}/files/${f.id}`} title="Tải về" aria-label={`Tải ${f.name}`}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink">
+                className="ui-icon-btn">
                 <Download className="h-4 w-4" />
               </a>
               <ConfirmButton title="Xoá file" className={DELETE_ICON} done="Đã xoá file" confirmText={`Xoá file “${f.name}”? Không hoàn tác được.`}

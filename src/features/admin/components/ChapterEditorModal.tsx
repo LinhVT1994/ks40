@@ -38,7 +38,7 @@ export default function ChapterEditorModal({ isOpen, onClose, chapter }: Chapter
           <div className="flex items-center gap-2">
              <button 
                onClick={onClose}
-               className="p-2 rounded-xl text-zinc-500 hover:text-zinc-800 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/5 transition-all"
+               className="ui-icon-btn"
              >
                <X className="w-5 h-5" />
              </button>
@@ -55,20 +55,20 @@ export default function ChapterEditorModal({ isOpen, onClose, chapter }: Chapter
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Tiêu đề chương..."
-                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-200 dark:border-white/5 rounded-2xl outline-none focus:ring-2 focus:ring-primary/20 dark:text-white font-bold"
+                  className="ui-control pl-10"
                 />
              </div>
 
-             <div className="flex items-center gap-1 bg-zinc-100 dark:bg-white/5 p-1 rounded-2xl">
+             <div className="ui-segmented ui-segmented-sm ui-segmented-solid">
                 <button 
                   onClick={() => setView('edit')}
-                  className={`flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${view === 'edit' ? 'bg-white dark:bg-slate-800 text-primary shadow-sm' : 'text-zinc-500 hover:text-zinc-700'}`}
+                  className={view === 'edit' ? 'is-active' : ''}
                 >
                   <Edit3 className="w-3.5 h-3.5" /> Soạn thảo
                 </button>
                 <button 
                   onClick={() => setView('preview')}
-                  className={`flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${view === 'preview' ? 'bg-white dark:bg-slate-800 text-primary shadow-sm' : 'text-zinc-500 hover:text-zinc-700'}`}
+                  className={view === 'preview' ? 'is-active' : ''}
                 >
                   <Eye className="w-3.5 h-3.5" /> Xem trước
                 </button>
@@ -76,11 +76,7 @@ export default function ChapterEditorModal({ isOpen, onClose, chapter }: Chapter
 
              <button 
                onClick={() => setIsFree(!isFree)}
-               className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all border ${
-                 isFree 
-                   ? 'bg-emerald-50 border-emerald-100 text-emerald-600 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-400' 
-                   : 'bg-zinc-50 border-zinc-200 text-zinc-500 dark:bg-white/5 dark:border-white/5 dark:text-slate-500 hover:border-zinc-300'
-               }`}
+               className={`ui-chip ${isFree ? 'is-active' : ''}`}
              >
                {isFree ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
                Miễn phí: {isFree ? 'BẬT' : 'TẮT'}
@@ -124,12 +120,12 @@ export default function ChapterEditorModal({ isOpen, onClose, chapter }: Chapter
            <div className="flex items-center gap-3">
              <button 
                onClick={onClose}
-               className="px-6 py-2.5 text-sm font-bold text-zinc-500 hover:text-zinc-800 transition-colors"
+               className="ui-btn ui-btn-ghost"
              >
                Hủy bỏ
              </button>
              <button 
-               className="flex items-center gap-2 px-8 py-2.5 bg-brand text-white rounded-2xl text-sm font-bold hover:bg-brand/90 transition-all shadow-lg shadow-primary/20"
+               className="ui-btn ui-btn-primary"
              >
                <Save className="w-4 h-4" /> Lưu Chapter
              </button>

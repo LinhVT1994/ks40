@@ -55,7 +55,7 @@ export default function CommentFiltersBar({
             onChange={e => setInputValue(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Tìm nội dung... (Enter để tìm)"
-            className="w-full pl-9 pr-7 py-2.5 text-sm bg-white dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-2xl outline-none focus:ring-2 focus:ring-primary/20 dark:text-white placeholder:text-zinc-500"
+            className="ui-control ui-control-search"
           />
           {(inputValue || search) && (
             <button
@@ -64,7 +64,7 @@ export default function CommentFiltersBar({
                 setInputValue('');
                 onSearchChange('');
               }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-600 dark:hover:text-slate-200"
+              className="absolute right-1 top-1/2 -translate-y-1/2 ui-icon-btn"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -74,9 +74,7 @@ export default function CommentFiltersBar({
         {/* Toggle button — mobile only */}
         <button
           onClick={onToggleFilters}
-          className={`sm:hidden flex items-center gap-2 px-2 py-2.5 text-sm font-bold transition-all cursor-pointer ${
-            showFilters ? 'text-primary' : 'text-zinc-500 hover:text-zinc-800 dark:text-slate-300 dark:hover:text-white'
-          }`}
+          className={`ui-btn sm:hidden ${showFilters ? 'text-primary' : ''}`} aria-expanded={showFilters}
         >
           <Filter className="w-4 h-4" /> Lọc nâng cao
           <ChevronDown className={`w-4 h-4 ml-1 transition-transform duration-200 ${showFilters ? 'rotate-180' : ''}`} />
@@ -84,16 +82,12 @@ export default function CommentFiltersBar({
 
         {/* Status + sort — desktop always visible */}
         <div className="hidden sm:flex items-center gap-3 ml-auto">
-          <div className="flex items-center gap-1 bg-zinc-100 dark:bg-white/5 p-0.5 rounded-2xl">
+          <div className="ui-segmented ui-segmented-sm ui-segmented-solid">
             {STATUS_LABELS.map(({ key, label }) => (
               <button
                 key={key}
                 onClick={() => onStatusChange(key)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                  activeStatus === key
-                    ? 'bg-white dark:bg-white/10 text-zinc-800 dark:text-white shadow-sm'
-                    : 'text-zinc-500 hover:text-zinc-700 dark:text-slate-300 dark:hover:text-white'
-                }`}
+                className={activeStatus === key ? 'is-active' : ''}
               >
                 {label}
                 <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center ${
@@ -104,16 +98,12 @@ export default function CommentFiltersBar({
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-1 bg-zinc-100 dark:bg-white/5 p-0.5 rounded-2xl">
+          <div className="ui-segmented ui-segmented-sm ui-segmented-solid">
             {(['newest', 'oldest'] as const).map(key => (
               <button
                 key={key}
                 onClick={() => onSortChange(key)}
-                className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                  activeSort === key
-                    ? 'bg-white dark:bg-white/10 text-zinc-800 dark:text-white shadow-sm'
-                    : 'text-zinc-500 hover:text-zinc-700 dark:text-slate-300 dark:hover:text-white'
-                }`}
+                className={activeSort === key ? 'is-active' : ''}
               >
                 {key === 'newest' ? 'Mới nhất' : 'Cũ nhất'}
               </button>
@@ -126,18 +116,14 @@ export default function CommentFiltersBar({
       {showFilters && (
         <div className="sm:hidden p-6 bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl border border-zinc-300/60 dark:border-white/10 rounded-3xl shadow-xl shadow-zinc-200/40 dark:shadow-black/20 animate-in slide-in-from-top-2 fade-in duration-200">
           <div className="flex flex-wrap gap-6">
-            <div className="flex flex-col gap-2.5">
+            <div className="flex min-w-0 max-w-full flex-col items-start gap-2.5">
               <label className="text-[11px] font-bold text-zinc-500 dark:text-slate-300 uppercase tracking-widest">Trạng thái</label>
-              <div className="flex items-center gap-1 bg-zinc-100 dark:bg-white/5 p-0.5 rounded-2xl">
+              <div className="ui-segmented ui-segmented-sm ui-segmented-solid">
                 {STATUS_LABELS.map(({ key, label }) => (
                   <button
                     key={key}
                     onClick={() => onStatusChange(key)}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                      activeStatus === key
-                        ? 'bg-white dark:bg-white/10 text-zinc-800 dark:text-white shadow-sm'
-                        : 'text-zinc-500 hover:text-zinc-700 dark:text-slate-300 dark:hover:text-white'
-                    }`}
+                    className={activeStatus === key ? 'is-active' : ''}
                   >
                     {label}
                     <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center ${
@@ -149,18 +135,14 @@ export default function CommentFiltersBar({
                 ))}
               </div>
             </div>
-            <div className="flex flex-col gap-2.5">
+            <div className="flex min-w-0 max-w-full flex-col items-start gap-2.5">
               <label className="text-[11px] font-bold text-zinc-500 dark:text-slate-300 uppercase tracking-widest">Sắp xếp</label>
-              <div className="flex items-center gap-1 bg-zinc-100 dark:bg-white/5 p-0.5 rounded-2xl">
+              <div className="ui-segmented ui-segmented-sm ui-segmented-solid">
                 {(['newest', 'oldest'] as const).map(key => (
                   <button
                     key={key}
                     onClick={() => onSortChange(key)}
-                    className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                      activeSort === key
-                        ? 'bg-white dark:bg-white/10 text-zinc-800 dark:text-white shadow-sm'
-                        : 'text-zinc-500 hover:text-zinc-700 dark:text-slate-300 dark:hover:text-white'
-                    }`}
+                    className={activeSort === key ? 'is-active' : ''}
                   >
                     {key === 'newest' ? 'Mới nhất' : 'Cũ nhất'}
                   </button>

@@ -92,7 +92,7 @@ export default function NewShareForm() {
               value={title}
               onChange={e => setTitle(e.target.value)}
               placeholder="Nhập tiêu đề gói tài liệu..."
-              className="w-full max-w-lg text-base bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-zinc-800 dark:text-white placeholder:text-zinc-500"
+              className="ui-control max-w-lg"
             />
           </div>
 
@@ -106,7 +106,7 @@ export default function NewShareForm() {
               value={slug}
               onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/--+/g, '-'))}
               placeholder="slug-tuy-chon"
-              className="w-full max-w-lg text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-zinc-800 dark:text-white placeholder:text-zinc-500 font-mono"
+              className="ui-control max-w-lg font-mono"
             />
             <p className="text-[11px] text-zinc-500 font-mono pl-1">
               /share/<span className="text-primary">{slug || <span className="italic">tu-dong-tao</span>}</span>
@@ -123,7 +123,7 @@ export default function NewShareForm() {
               onChange={e => setDesc(e.target.value)}
               placeholder="Mô tả ngắn về gói tài liệu này..."
               rows={3}
-              className="w-full text-sm bg-zinc-50 dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-xl px-4 py-3.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-zinc-800 dark:text-white placeholder:text-zinc-500"
+              className="ui-control resize-none"
             />
           </div>
 
@@ -141,12 +141,8 @@ export default function NewShareForm() {
                   const active = audience === a.value;
                   return (
                     <button key={a.value} onClick={() => setAudience(a.value)}
-                      className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm font-semibold transition-all ${
-                        active
-                          ? 'bg-brand border-primary text-white shadow-sm'
-                          : 'bg-white dark:bg-white/5 border-zinc-300 dark:border-white/10 text-zinc-500 hover:border-primary/50 hover:text-primary'
-                      }`}>
-                      <Icon className={`w-4 h-4 ${active ? 'text-white' : a.cls}`} />
+                      className={`ui-chip ${active ? 'is-active' : ''}`}>
+                      <Icon className={`w-4 h-4 ${active ? 'text-primary' : a.cls}`} />
                       {a.label}
                     </button>
                   );
@@ -161,11 +157,7 @@ export default function NewShareForm() {
               <div className="flex flex-wrap gap-2">
                 {EXPIRES.map(e => (
                   <button key={e.value} onClick={() => setExpires(e.value)}
-                    className={`px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all ${
-                      expires === e.value
-                        ? 'bg-brand border-primary text-white shadow-sm'
-                        : 'bg-white dark:bg-white/5 border-zinc-300 dark:border-white/10 text-zinc-500 hover:border-primary/50 hover:text-primary'
-                    }`}>
+                    className={`ui-chip ${expires === e.value ? 'is-active' : ''}`}>
                     {e.label}
                   </button>
                 ))}
@@ -202,7 +194,7 @@ export default function NewShareForm() {
                     <span className="text-sm text-zinc-700 dark:text-slate-300 flex-1 truncate font-medium">{f.name}</span>
                     <span className="text-xs text-zinc-500 shrink-0">{fmt(f.size)}</span>
                     <button onClick={() => setFiles(p => p.filter((_, j) => j !== i))}
-                      className="text-zinc-500 hover:text-rose-500 transition-colors ml-1">
+                      className="ui-icon-btn is-danger ml-1">
                       <X className="w-4 h-4" />
                     </button>
                   </div>
@@ -219,14 +211,14 @@ export default function NewShareForm() {
           <div className="pt-6 border-t border-zinc-200 dark:border-white/5 flex items-center justify-between">
             <button
               onClick={() => router.back()}
-              className="flex items-center gap-2 px-6 py-3 rounded-xl border border-zinc-300 dark:border-white/10 text-sm font-bold text-zinc-500 hover:text-zinc-800 dark:hover:text-white hover:border-zinc-300 dark:hover:border-white/20 transition-all"
+              className="ui-btn"
             >
               Hủy bỏ
             </button>
             <button
               onClick={submit}
               disabled={uploading || !title.trim() || !files.length}
-              className="flex items-center gap-2 px-8 py-3 rounded-xl bg-zinc-800 dark:bg-brand text-white text-sm font-bold hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+              className="ui-btn ui-btn-primary"
             >
               {uploading
                 ? <><Loader2 className="w-4 h-4 animate-spin" />Đang upload…</>

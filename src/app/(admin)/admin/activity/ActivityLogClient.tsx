@@ -108,11 +108,11 @@ export default function ActivityLogClient({
             value={q}
             onChange={e => { setQ(e.target.value); navigate({ q: e.target.value, page: '1' }); }}
             placeholder="Tìm kiếm..."
-            className="w-full pl-9 pr-8 py-2.5 text-sm bg-white dark:bg-white/5 border border-zinc-300 dark:border-white/10 rounded-2xl outline-none focus:ring-2 focus:ring-primary/20 dark:text-white placeholder:text-zinc-500"
+            className="ui-control ui-control-search"
           />
           {q && (
             <button type="button" onClick={() => { setQ(''); navigate({ q: '', page: '1' }); }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-600">
+              className="absolute right-1 top-1/2 -translate-y-1/2 ui-icon-btn">
               <X className="w-3.5 h-3.5" />
             </button>
           )}
@@ -127,13 +127,7 @@ export default function ActivityLogClient({
               <button
                 key={ft.key}
                 onClick={() => navigate({ type: ft.key, page: '1' })}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-all border ${
-                  isActive
-                    ? ft.key === 'all'
-                      ? 'bg-zinc-800 dark:bg-white text-white dark:text-slate-900 border-transparent'
-                      : `${cfg.bg} ${cfg.color} border-current ring-1 ${cfg.ring}`
-                    : 'bg-white dark:bg-white/5 border-zinc-300 dark:border-white/10 text-zinc-500 hover:border-zinc-300 dark:hover:border-white/20'
-                }`}
+                className={`ui-chip ${isActive ? 'is-active' : ''}`}
               >
                 {cfg && React.createElement(cfg.icon, { className: 'w-3 h-3' })}
                 {ft.label}

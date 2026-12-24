@@ -107,7 +107,7 @@ export default function ChapterEditorClient({ book, chapter }: { book: Book, cha
         <div className="flex items-center gap-4 flex-1 min-w-0">
           <Link 
             href={`/admin/books/${book.id}/chapters`}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-white/5 text-zinc-500 hover:text-primary transition-all shrink-0 tooltip-trigger shadow-sm group"
+            className="ui-btn ui-btn-ghost"
             title="Thoát về danh sách chương"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
@@ -129,13 +129,13 @@ export default function ChapterEditorClient({ book, chapter }: { book: Book, cha
           
           <button 
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-3 text-zinc-500 hover:text-primary hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-all font-bold group bg-white dark:bg-transparent shadow-sm border border-zinc-300 dark:border-transparent"
+            className="ui-icon-btn"
             title={isFullscreen ? "Thu nhỏ (Thoát toàn màn hình)" : "Phóng to toàn màn hình"}
           >
             {isFullscreen ? <Minimize className="w-4 h-4 group-hover:scale-110 transition-transform" /> : <Maximize className="w-4 h-4 group-hover:scale-110 transition-transform" />}
           </button>
 
-          <button onClick={handleSave} disabled={formPending} className="flex items-center gap-2 px-6 py-3 rounded-xl bg-zinc-800 dark:bg-brand text-white text-sm font-bold hover:opacity-90 transition-all disabled:opacity-50 shadow-lg shadow-zinc-800/10 dark:shadow-primary/20 hover:-translate-y-0.5 active:translate-y-0">
+          <button onClick={handleSave} disabled={formPending} className="ui-btn ui-btn-primary">
             <Save className="w-4 h-4" />
             {formPending ? 'Đang lưu...' : (!chapter ? (markdown ? 'Tạo' : 'Tạo và viết') : markdown ? 'Lưu bản nháp' : 'Lưu tên')}
           </button>

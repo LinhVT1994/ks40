@@ -55,7 +55,7 @@ export default function ContributorRequest({ userId, request, granting }: {
               {granting ? 'Lưu để duyệt và báo cho thành viên.' : 'Duyệt: bật "Quyền viết bài" ở trên rồi lưu.'}
             </p>
             <button type="button" onClick={decline} disabled={pending}
-              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-zinc-300 dark:border-white/10 text-zinc-600 dark:text-slate-300 hover:bg-zinc-50 dark:hover:bg-white/5 disabled:opacity-50">
+              className="ui-btn ui-btn-sm">
               {pending && <Loader2 className="w-3 h-3 animate-spin" />} Từ chối
             </button>
           </div>

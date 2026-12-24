@@ -7,7 +7,6 @@ import { ArrowDown, ArrowLeft, ArrowUp, Check, Eye, EyeOff, Loader2, Plus, Trash
 import { toast } from 'sonner';
 import { createCategoryAction, deleteCategoryAction, moveCategoryAction, updateCategoryAction, type AdminCategoryRow } from '../../actions/categories';
 import { CATEGORY_COLORS, CATEGORY_LABEL_MAX, categorySlugFrom, categoryTint, type CategoryColor } from '../../lib/product';
-import { fieldClass } from '@/features/consultations/components/dialog-ui';
 import { cn } from '@/lib/utils';
 
 const COLORS = Object.entries(CATEGORY_COLORS) as [CategoryColor, (typeof CATEGORY_COLORS)[CategoryColor]][];
@@ -47,7 +46,7 @@ function Row({ c, first, last }: { c: AdminCategoryRow; first: boolean; last: bo
         <div className="flex items-center gap-2">
           <input value={label} maxLength={CATEGORY_LABEL_MAX} aria-label="Tên danh mục" onChange={e => setLabel(e.target.value)} onBlur={saveLabel}
             onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setLabel(c.label); }}
-            className={cn(fieldClass, 'h-9 max-w-xs font-semibold')} />
+            className={'ui-control ui-control-sm max-w-xs font-semibold'} />
           {c.hidden && <span className="rounded-full bg-zinc-200/70 dark:bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-500">Đang ẩn</span>}
         </div>
         <ColorPicker value={c.color} disabled={isPending} onChange={color => run(() => updateCategoryAction(c.id, { color }))} />
@@ -56,12 +55,12 @@ function Row({ c, first, last }: { c: AdminCategoryRow; first: boolean; last: bo
       <div className="flex items-center gap-1.5">
         {isPending && <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />}
         <button type="button" disabled={isPending} onClick={() => run(() => updateCategoryAction(c.id, { hidden: !c.hidden }), c.hidden ? 'Đã hiện danh mục' : 'Đã ẩn danh mục')}
-          className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-300 px-2.5 text-xs font-semibold text-zinc-600 hover:border-primary/40 hover:text-primary dark:border-white/10 dark:text-slate-300">
+          className="ui-btn ui-btn-sm">
           {c.hidden ? <><Eye className="h-3.5 w-3.5" /> Hiện</> : <><EyeOff className="h-3.5 w-3.5" /> Ẩn</>}
         </button>
         <button type="button" disabled={isPending || c.products > 0} title={c.products > 0 ? 'Còn sản phẩm thuộc danh mục này: hãy ẩn thay vì xóa' : 'Xóa danh mục'}
           onClick={() => { if (confirm(`Xóa danh mục “${c.label}”?`)) run(() => deleteCategoryAction(c.id), 'Đã xóa danh mục'); }}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-300 text-zinc-500 hover:border-rose-300 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10" aria-label="Xóa">
+          className="ui-icon-btn is-danger" aria-label="Xóa">
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       </div>
@@ -92,13 +91,13 @@ function AddForm() {
       <div className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-slate-300">Tên hiển thị</span>
-          <input value={label} onChange={e => setLabel(e.target.value)} maxLength={CATEGORY_LABEL_MAX} placeholder="Ví dụ: Sách điện tử" required className={cn(fieldClass, 'h-10')} />
+          <input value={label} onChange={e => setLabel(e.target.value)} maxLength={CATEGORY_LABEL_MAX} placeholder="Ví dụ: Sách điện tử" required className={'ui-control'} />
         </label>
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-slate-300">Slug <span className="text-zinc-400">(trong URL, không đổi được sau này)</span></span>
-          <input value={slug} onChange={e => setSlug(e.target.value.toLowerCase())} placeholder={autoSlug || 'sach-dien-tu'} maxLength={40} className={cn(fieldClass, 'h-10 font-mono text-xs')} />
+          <input value={slug} onChange={e => setSlug(e.target.value.toLowerCase())} placeholder={autoSlug || 'sach-dien-tu'} maxLength={40} className={'ui-control font-mono'} />
         </label>
-        <button type="submit" disabled={isPending || !label.trim()} className="ui-button h-10 justify-center disabled:opacity-50">
+        <button type="submit" disabled={isPending || !label.trim()} className="ui-btn ui-btn-primary">
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Thêm
         </button>
       </div>
