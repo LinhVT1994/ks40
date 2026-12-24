@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import { Check, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import BrandLogo from '@/components/shared/BrandLogo';
 import Avatar from '@/components/shared/Avatar';
-import { checkAuthorizeRequest } from '@/features/mcp/server/oauth';
+import { approvedRedirect, checkAuthorizeRequest, originFromHeaders } from '@/features/mcp/server/oauth';
 import { wantsWrite } from '@/features/mcp/lib/oauth';
 import { decideOAuthAction } from '@/features/mcp/actions/oauth';
 import SwitchAccount from '@/features/mcp/components/SwitchAccount';
@@ -64,8 +65,21 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   const here = `/oauth/authorize?${new URLSearchParams(p as Record<string, string>)}`;
   const session = await auth();
   if (!session?.user?.id) redirect(`/login?callbackUrl=${encodeURIComponent(here)}`);
-  const user = await db.user.findUnique({ where: { id: session.user.id }, select: { name: true, email: true, image: true, role: true, canWrite: true } });
+  const user = await db.user.findUnique({ where: { id: session.user.id }, select: { name: true, email: true, image: true, role: true, canWrite: true, status: true } });
   if (!user) redirect('/login');
+
+  if (check.login) {
+    // Lenote's own app (Cộng đồng): signed in is enough, no consent screen; it only learns who this is.
+    const issuer = originFromHeaders(await headers());
+    if (user.status !== 'ACTIVE') {
+      const back = new URL(check.redirectUri);
+      back.searchParams.set('error', 'access_denied');
+      if (p.state) back.searchParams.set('state', p.state);
+      back.searchParams.set('iss', issuer);
+      redirect(back.toString());
+    }
+    redirect(await approvedRedirect(check, { userId: session.user.id, canWrite: false, state: p.state, issuer }));
+  }
 
   const isWriter = user.role === 'ADMIN' || user.canWrite;
   const askWrite = wantsWrite(p.scope);

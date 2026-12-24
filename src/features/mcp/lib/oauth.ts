@@ -3,7 +3,12 @@ import { createHash } from 'node:crypto';
 /* Pure OAuth 2.1 helpers (public clients, PKCE S256) for "Sign in with Lenote" in MCP clients. */
 
 export const SCOPES = ['read', 'write'] as const;
+/** What a login client (Lenote's own apps, e.g. Cộng đồng) may ask for: the profile, and the email address. */
+export const LOGIN_SCOPES = ['profile', 'email'] as const;
+export type LoginScope = (typeof LOGIN_SCOPES)[number];
 export const CODE_TTL_MS = 10 * 60_000;
+/** A login token only reads the profile once, right after sign-in: it is short-lived and has no refresh token. */
+export const LOGIN_ACCESS_TTL_S = 10 * 60;
 export const ACCESS_TTL_S = 24 * 3600;
 export const REFRESH_TTL_MS = 90 * 24 * 3600_000;
 export const CLIENT_NAME_MAX = 100;
@@ -70,3 +75,32 @@ export const isPkceChallenge = (c: unknown): c is string => typeof c === 'string
 
 /** The requested scopes we know; "write" only counts when asked for. Unknown scopes are ignored. */
 export const wantsWrite = (scope: unknown) => typeof scope === 'string' && scope.split(/\s+/).includes('write');
+
+/** A login client's scopes: the login scopes it asked for, always with "profile". Anything else is ignored. */
+export function loginScopes(scope: unknown): LoginScope[] {
+  const asked = typeof scope === 'string' ? scope.split(/\s+/) : [];
+  return LOGIN_SCOPES.filter(s => s === 'profile' || asked.includes(s));
+}
+
+/** A token made for a login client: it reads the profile and nothing else (keys and MCP tokens have no scopes). */
+export const isLoginToken = (scopes: readonly string[]) => scopes.length > 0 && !scopes.includes('read');
+
+/**
+ * The client's credentials from the token request: HTTP Basic (RFC 6749 §2.3.1, form-encoded id and secret)
+ * or client_id/client_secret in the body. A Basic header that names another client_id than the body is refused.
+ */
+export function clientCredentials(authorization: string | null, body: Record<string, string | undefined>):
+  { ok: true; clientId?: string; clientSecret?: string } | { ok: false } {
+  const m = authorization?.match(/^Basic\s+(\S+)$/i);
+  if (!m) return { ok: true, clientId: body.client_id, clientSecret: body.client_secret };
+  let id: string, secret: string;
+  try {
+    const raw = Buffer.from(m[1], 'base64').toString('utf8');
+    const i = raw.indexOf(':');
+    if (i < 0) return { ok: false };
+    const dec = (v: string) => decodeURIComponent(v.replace(/\+/g, ' '));
+    id = dec(raw.slice(0, i)); secret = dec(raw.slice(i + 1));
+  } catch { return { ok: false }; }
+  if (body.client_id !== undefined && body.client_id !== id) return { ok: false };
+  return { ok: true, clientId: id, clientSecret: secret };
+}

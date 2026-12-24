@@ -1529,6 +1529,9 @@ model ApiKey {
   /// SHA-256 of the OAuth refresh token, which trades this token for a new pair.
   refreshHash      String?      @unique
   refreshExpiresAt DateTime?
+  /// A login token's scopes (profile, email): it only reads the profile at /api/oauth/userinfo, and MCP and every other
+  /// bearer API refuse it. Empty for keys and MCP tokens.
+  scopes           String[]     @default([])
   user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   client           OAuthClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
@@ -1536,11 +1539,16 @@ model ApiKey {
   @@index([clientId])
 }
 
-/// An app registered through OAuth dynamic client registration (Claude, Cursor...). Public clients: no secret, PKCE only.
+/// An app that signs in with Lenote. Registered through dynamic client registration (Claude, Cursor...): a public
+/// client, no secret, PKCE only, for MCP. Made by hand with scripts/create-oauth-client.ts: a login client, with a
+/// secret, for Lenote's own apps (Cộng đồng): it skips the consent screen and may only read the profile (scopes
+/// profile, email), never the account's content.
 model OAuthClient {
   id           String      @id @default(cuid())
   name         String
   redirectUris String[]
+  /// SHA-256 of the client secret; set only for a login client.
+  secretHash   String?
   createdAt    DateTime    @default(now())
   tokens       ApiKey[]
   codes        OAuthCode[]
@@ -1556,6 +1564,8 @@ model OAuthCode {
   redirectUri   String
   codeChallenge String
   canWrite      Boolean     @default(false)
+  /// A login client's granted scopes (profile, email); empty for MCP codes, which canWrite describes.
+  scopes        String[]    @default([])
   expiresAt     DateTime
   createdAt     DateTime    @default(now())
   client        OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)

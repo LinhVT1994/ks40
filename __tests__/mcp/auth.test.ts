@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { bearerToken, generateApiKey, hashApiKey, parseKeyName } from '@/features/mcp/lib/keys';
-import { isAllowedRedirectUri, parseRegistration, redirectUriMatches, verifyPkce, wantsWrite } from '@/features/mcp/lib/oauth';
+import { clientCredentials, isAllowedRedirectUri, isLoginToken, loginScopes, parseRegistration, redirectUriMatches, verifyPkce, wantsWrite } from '@/features/mcp/lib/oauth';
 import { baseSlug, parseArticleFields, readTimeOf } from '@/features/mcp/lib/article-input';
 
 describe('API keys', () => {
@@ -72,6 +72,30 @@ describe('OAuth', () => {
     expect(wantsWrite('read write')).toBe(true);
     expect(wantsWrite('read')).toBe(false);
     expect(wantsWrite(undefined)).toBe(false);
+  });
+
+  it('gives login clients the profile, and the email only when asked; never read or write', () => {
+    expect(loginScopes('profile email')).toEqual(['profile', 'email']);
+    expect(loginScopes('openid email')).toEqual(['profile', 'email']);
+    expect(loginScopes('read write')).toEqual(['profile']);
+    expect(loginScopes(undefined)).toEqual(['profile']);
+  });
+
+  it('tells login tokens from keys and MCP tokens', () => {
+    expect(isLoginToken(['profile'])).toBe(true);
+    expect(isLoginToken(['profile', 'email'])).toBe(true);
+    expect(isLoginToken([])).toBe(false);
+    expect(isLoginToken(['read', 'write'])).toBe(false);
+  });
+
+  it('reads client credentials from HTTP Basic or the body', () => {
+    const basic = (id: string, secret: string) => 'Basic ' + Buffer.from(`${encodeURIComponent(id)}:${encodeURIComponent(secret)}`).toString('base64');
+    expect(clientCredentials(basic('c1', 'lns_a:b'), {})).toEqual({ ok: true, clientId: 'c1', clientSecret: 'lns_a:b' });
+    expect(clientCredentials(basic('c1', 's'), { client_id: 'c1' })).toEqual({ ok: true, clientId: 'c1', clientSecret: 's' });
+    expect(clientCredentials(basic('c1', 's'), { client_id: 'c2' })).toEqual({ ok: false });
+    expect(clientCredentials('Basic ' + Buffer.from('nocolon').toString('base64'), {})).toEqual({ ok: false });
+    expect(clientCredentials(null, { client_id: 'c1', client_secret: 's' })).toEqual({ ok: true, clientId: 'c1', clientSecret: 's' });
+    expect(clientCredentials('Bearer x', { client_id: 'c1' })).toEqual({ ok: true, clientId: 'c1', clientSecret: undefined });
   });
 });
 

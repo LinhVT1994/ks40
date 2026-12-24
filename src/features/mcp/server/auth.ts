@@ -2,6 +2,7 @@ import 'server-only';
 
 import { db } from '@/lib/db';
 import { hashApiKey } from '../lib/keys';
+import { isLoginToken } from '../lib/oauth';
 
 /** Who is calling the MCP server, resolved from their key (or OAuth token, which is stored the same way). */
 export type Viewer = {
@@ -23,16 +24,18 @@ export type Viewer = {
 
 const TOUCH_EVERY_MS = 5 * 60_000;
 
-/** The viewer for a bearer token, or null when the token is unknown, expired, or its account is locked. */
+/** The viewer for a bearer token, or null when the token is unknown, expired, a login token, or its account is locked. */
 export async function viewerFromToken(token: string): Promise<Viewer | null> {
   const row = await db.apiKey.findUnique({
     where: { hash: hashApiKey(token) },
     select: {
-      id: true, name: true, canWrite: true, lastUsedAt: true, expiresAt: true, client: { select: { name: true } },
+      id: true, name: true, canWrite: true, lastUsedAt: true, expiresAt: true, scopes: true, client: { select: { name: true } },
       user: { select: { id: true, name: true, username: true, role: true, status: true, canWrite: true, canSell: true, _count: { select: { books: true } } } },
     },
   });
   if (!row || row.user.status !== 'ACTIVE') return null;
+  // A login token (an app signing someone in with Lenote) reads the profile only, never MCP or the other bearer APIs.
+  if (isLoginToken(row.scopes)) return null;
   if (row.expiresAt && row.expiresAt <= new Date()) return null;
   if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > TOUCH_EVERY_MS) {
     await db.apiKey.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } }).catch(() => {});

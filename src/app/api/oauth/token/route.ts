@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { allowApiRequest } from '@/lib/rate-limit';
 import { CORS } from '@/features/mcp/server/http';
 import { exchangeCode, refreshTokens } from '@/features/mcp/server/oauth';
+import { clientCredentials } from '@/features/mcp/lib/oauth';
 
 const reply = (body: object, status = 200) => NextResponse.json(body, { status, headers: { ...CORS, 'Cache-Control': 'no-store', Pragma: 'no-cache' } });
 
@@ -22,6 +23,11 @@ export async function POST(req: NextRequest) {
   } catch {
     return reply({ error: 'invalid_request', error_description: 'Malformed body' }, 400);
   }
+
+  // A login client sends its secret, as HTTP Basic or in the body.
+  const cred = clientCredentials(req.headers.get('authorization'), p);
+  if (!cred.ok) return reply({ error: 'invalid_client', error_description: 'Malformed client credentials' }, 401);
+  p = { ...p, client_id: cred.clientId, client_secret: cred.clientSecret };
 
   const result = p.grant_type === 'authorization_code' ? await exchangeCode(p)
     : p.grant_type === 'refresh_token' ? await refreshTokens(p)
